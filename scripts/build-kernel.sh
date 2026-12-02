@@ -84,6 +84,20 @@ if [[ -d "$MODULES_ROOT/lib/modules/$KERNEL_RELEASE" ]]; then
   MODULE_COUNT="$(wc -l < "$ARTIFACT_DIR/modules.list" | tr -d ' ')"
   echo "Installed loadable kernel modules: $MODULE_COUNT"
   tar -czf "$ARTIFACT_DIR/GT-I9500-ja3gxx-modules.tar.gz" -C "$MODULES_ROOT/lib/modules" "$KERNEL_RELEASE"
+  # Verify the archive is readable and contains every module recorded in the manifest.
+  tar -tzf "$ARTIFACT_DIR/GT-I9500-ja3gxx-modules.tar.gz" > "$ARTIFACT_DIR/modules-archive.list"
+  while IFS= read -r module_path; do
+    [[ -n "$module_path" ]] || continue
+    archive_path="$KERNEL_RELEASE/${module_path#"$MODULE_DIR"/}"
+    grep -Fxq "$archive_path" "$ARTIFACT_DIR/modules-archive.list" || {
+      echo "ERROR: module missing from compressed archive: $archive_path"
+      exit 1
+    }
+  done < "$ARTIFACT_DIR/modules.list"
+  if tar -tvzf "$ARTIFACT_DIR/GT-I9500-ja3gxx-modules.tar.gz" | awk '$1 ~ /^l/ { found=1 } END { exit !found }'; then
+    echo "ERROR: module archive unexpectedly contains a symlink"
+    exit 1
+  fi
   rm -rf "$MODULES_ROOT"
 else
   echo "ERROR: modules_install did not create the expected kernel release directory"
@@ -100,6 +114,15 @@ if ! cmp -s "$ARTIFACT_DIR/kernel.config" "$ARTIFACT_DIR/embedded-kernel.config"
 fi
 echo "PASS: embedded kernel config extracted from zImage and matches kernel.config"
 sha256sum "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/SHA256SUMS"
+{
+  echo "device=Samsung Galaxy S4 GT-I9500 (ja3gxx)"
+  echo "source_commit=aa57b6327ea617be33c9f14007fa6acde2a53469"
+  echo "kernel_release=$KERNEL_RELEASE"
+  echo "zimage_bytes=$(wc -c < "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage")"
+  echo "loadable_module_count=$MODULE_COUNT"
+  echo "config_sha256=$(sha256sum "$ARTIFACT_DIR/kernel.config" | awk '{print $1}')"
+  echo "zimage_sha256=$(sha256sum "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | awk '{print $1}')"
+} > "$ARTIFACT_DIR/BUILD-MANIFEST.txt"
 file "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/zImage-file-type.txt"
 
 {
