@@ -25,14 +25,20 @@ echo "=== Generate GT-I9500 defconfig ==="
 make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" lineageos_ja3gxx_defconfig
 
 echo "=== Merge postmarketOS userspace config fragment ==="
-"$KERNEL_DIR/scripts/kconfig/merge_config.sh" -m -O "$OUT_DIR" "$OUT_DIR/.config" "$ROOT_DIR/kernel/config-postmarketos.fragment"
-make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
+# This Linux 3.4 merge_config.sh has no -O option and writes .config in its
+# current directory. Run it from O= so the source tree remains untouched.
+(
+  cd "$OUT_DIR"
+  "$KERNEL_DIR/scripts/kconfig/merge_config.sh" -m .config "$ROOT_DIR/kernel/config-postmarketos.fragment"
+)
+echo "=== Resolve legacy Kconfig dependencies (Linux 3.4 uses oldconfig) ==="
+yes "" | make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" oldconfig
 
 echo "=== Verify resolved postmarketOS config ==="
 for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC; do
-  if ! grep -q "^${option}=y$" "$OUT_DIR/.config"; then
+  if ! grep -q "^\${option}=y$" "$OUT_DIR/.config"; then
     echo "ERROR: required postmarketOS option did not resolve to y: $option"
-    grep -E "^(${option}=|# ${option} is not set)" "$OUT_DIR/.config" || true
+    grep -E "^(\${option}=|# \${option} is not set)" "$OUT_DIR/.config" || true
     exit 1
   fi
 done
