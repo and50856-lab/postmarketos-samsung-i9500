@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/kernel-build.yml"
       - "scripts/build-kernel.sh"
+      - "kernel/config-postmarketos.fragment"
 
 permissions:
   contents: read
@@ -34,19 +35,19 @@ jobs:
 
       - name: Fetch pinned LineageOS 16.0 kernel source
         run: |
-          git clone --depth=1 --branch cm-14.1-phonas https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410.git kernel
+          git clone --depth=1 --branch cm-14.1-phonas https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410.git kernel-src
 
       - name: Verify source revision
         run: |
-          test "$(git -C kernel rev-parse HEAD)" = "aa57b6327ea617be33c9f14007fa6acde2a53469"
-          grep -q '^SUBLEVEL = 113$' kernel/Makefile
-          test -f kernel/include/linux/compiler-gcc5.h
+          test "$(git -C kernel-src rev-parse HEAD)" = "aa57b6327ea617be33c9f14007fa6acde2a53469"
+          grep -q '^SUBLEVEL = 113$' kernel-src/Makefile
+          test -f kernel-src/include/linux/compiler-gcc5.h
 
       - name: Configure and compile ARM zImage
         env:
           JOBS: 2
           CROSS_COMPILE: arm-linux-gnueabihf-
-        run: bash scripts/build-kernel.sh kernel out artifacts
+        run: bash scripts/build-kernel.sh kernel-src out artifacts
 
       - name: Upload experimental kernel build artifacts
         if: always()
