@@ -24,7 +24,7 @@ jobs:
             -v "$GITHUB_WORKSPACE:/input:ro" \
             -v "$RUNNER_TEMP/kernel-apk-output:/output" \
             alpine:edge sh -euxc '
-              apk add --no-cache abuild alpine-sdk bash curl git gcompat
+              apk add --no-cache abuild alpine-sdk bash curl git gcompat xz
               mkdir -p /work/aport
               cp -a /input/device/testing/linux-postmarketos-samsung-i9500/. /work/aport/
               cd /work/aport
