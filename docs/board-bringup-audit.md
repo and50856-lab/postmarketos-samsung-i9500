@@ -4,16 +4,18 @@ Date: 2026-12-02
 
 ## Scope and confidence
 
-This is a source audit of the public Android kernel repository
-`exynos5410/android_kernel_samsung_exynos5410`, branch `cm-14.1`.
-The audited configuration is `lineageos_ja3gxx_defconfig`, whose generated
-header identifies Linux/arm 3.4.67.
+This is a source audit of the likely matching Android kernel repository
+`david921518/exynos5410_android_kernel_samsung_exynos5410`, branch
+`cm-14.1-phonas`, commit
+`aa57b6327ea617be33c9f14007fa6acde2a53469`.
+The source Makefile reports Linux 3.4.113. The commit prefix matches the
+hash-like suffix `gaa57b6327ea` reported by the installed phone, and the
+repository's `lineage-16.0` branch points to the same commit. This is a very
+strong source-match fingerprint, though not absolute binary provenance until
+the installed kernel is reproduced from source.
 
-Important limitation: the kernel currently running on the user's phone reported
-Linux 3.4.113. The extracted kernel payloads from the user's boot and recovery
-images were identified as ARM zImages, but their exact source revision has not
-been established. Therefore, the public 3.4.67 source is a useful board-support
-reference, not yet proven to be the exact source for either image.
+The generated defconfig header still says Linux/arm 3.4.67; that is stale
+configuration-generation metadata. The source tree itself is 3.4.113.
 
 No device partitions were written. This document does not authorize flashing.
 
@@ -134,29 +136,31 @@ verification before relying on it.
 
 ## Kernel configuration gaps for a Linux userspace
 
-The public Android defconfig contains several notable omissions or Android
+The candidate Android defconfig contains several notable omissions or Android
 specific choices:
 
 | Option | Current defconfig | Porting significance |
 |---|---|---|
 | `CONFIG_MODULES` | disabled | Cannot load kernel modules; likely needs enabling if external modules are required. |
 | `CONFIG_DEVTMPFS` | disabled | No kernel-managed /dev population through devtmpfs; modern userspace normally expects this. |
-| `CONFIG_VT` | disabled | No standard virtual terminal layer; relevant to local console/getty use. |
-| `CONFIG_SWAP` | disabled | Kernel swap support is unavailable; zram init commands alone do not enable swap. |
-| `CONFIG_RD_GZIP` | disabled | Built-in initramfs gzip decompression is disabled in this config. |
+| `CONFIG_VT` | enabled | VT layer is present, but `CONFIG_VT_CONSOLE` is disabled. |
+| `CONFIG_SWAP` | enabled | Kernel swap support is available. |
+| `CONFIG_RD_GZIP` | enabled | Built-in initramfs gzip decompression is enabled. |
 | `CONFIG_RD_LZMA` | enabled | Built-in initramfs LZMA decompression is enabled. |
+| `CONFIG_VT_CONSOLE` | disabled | Standard VT console path is unavailable. |
+| `CONFIG_FRAMEBUFFER_CONSOLE` | disabled | No framebuffer text console in this config. |
 
-The user's extracted Android boot ramdisk is gzip-compressed, but that fact must
-not be confused with `CONFIG_RD_GZIP`: Android bootloaders commonly unpack the
-boot image ramdisk before starting the kernel. The option above concerns the
-kernel's own built-in initramfs decompressor.
+The user's extracted Android boot ramdisk is gzip-compressed. The matching
+candidate config also has `CONFIG_RD_GZIP=y`, though Android bootloaders may
+unpack the boot-image ramdisk before starting the kernel. This option concerns
+the kernel's own built-in initramfs decompressor.
 
-The defconfig enables ext4, procfs, sysfs, tmpfs, MMC block support, DesignWare
-MMC, Samsung serial, Exynos framebuffer, and the proprietary PowerVR SGX driver.
-These are useful starting points, but they do not make the configuration
-postmarketOS-ready. In particular, enabling modules/devtmpfs/VT/swap is only a
-candidate configuration change; dependencies and compatibility must be checked
-with this old kernel's Kconfig and build system before generating a final config.
+The candidate defconfig enables modules, swap, VT, gzip/LZMA initramfs support,
+ext4, procfs, sysfs, tmpfs, MMC block support, DesignWare MMC, Samsung serial,
+Exynos framebuffer, and the proprietary PowerVR SGX driver. The main userspace
+gaps are devtmpfs, VT console, and framebuffer console. These settings still
+need dependency checks and a reproducible build before they can be treated as
+final.
 
 ## Current technical conclusion
 
