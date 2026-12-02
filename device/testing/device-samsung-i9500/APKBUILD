@@ -8,8 +8,9 @@ arch="armhf"
 license="MIT"
 depends="postmarketos-base"
 makedepends="devicepkg-dev"
+subpackages="$pkgname-kernel-downstream:kernel_downstream"
 source="deviceinfo"
-options="!check"
+options="!check !archcheck"
 
 build() {
 	devicepkg_build "$startdir" "$pkgname"
@@ -17,6 +18,14 @@ build() {
 
 package() {
 	devicepkg_package "$startdir" "$pkgname"
+}
+
+# Expose the experimental downstream kernel as a selectable device kernel.
+# This only installs the kernel package; it does not enable automatic flashing.
+kernel_downstream() {
+	pkgdesc="Experimental Linux 3.4.113 kernel for Samsung Galaxy S4 GT-I9500"
+	depends="linux-postmarketos-samsung-i9500"
+	mkdir -p "$subpkgdir"
 }
 
 sha512sums="
