@@ -1,0 +1,1 @@
+# postmarketos-samsung-i9500
