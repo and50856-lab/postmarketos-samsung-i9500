@@ -46,7 +46,17 @@ jobs:
               # dependency resolver: it otherwise tries to fetch build-base-armv7
               # into the x86_64 build environment instead of using installed tools.
               abuild -F -f -d
-              find /work/repo -type f -name "*.apk" -exec cp -v {} /output/ \;
+              apk_file="$(find /work/repo -type f -name "*.apk" -print -quit)"
+              test -n "$apk_file"
+              # Reject packages with host architecture metadata or an invalid kernel payload.
+              tar -xOzf "$apk_file" .PKGINFO | grep -Fx "arch = armhf"
+              mkdir -p /tmp/apk-verify
+              tar -xzf "$apk_file" -C /tmp/apk-verify boot/vmlinuz-postmarketos-samsung-i9500 usr/lib/modules/3.4.113 usr/share/kernel/postmarketos-samsung-i9500
+              file /tmp/apk-verify/boot/vmlinuz-postmarketos-samsung-i9500 | grep -F "ARM boot executable zImage"
+              test -s /tmp/apk-verify/usr/lib/modules/3.4.113/modules.dep
+              test -s /tmp/apk-verify/usr/share/kernel/postmarketos-samsung-i9500/kernel.config
+              grep -Fx "3.4.113" /tmp/apk-verify/usr/share/kernel/postmarketos-samsung-i9500/kernel.release
+              cp -v "$apk_file" /output/
               test -n "$(find /output -maxdepth 1 -type f -name "*.apk" -print -quit)"
             '
       - name: Upload kernel APK
