@@ -4,6 +4,8 @@ Last updated: 2026-12-02.
 
 ## Confirmed target facts
 
+- Long-term graphical desktop target: **KDE Plasma Desktop**. Plasma version and graphics backend remain to be determined; ARMHF package availability and PowerVR SGX544MP3 acceleration are open constraints.
+
 - Exact target: Samsung Galaxy S4 **GT-I9500**, not GT-I9505.
 - Board identifiers: `ja3g` / `ja3gxx`.
 - SoC: Exynos 5410.
