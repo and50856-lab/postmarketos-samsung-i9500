@@ -19,16 +19,16 @@ jobs:
       - name: Check out GT-I9500 port
         uses: actions/checkout@v4
 
-      # Reuse downloaded source archives, completed APK packages, and pip wheels
-      # between runs. Do not cache an in-progress chroot/toolchain build: it is
-      # architecture- and tool-version-sensitive and can restore stale state.
+      # Reuse downloaded source archives and pip wheels between runs. Do not cache
+      # locally built APKs: their APK signatures and APKINDEX are tied to the
+      # per-run signing key in config_apk_keys, so restoring packages without
+      # that private key makes the local repository appear UNTRUSTED.
       - name: Restore pmbootstrap download and package caches
         uses: actions/cache@v4
         with:
           path: |
             ~/.cache/pip
             ${{ runner.temp }}/pmb-work/cache_*
-            ${{ runner.temp }}/pmb-work/packages
           key: ${{ runner.os }}-pmbootstrap-${{ hashFiles('.github/workflows/pmbootstrap-validation.yml', 'device/testing/device-samsung-i9500/**', 'device/testing/linux-postmarketos-samsung-i9500/**') }}
           restore-keys: |
             ${{ runner.os }}-pmbootstrap-
