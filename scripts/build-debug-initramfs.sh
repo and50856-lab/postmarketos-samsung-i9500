@@ -126,6 +126,12 @@ This bundle is for offline inspection and later controlled bring-up planning.
 The initramfs prints the kernel command line, CPU/memory information and
 /proc/partitions, then opens a BusyBox shell if a usable console is supplied.
 
+Build provenance:
+The CI-only package bootstrap currently uses apk --allow-untrusted against the
+official Alpine HTTPS mirror because the isolated ARMHF target keyring is not
+yet resolving repository signatures. This is not acceptable for a production
+rootfs; production package installation must restore signature verification.
+
 Safety:
 - NOT a flashable image or a postmarketOS release.
 - It does not contain a validated Android boot image.
