@@ -13,6 +13,7 @@ makedepends_build="
 	bc
 	bison
 	flex
+	xz
 	openssl-dev
 	perl
 	python3
