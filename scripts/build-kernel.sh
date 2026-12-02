@@ -24,7 +24,18 @@ mkdir -p "$OUT_DIR"
 echo "=== Generate GT-I9500 defconfig ==="
 make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" lineageos_ja3gxx_defconfig
 
-echo "=== Verify target config ==="
+echo "=== Merge postmarketOS userspace config fragment ==="
+"$KERNEL_DIR/scripts/kconfig/merge_config.sh" -m -O "$OUT_DIR" "$OUT_DIR/.config" "$ROOT_DIR/kernel/config-postmarketos.fragment"
+make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
+
+echo "=== Verify resolved postmarketOS config ==="
+for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC; do
+  if ! grep -q "^${option}=y$" "$OUT_DIR/.config"; then
+    echo "ERROR: required postmarketOS option did not resolve to y: $option"
+    grep -E "^(${option}=|# ${option} is not set)" "$OUT_DIR/.config" || true
+    exit 1
+  fi
+done
 grep -E '^(CONFIG_(ARCH_EXYNOS|SOC_EXYNOS5410|MACH_JA|UNIVERSAL5410_3G_REV00|MMC_DW|EXT4_FS|DEVTMPFS|VT_CONSOLE|FRAMEBUFFER_CONSOLE))=|^# CONFIG_(DEVTMPFS|VT_CONSOLE|FRAMEBUFFER_CONSOLE) is not set' "$OUT_DIR/.config" || true
 
 echo "=== Build compressed ARM kernel ==="
@@ -62,4 +73,4 @@ file "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/zImage-file-typ
   fi
 } | tee "$ARTIFACT_DIR/zImage-analysis.txt"
 
-echo "PASS: kernel zImage compiled. This image is an experimental build artifact, not a flashable release."
+echo "PASS: postmarketOS-configured kernel zImage compiled. This image is an experimental build artifact, not a flashable release."
