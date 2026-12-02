@@ -27,12 +27,11 @@ jobs:
               apk add --no-cache abuild alpine-sdk bash curl git gcompat xz
               mkdir -p /work/aport /work/repo /tmp/armhf-root
               cp -a /input/device/testing/linux-postmarketos-samsung-i9500/. /work/aport/
-              mkdir -p /tmp/armhf-root/etc/apk/keys
-              cp -a /etc/apk/keys/. /tmp/armhf-root/etc/apk/keys/
-              cp /etc/apk/repositories /tmp/armhf-root/etc/apk/repositories
+              # This package has no target-side makedepends. Create an empty
+              # ARMHF package database; do not fetch target indexes just to
+              # initialise the cross-build sysroot.
+              mkdir -p /tmp/armhf-root/etc/apk
               apk --root /tmp/armhf-root --arch armhf add --initdb
-              apk --root /tmp/armhf-root --arch armhf update
-              apk --root /tmp/armhf-root --arch armhf add alpine-keys
               cd /work/aport
               export PACKAGER="postmarketOS CI <ci@example.invalid>"
               export REPODEST=/work/repo
