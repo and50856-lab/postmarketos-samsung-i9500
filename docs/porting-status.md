@@ -45,7 +45,7 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 - Initial device package metadata scaffold at `device/testing/device-samsung-i9500/`.
 - CI run #17 (2026-12-02) successfully rebuilt the configured zImage and installed the module tree. The cleaned artifact is 4,718,426 bytes (about 4.5 MiB), down from 755,395,346 bytes in run #16 after removing `build`/`source` symlinks. The zImage is 4,137,984 bytes; SHA-256 `984743dcdeab71f2d2a6e459b8a8f2d0ca74de34acaa813990d863139b4b0b9f`. Embedded config extraction and byte comparison passed again. Exactly one loadable module was installed: `drivers/scsi/scsi_wait_scan.ko`.
 - Proposed kernel config fragment at `kernel/config-postmarketos.fragment`.
-- A complete Alpine kernel APK was built and independently inspected from Actions run #46857980453: `.PKGINFO` reports `arch = armhf`; the packaged zImage is ARM; kernel release 3.4.113; module tree and config are present. APK SHA-256: `2eda323c9e4c302fd1df46869099395dd774865812ca4fd243f14557bc0b5958`.
+- A complete Alpine kernel APK was built and independently inspected from Actions run #46857980453. A second build in run #46859063138 passed the new automated payload checks: `.PKGINFO` reports `arch = armhf`; the packaged zImage is an ARM boot executable; kernel release is 3.4.113; `modules.dep` and the kernel config are present. The second APK artifact is 4,697,318 bytes; APK SHA-256: `a9d2dc2542f4f49fe9a372621862ca218d3a355fc8a7aaebae8b9a20570a683a`. Artifact ID: `15593048130` (7-day retention).
 
 ## Current limitations
 
@@ -60,11 +60,11 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 ## Packaging preparation
 
 - Added `.github/workflows/kernel-source-checksum.yml` to download immutable source archives and calculate their checksums. Verified SHA-512 values: kernel source `140d9118550da5d5d6ac3c2a67581490a692308340f4b2683b33114f233cdcffb8f59d85b3e6739c659d76d8e50e88a0bd9395b5d4209a2faf9fd630ad870c18`; Linaro GCC 5.5 toolchain `587c1b55fe446f1440a343fe880095186f84bfd500f27fceb14cb3af7109f909af2e14121fac79bd48f9d2c01891d7f931188c9cfc7fddaa17d01b3e00219a88`. The toolchain archive is about 87.7 MiB; kernel source archive about 106 MiB.
-- Added an initial `device/testing/linux-postmarketos-samsung-i9500/APKBUILD` using the pinned kernel source, verified Linaro toolchain and postmarketOS config fragment. It builds zImage/modules and packages `/boot/vmlinuz-postmarketos-samsung-i9500`, modules and kernel metadata. It is experimental pending the Alpine `abuild checksum` validation and an actual package build.
+- Added an initial `device/testing/linux-postmarketos-samsung-i9500/APKBUILD` using the pinned kernel source, verified Linaro toolchain and postmarketOS config fragment. It builds zImage/modules and packages `/boot/vmlinuz-postmarketos-samsung-i9500`, modules and kernel metadata. It is experimental; a real ARMHF package build has succeeded, but the device package itself has not yet been validated with current `devicepkg-dev`/pmbootstrap.
 
 ## Next engineering milestones
 
-1. Add automated APK payload checks to the kernel package workflow (ARMHF metadata, ARM zImage, kernel release and module tree); this validation workflow is running.
+1. Automated APK payload checks are implemented and passed in Actions run #46859063138 (ARMHF metadata, ARM zImage, kernel release and module tree).
 2. Validate the device package against current postmarketOS packaging conventions and connect it to the verified kernel package only when its kernel-selection mechanism is confirmed.
 3. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
 4. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
