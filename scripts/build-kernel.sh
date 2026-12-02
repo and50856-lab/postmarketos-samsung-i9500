@@ -28,7 +28,11 @@ echo "=== Verify target config ==="
 grep -E '^(CONFIG_(ARCH_EXYNOS|SOC_EXYNOS5410|MACH_JA|UNIVERSAL5410_3G_REV00|MMC_DW|EXT4_FS|DEVTMPFS|VT_CONSOLE|FRAMEBUFFER_CONSOLE))=|^# CONFIG_(DEVTMPFS|VT_CONSOLE|FRAMEBUFFER_CONSOLE) is not set' "$OUT_DIR/.config" || true
 
 echo "=== Build compressed ARM kernel ==="
-make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error" zImage
+# This legacy vendor tree has a known bool-compare warning in its PowerVR
+# DVFS driver. GCC 5 treats it as an error under the tree's Werror flags.
+# Downgrade only that diagnostic; retain the vendor GPU driver and all other
+# compiler diagnostics.
+make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error -Wno-error=bool-compare" zImage
 
 IMAGE="$OUT_DIR/arch/arm/boot/zImage"
 [[ -s "$IMAGE" ]] || { echo "ERROR: zImage missing or empty: $IMAGE"; exit 1; }
@@ -39,9 +43,6 @@ cp "$OUT_DIR/.config" "$ARTIFACT_DIR/kernel.config"
 sha256sum "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/SHA256SUMS"
 file "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/zImage-file-type.txt"
 
-# Keep this report informational: the uploaded boot/recovery kernels have
-# different sizes, and a source build is not expected to be byte-identical
-# until its original toolchain and build environment are reproduced.
 {
   echo "GT-I9500 experimental zImage inspection"
   echo "Built from pinned LineageOS 16.0 kernel source."
