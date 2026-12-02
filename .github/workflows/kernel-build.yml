@@ -1,0 +1,49 @@
+name: Experimental GT-I9500 kernel build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/kernel-build.yml"
+      - "scripts/build-kernel.sh"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out porting repository
+        uses: actions/checkout@v4
+
+      - name: Install host build dependencies and ARM cross compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex gcc-arm-linux-gnueabi make libssl-dev libelf-dev python3
+
+      - name: Fetch pinned LineageOS 16.0 kernel source
+        run: |
+          git clone --no-checkout https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410.git kernel
+          git -C kernel checkout --detach aa57b6327ea617be33c9f14007fa6acde2a53469
+
+      - name: Verify source revision
+        run: |
+          test "$(git -C kernel rev-parse HEAD)" = "aa57b6327ea617be33c9f14007fa6acde2a53469"
+          grep -q '^SUBLEVEL = 113$' kernel/Makefile
+
+      - name: Configure and compile ARM zImage
+        env:
+          JOBS: 2
+          CROSS_COMPILE: arm-linux-gnueabi-
+        run: bash scripts/build-kernel.sh kernel out artifacts
+
+      - name: Upload experimental kernel build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-kernel-build
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7
