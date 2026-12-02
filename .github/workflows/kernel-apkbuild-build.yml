@@ -25,11 +25,16 @@ jobs:
             -v "$RUNNER_TEMP/kernel-apk-output:/output" \
             alpine:edge sh -euxc '
               apk add --no-cache abuild alpine-sdk bash curl git gcompat xz
-              mkdir -p /work/aport /work/repo
+              mkdir -p /work/aport /work/repo /tmp/armhf-root
               cp -a /input/device/testing/linux-postmarketos-samsung-i9500/. /work/aport/
+              cp -a /etc/apk /tmp/armhf-root/etc/
+              apk --root /tmp/armhf-root --initdb --arch armhf add alpine-keys
               cd /work/aport
               export PACKAGER="postmarketOS CI <ci@example.invalid>"
               export REPODEST=/work/repo
+              export CARCH=armhf
+              export CHOST=armv7-alpine-linux-musleabihf
+              export CBUILDROOT=/tmp/armhf-root
               abuild-keygen -a -n
               export PACKAGER_PRIVKEY="$(find /root/.config/abuild -maxdepth 1 -type f -name "*.rsa" ! -name "*.rsa.pub" -print -quit)"
               test -n "$PACKAGER_PRIVKEY"
