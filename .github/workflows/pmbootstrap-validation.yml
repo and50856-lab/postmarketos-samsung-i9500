@@ -144,7 +144,7 @@ jobs:
             echo "=== last 500 lines of work log ==="
             tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== kernel build outputs ==="
-            find "$RUNNER_TEMP/pmb-work" -type f \( -name zImage -o -name vmlinux -o -name '*.apk' \) -printf '%p %s bytes\\n' | tail -n 100 || true
+            find "$RUNNER_TEMP/pmb-work" -type f \( -name zImage -o -name vmlinux -o -name '*.apk' \) -printf '%p %s bytes\n' | tail -n 100 || true
             exit 1
           fi
           echo "GT-I9500 kernel package build completed successfully"
@@ -158,12 +158,12 @@ jobs:
           echo "=== Extracting the postmarketOS-generated initramfs ==="
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" initfs extract
           echo "=== Rootfs and initramfs outputs ==="
-          find "$RUNNER_TEMP/pmb-work" -type f \\( -iname '*initramfs*' -o -name 'boot.img' \\) -printf '%p %s bytes\\n' | sort
+          find "$RUNNER_TEMP/pmb-work" -type f \( -iname '*initramfs*' -o -name 'boot.img' \) -printf '%p %s bytes\n' | sort
           find "$RUNNER_TEMP/pmb-work" -type d -name 'chroot_rootfs*' -print
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact"
           while IFS= read -r -d '' file; do
             cp --parents "$file" "$RUNNER_TEMP/pmos-initramfs-artifact/"
-          done < <(find "$RUNNER_TEMP/pmb-work" -type f \\( -iname '*initramfs*' -o -name 'boot.img' \\) -print0)
+          done < <(find "$RUNNER_TEMP/pmb-work" -type f \( -iname '*initramfs*' -o -name 'boot.img' \) -print0)
           test -n "$(find "$RUNNER_TEMP/pmos-initramfs-artifact" -type f -print -quit)"
           echo "Genuine postmarketOS rootfs installation and initramfs generation completed."
 
