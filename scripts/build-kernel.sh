@@ -32,8 +32,15 @@ echo "=== Merge postmarketOS userspace config fragment ==="
   "$KERNEL_DIR/scripts/kconfig/merge_config.sh" -m .config "$ROOT_DIR/kernel/config-postmarketos.fragment"
 )
 echo "=== Resolve legacy Kconfig dependencies (Linux 3.4 uses oldconfig) ==="
-# oldconfig accepts EOF as 'use the default' for each newly introduced symbol.
-make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" oldconfig </dev/null
+# Preserve the requested settings and feed defaults only to genuinely new symbols.
+# Disable pipefail for this one pipeline: yes exits with SIGPIPE after Kconfig
+# has consumed enough answers, which otherwise masks a successful oldconfig.
+set +o pipefail
+yes "" | make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" oldconfig
+set -o pipefail
+
+echo "=== Inspect Kconfig prerequisites ==="
+grep -E '^(CONFIG_(HOTPLUG|SHMEM|TMPFS|VT|FB|SYSFS|DEVTMPFS|DEVTMPFS_MOUNT|VT_CONSOLE|FRAMEBUFFER_CONSOLE|IKCONFIG|IKCONFIG_PROC))=|^# CONFIG_(HOTPLUG|DEVTMPFS|DEVTMPFS_MOUNT|VT_CONSOLE|FRAMEBUFFER_CONSOLE|IKCONFIG|IKCONFIG_PROC) is not set' "$OUT_DIR/.config" || true
 
 echo "=== Verify resolved postmarketOS config ==="
 for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC; do
