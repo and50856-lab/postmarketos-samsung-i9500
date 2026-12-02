@@ -1,0 +1,29 @@
+name: Validate GT-I9500 kernel APKBUILD sources
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "device/testing/linux-postmarketos-samsung-i9500/**"
+      - ".github/workflows/kernel-apkbuild-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  apkbuild:
+    runs-on: ubuntu-22.04
+    container:
+      image: alpine:edge
+    steps:
+      - name: Install abuild and source-fetch tools
+        run: |
+          apk add --no-cache abuild alpine-sdk bash curl git
+      - name: Check APKBUILD syntax and source checksums
+        env:
+          PACKAGER: "postmarketOS CI <ci@example.invalid>"
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/device/testing/linux-postmarketos-samsung-i9500"
+          abuild checksum
+          git -C "$GITHUB_WORKSPACE" diff --exit-code -- device/testing/linux-postmarketos-samsung-i9500/APKBUILD
