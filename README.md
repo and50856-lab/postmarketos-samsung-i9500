@@ -2,7 +2,7 @@
 
 An experimental porting project for the **Samsung Galaxy S4 GT-I9500 (Exynos 5410, ja3g/ja3gxx)**.
 
-The goal is to investigate whether this device can run a native postmarketOS/Alpine Linux system, with a conventional Linux userspace and eventually a lightweight desktop. This repository is a development workspace, **not a flashable release**.
+The goal is to investigate whether this device can run a native postmarketOS/Alpine Linux system with a conventional Linux userspace. The long-term desktop target is **KDE Plasma Desktop**; the exact Plasma generation and graphics stack will depend on ARMHF package availability, the old PowerVR GPU and usable acceleration. This repository is a development workspace, **not a flashable release**.
 
 ## Device target
 
@@ -31,7 +31,9 @@ The goal is to investigate whether this device can run a native postmarketOS/Alp
 - [x] Build and inspect a dedicated ARMHF kernel APK package
 - [x] Expose the downstream kernel as a selectable device kernel subpackage
 - [ ] Validate the device package with current pmbootstrap tooling
-- [x] Build and inspect the minimal Alpine ARMHF diagnostic initramfs CI artifact\n- [ ] Build a proper postmarketOS ARMHF rootfs/initramfs
+- [x] Build and inspect the minimal Alpine ARMHF diagnostic initramfs CI artifact
+- [ ] Build a proper postmarketOS ARMHF rootfs/initramfs with a verified package keyring
+- [ ] Bring up a compatible KDE Plasma Desktop session\n- [ ] Build a proper postmarketOS ARMHF rootfs/initramfs
 - [ ] Verify initramfs handoff, eMMC and early console
 - [ ] Build a non-destructive test image and perform a controlled boot test
 - [ ] Validate display, touch, USB, Wi-Fi, audio, power management and graphics
@@ -60,4 +62,4 @@ All early development should happen in GitHub Actions. The phone's current Linea
 
 ## Build status
 
-There are no bootable images or releases. A verified ARMHF kernel APK now builds in CI and is exposed through a selectable device-kernel subpackage, but the device package has not yet been validated with pmbootstrap. A minimal Alpine ARMHF diagnostic initramfs was built and inspected in CI; it is not yet a normal postmarketOS rootfs/initramfs or a bootable image. Its disposable CI bootstrap still needs proper APK keyring verification.
+There are no bootable images or releases. A verified ARMHF kernel APK now builds in CI and is exposed through a selectable device-kernel subpackage, but the device package has not yet been validated with pmbootstrap. A minimal Alpine ARMHF diagnostic initramfs was built and inspected in CI; it is not yet a normal postmarketOS rootfs/initramfs or a bootable image. Its disposable CI bootstrap still needs proper APK keyring verification. KDE Plasma Desktop is the long-term UI target, not yet implemented.
