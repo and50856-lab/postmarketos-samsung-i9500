@@ -9,7 +9,7 @@ arch="armhf"
 _carch="arm"
 license="GPL-2.0-only"
 options="!strip !check !tracedeps pmb:cross-native"
-makedepends="
+makedepends_build="
 	bc
 	bison
 	flex
@@ -17,6 +17,7 @@ makedepends="
 	perl
 	python3
 "
+makedepends_host=""
 _commit="aa57b6327ea617be33c9f14007fa6acde2a53469"
 _toolchain="gcc-linaro-5.5.0-2017.10-x86_64_arm-linux-gnueabihf"
 _toolchain_url="https://developer.arm.com/-/cdn-downloads/permalink/legacy-linaro-gnu-toolchains/5.5-2017.10/$_toolchain.tar.xz"
@@ -46,7 +47,7 @@ prepare() {
 	rm -f "$_out/kconfig-default-answers"
 
 	for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC; do
-		grep -q "^${option}=y$" "$_out/.config" || {
+		grep -q "^\${option}=y$" "$_out/.config" || {
 			echo "Required postmarketOS option did not resolve: $option"
 			return 1
 		}
@@ -71,6 +72,9 @@ package() {
 	make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" \
 		INSTALL_MOD_PATH="$pkgdir" modules_install
 	rm -f "$pkgdir/lib/modules/$krel/build" "$pkgdir/lib/modules/$krel/source"
+	mkdir -p "$pkgdir/usr/lib"
+	mv "$pkgdir/lib/modules" "$pkgdir/usr/lib/modules"
+	rmdir "$pkgdir/lib"
 }
 
 sha512sums="
