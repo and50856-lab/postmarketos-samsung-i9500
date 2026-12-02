@@ -67,14 +67,16 @@ jobs:
       - name: Generate ARMHF cross-compiler aport
         run: |
           set -euo pipefail
-          echo "Generating gcc-armhf (including g++-armhf) from Alpine aports"
+          echo "Generating ARMHF musl sysroot package and gcc-armhf (including g++-armhf)"
           echo "Redirecting Alpine aports GitLab clone to the official GitHub mirror"
           git config --global url."https://github.com/alpinelinux/aports.git".insteadOf "https://gitlab.alpinelinux.org/alpine/aports.git"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen musl-armhf
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen gcc-armhf
-          echo "=== generated cross compiler files ==="
-          find "$PMAPORTS/cross/gcc-armhf" -maxdepth 2 -type f -print
+          echo "=== generated ARMHF cross packages ==="
+          find "$PMAPORTS/cross/musl-armhf" "$PMAPORTS/cross/gcc-armhf" -maxdepth 2 -type f -print
+          test -f "$PMAPORTS/cross/musl-armhf/APKBUILD"
           test -f "$PMAPORTS/cross/gcc-armhf/APKBUILD"
-          grep -nE 'pkgname=(gcc-armhf|g\\+\\+-armhf)|g\\+\\+-armhf' "$PMAPORTS/cross/gcc-armhf/APKBUILD" || true
+          grep -nE 'musl-dev-armhf|makedepends_host=' "$PMAPORTS/cross/gcc-armhf/APKBUILD" || true
 
       - name: Parse deviceinfo and both APKBUILD files
         run: |
