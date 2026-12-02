@@ -66,6 +66,16 @@ IMAGE="$OUT_DIR/arch/arm/boot/zImage"
 mkdir -p "$ARTIFACT_DIR"
 cp "$IMAGE" "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage"
 cp "$OUT_DIR/.config" "$ARTIFACT_DIR/kernel.config"
+# The config blob is compressed inside zImage, so a plain strings/grep scan
+# cannot reliably find IKCFG_ST. Use the kernel tree's own extractor, which
+# understands the ARM wrapper and the configured kernel compression format.
+"$KERNEL_DIR/scripts/extract-ikconfig" "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" > "$ARTIFACT_DIR/embedded-kernel.config"
+if ! cmp -s "$ARTIFACT_DIR/kernel.config" "$ARTIFACT_DIR/embedded-kernel.config"; then
+  echo "ERROR: config extracted from zImage does not match the resolved build config"
+  diff -u "$ARTIFACT_DIR/kernel.config" "$ARTIFACT_DIR/embedded-kernel.config" || true
+  exit 1
+fi
+echo "PASS: embedded kernel config extracted from zImage and matches kernel.config"
 sha256sum "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/SHA256SUMS"
 file "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/zImage-file-type.txt"
 
@@ -80,12 +90,8 @@ file "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/zImage-file-typ
   echo "Embedded version/build strings (if present):"
   strings "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | grep -E -m 20 'Linux version|gcc version|GCC:|clang version|IKCFG_ST|universal5410|ja3g' || true
   echo
-  echo "Embedded kernel config marker:"
-  if grep -a -q 'IKCFG_ST' "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage"; then
-    echo "IKCFG_ST found"
-  else
-    echo "IKCFG_ST not found"
-  fi
+  echo "Embedded kernel config:"
+  echo "Extracted with scripts/extract-ikconfig and byte-compared with kernel.config."
 } | tee "$ARTIFACT_DIR/zImage-analysis.txt"
 
 echo "PASS: postmarketOS-configured kernel zImage compiled. This image is an experimental build artifact, not a flashable release."
