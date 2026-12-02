@@ -26,7 +26,8 @@ The goal is to investigate whether this device can run a native postmarketOS/Alp
 - [x] Audit board bring-up, panel/touch/Wi-Fi configuration and Linux-userspace gaps
 - [x] Add an initial postmarketOS device package metadata scaffold
 - [x] Add a proposed Linux-userspace kernel config fragment
-- [ ] Complete a reproducible downstream kernel build
+- [x] Compile a postmarketOS-configured ARM zImage reproducibly in GitHub Actions
+- [x] Verify the embedded zImage configuration matches the resolved kernel .config
 - [ ] Add and validate a dedicated kernel APKBUILD
 - [ ] Build a minimal ARMHF Alpine rootfs/initramfs
 - [ ] Verify initramfs handoff, eMMC and early console
@@ -43,7 +44,7 @@ The current best match is [david921518/exynos5410_android_kernel_samsung_exynos5
 
 The installed kernel reported `3.4.113-gaa57b6327ea`; the source Makefile reports 3.4.113 and the branch commit begins with the same hash suffix. This is a strong source match, but not yet a reproducible binary match.
 
-GitHub Actions now attempts an actual ARM `zImage` build with the legacy Linaro GCC 5.5 toolchain. A run in progress or a successful `zImage` build does not mean that a bootable postmarketOS image exists. See the Actions workflow and artifacts for the current result.
+GitHub Actions successfully builds an ARM `zImage` with the postmarketOS config fragment using the legacy Linaro GCC 5.5 toolchain (run #15). The CI extracts the embedded config from the compressed zImage with the kernel tree's `scripts/extract-ikconfig` and byte-compares it with the resolved `.config`. This verifies the build configuration, not device bootability. See the Actions workflow and artifacts for the result.
 
 ## Boot image facts
 
@@ -57,4 +58,4 @@ All early development should happen in GitHub Actions. The phone's current Linea
 
 ## Build status
 
-There are no installable images or releases. The device package is currently a metadata scaffold; the kernel config fragment is proposed and has not yet been merged into a validated build.
+There are no installable images or releases. The device package is still a metadata scaffold; a dedicated installable kernel APKBUILD, rootfs and initramfs are not available yet.
