@@ -43,13 +43,14 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 - Board bring-up audit for eMMC/SD, panel, touch, Wi-Fi/BT and legacy ARM machine descriptor.
 - Experimental kernel-build workflow using Linaro GCC 5.5. Successfully compiled the postmarketOS-configured ARM `zImage` from the pinned Linux 3.4.113 source in run #15 (2026-12-02). The build resolves `CONFIG_DEVTMPFS=y`, `CONFIG_DEVTMPFS_MOUNT=y`, `CONFIG_VT_CONSOLE=y`, `CONFIG_FRAMEBUFFER_CONSOLE=y`, `CONFIG_IKCONFIG=y` and `CONFIG_IKCONFIG_PROC=y`. CI extracted the embedded config from the compressed zImage using the kernel tree's `scripts/extract-ikconfig` and verified it byte-for-byte against the resolved `.config`. The artifact was uploaded successfully.
 - Initial device package metadata scaffold at `device/testing/device-samsung-i9500/`.
+- CI run #17 (2026-12-02) successfully rebuilt the configured zImage and installed the module tree. The cleaned artifact is 4,718,426 bytes (about 4.5 MiB), down from 755,395,346 bytes in run #16 after removing `build`/`source` symlinks. The zImage is 4,137,984 bytes; SHA-256 `984743dcdeab71f2d2a6e459b8a8f2d0ca74de34acaa813990d863139b4b0b9f`. Embedded config extraction and byte comparison passed again. Exactly one loadable module was installed: `drivers/scsi/scsi_wait_scan.ko`.
 - Proposed kernel config fragment at `kernel/config-postmarketos.fragment`.
 
 ## Current limitations
 
 - The postmarketOS-configured kernel compiles in CI and its embedded config matches the resolved build config, but it has not been boot-tested on the phone.
 - The device package is metadata-only and is not a complete installable port.
-- No dedicated kernel APKBUILD exists yet. CI run #16 successfully compiled the zImage and ran `modules` plus `modules_install`; it produced kernel release metadata and `System.map`. Only one loadable module (`scsi_wait_scan.ko`) was emitted by this configuration, so most selected hardware drivers are built into the kernel rather than shipped as `.ko` files. The first artifact accidentally included the kernel build/source symlinks (about 755 MB); a follow-up commit removes those symlinks and the temporary staging tree before artifact upload.
+- No dedicated kernel APKBUILD exists yet. CI runs #16 and #17 successfully compiled the zImage and ran `modules` plus `modules_install`; they produced kernel release metadata, `System.map`, a module list and a compressed module tree. Only one loadable module (`scsi_wait_scan.ko`) was emitted by this configuration, so most selected hardware drivers are built into the kernel rather than shipped as `.ko` files. Run #17 confirms the artifact cleanup: 4,718,426 bytes instead of the 755 MB artifact from run #16.
 - No Alpine root filesystem or postmarketOS initramfs has been built.
 - No boot test has been performed.
 - No partition has been modified.
@@ -57,7 +58,7 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 
 ## Next engineering milestones
 
-1. Re-run CI to verify the cleaned module artifact; then add a dedicated downstream kernel APKBUILD with built-in driver config, module installation and reproducible versioning.
+1. Add and validate a dedicated downstream kernel APKBUILD that installs the zImage, modules and kernel metadata with reproducible versioning; validate it using pmbootstrap/abuild before connecting it to the device package.
 2. Build and validate the device package against current postmarketOS packaging conventions.
 3. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
 4. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
