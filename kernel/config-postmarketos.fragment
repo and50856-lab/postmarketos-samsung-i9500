@@ -1,4 +1,5 @@
 # Minimal Linux userspace support for the experimental GT-I9500 port.
+CONFIG_HOTPLUG=y
 # Merge this fragment with lineageos_ja3gxx_defconfig; do not use it alone.
 
 CONFIG_DEVTMPFS=y
