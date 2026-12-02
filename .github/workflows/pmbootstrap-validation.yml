@@ -73,4 +73,8 @@ jobs:
       - name: Build the metadata-only device package with pmbootstrap
         run: |
           set -euo pipefail
-          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --ignore-depends device-samsung-i9500
+          if ! "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --ignore-depends device-samsung-i9500; then
+            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            cat "$RUNNER_TEMP/pmb-work/log.txt" || true
+            exit 1
+          fi
