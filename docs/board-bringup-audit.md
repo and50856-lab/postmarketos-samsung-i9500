@@ -93,7 +93,9 @@ partition numbering for a new userspace.
 regulators, reset GPIO handling, and framebuffer window/platform data.
 It references Samsung panel variants including S6E8FA0 and S6E3FA0.
 The defconfig enables the Exynos framebuffer stack, including `FB_S3C`,
-`FB_EXYNOS_FIMD_V8`, and MIPI-DSI support.
+`FB_EXYNOS_FIMD_V8`, and MIPI-DSI support. It explicitly selects
+`CONFIG_LCD_MIPI_S6E8FA0=y` (and leaves S6E3FA0 disabled), identifying the
+configured panel path in this public kernel build.
 
 This is evidence that a display path exists in the vendor kernel. It is not
 proof that a modern DRM/KMS driver or a generic mainline panel driver supports
@@ -106,9 +108,21 @@ GPIO, I2C, regulators, and interrupt configuration. Conditional paths include
 Synaptics RMI and Atmel maXTouch support. The boot ramdisk also contains
 touchscreen/touchkey permission and init rules.
 
-The exact active touchscreen controller and configuration for this device
-build still need to be matched against the running kernel and device hardware.
-Do not pick a driver solely from the list of conditional source includes.
+The defconfig actually selects `CONFIG_TOUCHSCREEN_SYNAPTICS_I2C_RMI=y` and
+`CONFIG_KEYBOARD_CYPRESS_TOUCH=y`; the Atmel maXTouch options are disabled.
+The board input file contains a Synaptics RMI path and a Cypress touchkey path.
+This narrows the expected Android-kernel input stack considerably, but the
+exact panel/controller revisions and runtime registration still need to be
+matched against the running kernel and hardware. Do not treat the config names
+alone as proof of successful Linux input support.
+
+### Wi-Fi and Bluetooth
+
+The defconfig selects `CONFIG_BCM4335=y` and `CONFIG_BCM4335BT=y`, and
+sets `CONFIG_CFG80211=y`. The board machine init calls `brcm_wlan_init()` when
+the BCM4335 driver is enabled. This establishes the vendor-kernel Wi-Fi/BT
+chipset path; firmware availability, regulatory configuration, and whether
+the driver can be adapted or reused outside Android remain open tasks.
 
 ### Serial console
 
@@ -162,7 +176,8 @@ with this old kernel's Kconfig and build system before generating a final config
 
 ## Next audit steps
 
-- Inspect the exact active panel and touch driver selections in the defconfig.
+- Trace the exact panel, Synaptics touchscreen, Cypress touchkey, and BCM4335
+  Wi-Fi/BT paths into their driver implementations and firmware dependencies.
 - Trace the board's regulators, GPIOs, and clock dependencies for eMMC,
   display, and touch.
 - Establish whether the bootloader passes legacy ATAGs, a device tree, or a
