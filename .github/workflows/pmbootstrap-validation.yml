@@ -89,3 +89,25 @@ jobs:
             exit 1
           fi
           echo "Metadata package build completed successfully"
+
+      - name: Build the GT-I9500 ARMHF Linux kernel
+        run: |
+          set -euo pipefail
+          echo "Starting GT-I9500 kernel build (hard limit: 30 minutes)"
+          set +e
+          timeout --signal=INT --kill-after=60s 30m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build linux-postmarketos-samsung-i9500
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "Kernel package build failed or timed out (status: $status)"
+            echo "=== pmbootstrap log ==="
+            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            echo "=== last 500 lines of work log ==="
+            tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            echo "=== kernel build outputs ==="
+            find "$RUNNER_TEMP/pmb-work" -type f \( -name zImage -o -name vmlinux -o -name '*.apk' \) -printf '%p %s bytes\\n' | tail -n 100 || true
+            echo "=== remaining build processes ==="
+            ps auxww | grep -E '[m]ake|[g]cc|[a]bui|[p]mbootstrap|[a]pk' || true
+            exit 1
+          fi
+          echo "GT-I9500 kernel package build completed successfully"
