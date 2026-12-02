@@ -67,7 +67,6 @@ jobs:
       - name: Parse deviceinfo and both APKBUILD files
         run: |
           set -euo pipefail
-          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" deviceinfo_parse --kernel downstream samsung-i9500
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse device-samsung-i9500
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse linux-postmarketos-samsung-i9500
 
