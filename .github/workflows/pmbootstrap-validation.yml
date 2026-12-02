@@ -104,10 +104,35 @@ jobs:
         run: |
           set -euo pipefail
           echo "Starting GT-I9500 kernel build (hard limit: 30 minutes)"
+          echo "=== runner resources before build ==="
+          date -u
+          df -h
+          free -h
+          nproc
+          echo "=== pmbootstrap version ==="
+          "$PMBOOTSTRAP" --version
+
           set +e
-          timeout --signal=INT --kill-after=60s 30m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build linux-postmarketos-samsung-i9500
+          timeout --signal=INT --kill-after=60s 30m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build linux-postmarketos-samsung-i9500 2>&1 | tee "$RUNNER_TEMP/kernel-build.log" &
+          build_pid=$!
+          while kill -0 "$build_pid" 2>/dev/null; do
+            sleep 60
+            if kill -0 "$build_pid" 2>/dev/null; then
+              echo "=== kernel build heartbeat: $(date -u +%FT%TZ) ==="
+              ps -eo pid,ppid,stat,%cpu,%mem,etime,args --sort=-%cpu | head -n 20
+              echo "=== latest kernel build output ==="
+              tail -n 35 "$RUNNER_TEMP/kernel-build.log" || true
+              echo "=== disk and memory ==="
+              df -h "$RUNNER_TEMP"
+              free -h
+            fi
+          done
+          wait "$build_pid"
           status=$?
           set -e
+
+          echo "=== final kernel build log ==="
+          tail -n 500 "$RUNNER_TEMP/kernel-build.log" || true
           if [ "$status" -ne 0 ]; then
             echo "Kernel package build failed or timed out (status: $status)"
             echo "=== pmbootstrap log ==="
@@ -116,8 +141,6 @@ jobs:
             tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== kernel build outputs ==="
             find "$RUNNER_TEMP/pmb-work" -type f \( -name zImage -o -name vmlinux -o -name '*.apk' \) -printf '%p %s bytes\\n' | tail -n 100 || true
-            echo "=== remaining build processes ==="
-            ps auxww | grep -E '[m]ake|[g]cc|[a]bui|[p]mbootstrap|[a]pk' || true
             exit 1
           fi
           echo "GT-I9500 kernel package build completed successfully"
