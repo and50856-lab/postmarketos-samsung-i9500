@@ -58,11 +58,12 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 
 ## Packaging preparation
 
-- Added `.github/workflows/kernel-source-checksum.yml` to download the immutable upstream kernel archive at commit `aa57b6327ea617be33c9f14007fa6acde2a53469` and calculate SHA-512/SHA-256. This is required before writing a normal APKBUILD with a real source checksum; the workflow is currently running. No placeholder checksum or `SKIP` source checksum will be accepted as a finished package.
+- Added `.github/workflows/kernel-source-checksum.yml` to download immutable source archives and calculate their checksums. Verified SHA-512 values: kernel source `140d9118550da5d5d6ac3c2a67581490a692308340f4b2683b33114f233cdcffb8f59d85b3e6739c659d76d8e50e88a0bd9395b5d4209a2faf9fd630ad870c18`; Linaro GCC 5.5 toolchain `587c1b55fe446f1440a343fe880095186f84bfd500f27fceb14cb3af7109f909af2e14121fac79bd48f9d2c01891d7f931188c9cfc7fddaa17d01b3e00219a88`. The toolchain archive is about 87.7 MiB; kernel source archive about 106 MiB.
+- Added an initial `device/testing/linux-postmarketos-samsung-i9500/APKBUILD` using the pinned kernel source, verified Linaro toolchain and postmarketOS config fragment. It builds zImage/modules and packages `/boot/vmlinuz-postmarketos-samsung-i9500`, modules and kernel metadata. It is experimental pending the Alpine `abuild checksum` validation and an actual package build.
 
 ## Next engineering milestones
 
-1. Add and validate a dedicated downstream kernel APKBUILD that installs the zImage, modules and kernel metadata with reproducible versioning; validate it using pmbootstrap/abuild before connecting it to the device package.
+1. Finish Alpine APKBUILD validation, then run a real kernel package build and fix any packaging/toolchain compatibility issues before connecting it to the device package.
 2. Build and validate the device package against current postmarketOS packaging conventions.
 3. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
 4. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
