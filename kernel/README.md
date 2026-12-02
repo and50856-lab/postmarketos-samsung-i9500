@@ -8,17 +8,12 @@ The initial kernel baseline is the pinned LineageOS 16.0 source:
 - Defconfig: `lineageos_ja3gxx_defconfig`
 - Kernel release: Linux 3.4.113
 
-`config-postmarketos.fragment` is a proposed minimal userspace compatibility
-fragment. It enables devtmpfs, VT console, framebuffer console and embedded
-kernel config support while retaining the vendor board configuration.
+`config-postmarketos.fragment` enables devtmpfs, VT console, framebuffer console and embedded kernel config support while retaining the vendor board configuration.
 
-The fragment has not yet been merged into a kernel build or validated against
-the old kernel's Kconfig dependencies. The currently running CI job builds the
-unmodified vendor defconfig first, to establish whether the source/toolchain
-combination compiles at all.
+The fragment is now merged and resolved in CI against the legacy Linux 3.4 Kconfig dependencies. Run #15 successfully compiled the resulting ARM zImage and extracted its embedded config with the kernel tree's `scripts/extract-ikconfig`; the extracted config matched the saved `.config` byte-for-byte. This validates the build configuration, not runtime functionality on the handset.
 
 Do not package or flash a kernel from this directory until:
-- the baseline build succeeds;
-- the fragment is merged and the resulting config is inspected;
 - the kernel build and module installation are reproducible;
+- a dedicated kernel APKBUILD is validated;
+
 - boot image packaging and ATAG/command-line handoff are understood.
