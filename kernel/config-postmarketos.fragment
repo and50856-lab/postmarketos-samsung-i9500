@@ -1,0 +1,18 @@
+# Minimal Linux userspace support for the experimental GT-I9500 port.
+# Merge this fragment with lineageos_ja3gxx_defconfig; do not use it alone.
+
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+CONFIG_VT_CONSOLE=y
+CONFIG_FRAMEBUFFER_CONSOLE=y
+CONFIG_IKCONFIG=y
+CONFIG_IKCONFIG_PROC=y
+
+# Keep the storage and initramfs features required by the first boot attempt.
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_EXT4_FS=y
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+CONFIG_TMPFS=y
+CONFIG_UNIX=y
+CONFIG_INET=y
