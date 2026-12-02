@@ -29,7 +29,10 @@ jobs:
               cp -a /input/device/testing/linux-postmarketos-samsung-i9500/. /work/aport/
               cd /work/aport
               export PACKAGER="postmarketOS CI <ci@example.invalid>"
-              abuild-keygen -a -i -n
+              abuild-keygen -a -n
+              export PACKAGER_PRIVKEY="$(find /root/.config/abuild -maxdepth 1 -type f -name "*.rsa" ! -name "*.rsa.pub" -print -quit)"
+              test -n "$PACKAGER_PRIVKEY"
+              cp "$PACKAGER_PRIVKEY.pub" /etc/apk/keys/
               abuild -F -f -r
               find /work/aport /root/packages -type f -name "*.apk" -exec cp -v {} /output/ \; 2>/dev/null || true
               test -n "$(find /output -maxdepth 1 -type f -name "*.apk" -print -quit)"
