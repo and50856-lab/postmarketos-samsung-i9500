@@ -23,7 +23,7 @@ mkdir -p "$ROOT/etc/apk/keys"
 cp /etc/apk/keys/* "$ROOT/etc/apk/keys/"
 printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.22/main" > "$ROOT/etc/apk/repositories"
 
-apk --root "$ROOT" --arch armhf --initdb --no-scripts add busybox-static
+apk --root "$ROOT" --arch armhf --initdb --keys-dir /etc/apk/keys --repositories-file "$ROOT/etc/apk/repositories" --no-scripts add busybox-static
 
 tar -xzf "$KERNEL_APK" -C "$KERNEL_DIR" \
   "boot/vmlinuz-$FLAVOR" \
