@@ -25,16 +25,17 @@ jobs:
             -v "$RUNNER_TEMP/kernel-apk-output:/output" \
             alpine:edge sh -euxc '
               apk add --no-cache abuild alpine-sdk bash curl git gcompat xz
-              mkdir -p /work/aport
+              mkdir -p /work/aport /work/repo
               cp -a /input/device/testing/linux-postmarketos-samsung-i9500/. /work/aport/
               cd /work/aport
               export PACKAGER="postmarketOS CI <ci@example.invalid>"
+              export REPODEST=/work/repo
               abuild-keygen -a -n
               export PACKAGER_PRIVKEY="$(find /root/.config/abuild -maxdepth 1 -type f -name "*.rsa" ! -name "*.rsa.pub" -print -quit)"
               test -n "$PACKAGER_PRIVKEY"
               cp "$PACKAGER_PRIVKEY.pub" /etc/apk/keys/
               abuild -F -f -r
-              find /work/aport /root/packages -type f -name "*.apk" -exec cp -v {} /output/ \; 2>/dev/null || true
+              find /work/repo -type f -name "*.apk" -exec cp -v {} /output/ \;
               test -n "$(find /output -maxdepth 1 -type f -name "*.apk" -print -quit)"
             '
       - name: Upload kernel APK
