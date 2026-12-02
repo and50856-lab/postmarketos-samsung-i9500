@@ -22,7 +22,7 @@ Both files use the Android boot image format and begin with the `ANDROID!` magic
 | Header cmdline field | `buildvariant=userdebug` | `buildvariant=eng` |
 | Ramdisk compression | gzip | LZMA-alone |
 
-The kernel payload is present in both images. No separate second-stage payload or DTB is declared by these legacy boot headers. This does not prove that the kernel has no built-in device tree or other board data.
+The kernel payload in each image was extracted from the legacy Android boot container and identified by the host `file` utility as a 32-bit ARM Linux zImage for kernels older than 3.17. The two kernel payloads have different sizes and are not interchangeable based on this inspection. No separate second-stage payload or DTB is declared by these legacy boot headers. This does not prove that the kernel has no built-in device tree or other board data.
 
 ## Extracted boot ramdisk
 
@@ -66,9 +66,11 @@ Established:
 - The boot image carries a gzip-compressed Android initramfs with universal5410-specific configuration.
 - The recovery image carries an LZMA-compressed TWRP initramfs.
 - The ramdisks provide a device-specific inventory of partition labels and Android-configured hardware interfaces.
+- Both kernel payloads are ARM zImages; their payloads differ in size (4,391,792 bytes versus 3,773,688 bytes).
+- A plain-text `Linux version` string and the standard embedded `IKCFG_ST` configuration marker were not found in either extracted zImage during this pass; this is not proof that build metadata cannot be recovered by deeper kernel-image analysis.
 
 Not established:
-- The exact Linux version/build identity of the kernel payload from this header inspection.
+- The exact Linux version/build identity or source commit of either kernel payload.
 - Whether either kernel can boot a postmarketOS initramfs.
 - Whether the current running LineageOS kernel is byte-for-byte the kernel in this boot image.
 - Whether mainline Linux supports the required display, touchscreen, storage, Wi-Fi, audio or GPU functions on this board.
