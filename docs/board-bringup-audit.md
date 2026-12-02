@@ -141,7 +141,7 @@ specific choices:
 
 | Option | Current defconfig | Porting significance |
 |---|---|---|
-| `CONFIG_MODULES` | disabled | Cannot load kernel modules; likely needs enabling if external modules are required. |
+| `CONFIG_MODULES` | enabled | Kernel module loading is available; module packaging and ABI/version handling still need implementation. |
 | `CONFIG_DEVTMPFS` | disabled | No kernel-managed /dev population through devtmpfs; modern userspace normally expects this. |
 | `CONFIG_VT` | enabled | VT layer is present, but `CONFIG_VT_CONSOLE` is disabled. |
 | `CONFIG_SWAP` | enabled | Kernel swap support is available. |
@@ -170,13 +170,14 @@ final.
 2. Its board support is legacy machine-descriptor based and tightly coupled to
    Android/vendor platform code.
 3. The public config is not suitable unchanged for a conventional Linux
-   userspace because modules, devtmpfs, VT, and swap are disabled.
+   userspace because devtmpfs, VT console, and framebuffer console are disabled.
 4. A postmarketOS port should first aim for a minimal, debuggable boot with
    serial output and reliable internal storage. Display, touch, Wi-Fi, audio,
    GPU acceleration, suspend, and telephony should be treated as later stages.
-5. The public 3.4.67 tree must be compared against the actual 3.4.113 running
-   kernel before using it to build a boot image. The current boot/recovery
-   backups remain untouched and are the recovery baseline.
+5. The pinned public source reports Linux 3.4.113 and is a strong match for the
+   installed kernel fingerprint. A successful baseline ARM zImage build has
+   now been confirmed in GitHub Actions; this is not yet a postmarketOS-config
+   build or a bootable image. The current boot/recovery backups remain untouched.
 
 ## Next audit steps
 
