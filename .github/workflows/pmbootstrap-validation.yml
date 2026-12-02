@@ -68,6 +68,85 @@ jobs:
         run: |
           set -euo pipefail
           echo "Generating gcc-armhf (including g++-armhf) from Alpine aports"
+          echo "Redirecting Alpine aports GitLab clone to the official GitHub mirror"
+          git config --global url."https://github.com/alpinelinux/aports.git".insteadOf "https://gitlab.alpinelinux.org/alpine/aports.git"
+          git config --global --get-regexp '^url\\..*\\.insteadof          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen gcc-armhf
+          echo "=== generated cross compiler files ==="
+          find "$PMAPORTS/cross/gcc-armhf" -maxdepth 2 -type f -print
+          test -f "$PMAPORTS/cross/gcc-armhf/APKBUILD"
+          grep -nE 'pkgname=(gcc-armhf|g\\+\\+-armhf)|g\\+\\+-armhf' "$PMAPORTS/cross/gcc-armhf/APKBUILD" || true
+
+      - name: Parse deviceinfo and both APKBUILD files
+        run: |
+          set -euo pipefail
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse device-samsung-i9500
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse linux-postmarketos-samsung-i9500
+
+      - name: Build the metadata-only device package with pmbootstrap
+        run: |
+          set -euo pipefail
+          echo "Starting metadata package build (hard limit: 8 minutes)"
+          set +e
+          timeout --signal=INT --kill-after=30s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --ignore-depends device-samsung-i9500
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "pmbootstrap build failed or timed out (status: $status)"
+            echo "=== pmbootstrap log ==="
+            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            echo "=== last 400 lines of work log ==="
+            tail -n 400 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            echo "=== remaining pmbootstrap/abuild processes ==="
+            ps auxww | grep -E '[p]mbootstrap|[a]build|[a]pk' || true
+            exit 1
+          fi
+          echo "Metadata package build completed successfully"
+
+      - name: Build the GT-I9500 ARMHF Linux kernel
+        run: |
+          set -euo pipefail
+          echo "Starting GT-I9500 kernel build (hard limit: 30 minutes)"
+          echo "=== runner resources before build ==="
+          date -u
+          df -h
+          free -h
+          nproc
+          echo "=== pmbootstrap version ==="
+          "$PMBOOTSTRAP" --version
+
+          set +e
+          timeout --signal=INT --kill-after=60s 30m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build linux-postmarketos-samsung-i9500 2>&1 | tee "$RUNNER_TEMP/kernel-build.log" &
+          build_pid=$!
+          while kill -0 "$build_pid" 2>/dev/null; do
+            sleep 60
+            if kill -0 "$build_pid" 2>/dev/null; then
+              echo "=== kernel build heartbeat: $(date -u +%FT%TZ) ==="
+              ps -eo pid,ppid,stat,%cpu,%mem,etime,args --sort=-%cpu | head -n 20
+              echo "=== latest kernel build output ==="
+              tail -n 35 "$RUNNER_TEMP/kernel-build.log" || true
+              echo "=== disk and memory ==="
+              df -h "$RUNNER_TEMP"
+              free -h
+            fi
+          done
+          wait "$build_pid"
+          status=$?
+          set -e
+
+          echo "=== final kernel build log ==="
+          tail -n 500 "$RUNNER_TEMP/kernel-build.log" || true
+          if [ "$status" -ne 0 ]; then
+            echo "Kernel package build failed or timed out (status: $status)"
+            echo "=== pmbootstrap log ==="
+            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            echo "=== last 500 lines of work log ==="
+            tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            echo "=== kernel build outputs ==="
+            find "$RUNNER_TEMP/pmb-work" -type f \( -name zImage -o -name vmlinux -o -name '*.apk' \) -printf '%p %s bytes\\n' | tail -n 100 || true
+            exit 1
+          fi
+          echo "GT-I9500 kernel package build completed successfully"
+
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen gcc-armhf
           echo "=== generated cross compiler files ==="
           find "$PMAPORTS/cross/gcc-armhf" -maxdepth 2 -type f -print
