@@ -56,6 +56,10 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 - No partition has been modified.
 - No hardware feature is claimed to work under postmarketOS.
 
+## Packaging preparation
+
+- Added `.github/workflows/kernel-source-checksum.yml` to download the immutable upstream kernel archive at commit `aa57b6327ea617be33c9f14007fa6acde2a53469` and calculate SHA-512/SHA-256. This is required before writing a normal APKBUILD with a real source checksum; the workflow is currently running. No placeholder checksum or `SKIP` source checksum will be accepted as a finished package.
+
 ## Next engineering milestones
 
 1. Add and validate a dedicated downstream kernel APKBUILD that installs the zImage, modules and kernel metadata with reproducible versioning; validate it using pmbootstrap/abuild before connecting it to the device package.
