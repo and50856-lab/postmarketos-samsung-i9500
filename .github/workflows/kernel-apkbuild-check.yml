@@ -13,21 +13,20 @@ permissions:
 jobs:
   apkbuild:
     runs-on: ubuntu-22.04
-    container:
-      image: alpine:edge
     steps:
       - name: Check out porting repository
         uses: actions/checkout@v4
-      - name: Install abuild and source-fetch tools
-        run: |
-          apk add --no-cache abuild alpine-sdk bash curl git
-      - name: Check APKBUILD syntax and source checksums
-        env:
-          PACKAGER: "postmarketOS CI <ci@example.invalid>"
+      - name: Check APKBUILD syntax and source checksums in Alpine
         run: |
           set -euo pipefail
-          adduser -D builder
-          addgroup builder abuild
-          chown -R builder:builder "$GITHUB_WORKSPACE"
-          su -s /bin/sh builder -c 'export PACKAGER="postmarketOS CI <ci@example.invalid>"; cd "$GITHUB_WORKSPACE/device/testing/linux-postmarketos-samsung-i9500"; abuild checksum'
-          git -C "$GITHUB_WORKSPACE" diff --exit-code -- device/testing/linux-postmarketos-samsung-i9500/APKBUILD
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace/device/testing/linux-postmarketos-samsung-i9500 \
+            alpine:edge sh -euxc '
+              apk add --no-cache abuild alpine-sdk bash curl git
+              adduser -D builder
+              addgroup builder abuild
+              chown -R builder:builder /workspace
+              su -s /bin/sh builder -c "export PACKAGER=\"postmarketOS CI <ci@example.invalid>\"; cd /workspace/device/testing/linux-postmarketos-samsung-i9500; abuild checksum"
+            '
+          git diff --exit-code -- device/testing/linux-postmarketos-samsung-i9500/APKBUILD
