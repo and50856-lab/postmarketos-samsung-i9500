@@ -32,7 +32,8 @@ echo "=== Merge postmarketOS userspace config fragment ==="
   "$KERNEL_DIR/scripts/kconfig/merge_config.sh" -m .config "$ROOT_DIR/kernel/config-postmarketos.fragment"
 )
 echo "=== Resolve legacy Kconfig dependencies (Linux 3.4 uses oldconfig) ==="
-yes "" | make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" oldconfig
+# oldconfig accepts EOF as 'use the default' for each newly introduced symbol.
+make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" oldconfig </dev/null
 
 echo "=== Verify resolved postmarketOS config ==="
 for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC; do
