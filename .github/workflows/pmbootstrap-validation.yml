@@ -235,10 +235,10 @@ jobs:
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/boot/initramfs"
           echo "=== Exporting installed root filesystem for a separate ext4 partition ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs"
-          tar -C "$ROOTFS" --numeric-owner --xattrs --acls --one-file-system \\
-            --exclude='./dev/*' --exclude='./proc/*' --exclude='./sys/*' \\
-            --exclude='./run/*' --exclude='./tmp/*' \\
-            --exclude='./var/cache/apk/*' --exclude='./var/tmp/*' \\
+          tar -C "$ROOTFS" --numeric-owner --xattrs --acls --one-file-system \
+            --exclude='./dev/*' --exclude='./proc/*' --exclude='./sys/*' \
+            --exclude='./run/*' --exclude='./tmp/*' \
+            --exclude='./var/cache/apk/*' --exclude='./var/tmp/*' \
             -czf "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz" .
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz"
           (
