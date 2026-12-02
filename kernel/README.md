@@ -17,3 +17,6 @@ Do not package or flash a kernel from this directory until:
 - a dedicated kernel APKBUILD is validated;
 
 - boot image packaging and ATAG/command-line handoff are understood.
+
+
+Run #17 (2026-12-02) also completed `modules` and `modules_install`. The cleaned artifact is 4,718,426 bytes; it contains the 4,137,984-byte zImage, config and build metadata, plus a compressed modules tree. Exactly one loadable module was produced (`scsi_wait_scan.ko`). The embedded config was extracted and byte-compared successfully again. This remains a build-only validation; no device boot has been attempted.
