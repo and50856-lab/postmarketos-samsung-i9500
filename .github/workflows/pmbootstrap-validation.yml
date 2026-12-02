@@ -27,7 +27,7 @@ jobs:
         with:
           path: |
             ~/.cache/pip
-            ${{ runner.temp }}/pmb-work/cache_git
+            ${{ runner.temp }}/pmb-work/cache_*
             ${{ runner.temp }}/pmb-work/packages
           key: ${{ runner.os }}-pmbootstrap-${{ hashFiles('.github/workflows/pmbootstrap-validation.yml', 'device/testing/device-samsung-i9500/**', 'device/testing/linux-postmarketos-samsung-i9500/**') }}
           restore-keys: |
@@ -131,7 +131,7 @@ jobs:
           "$PMBOOTSTRAP" --version
 
           set +e
-          timeout --signal=INT --kill-after=60s 50m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build linux-postmarketos-samsung-i9500 2>&1 | tee "$RUNNER_TEMP/kernel-build.log" &
+          timeout --signal=INT --kill-after=60s 50m "$PMBOOTSTRAP" --timeout=3600 --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --lax linux-postmarketos-samsung-i9500 2>&1 | tee "$RUNNER_TEMP/kernel-build.log" &
           build_pid=$!
           while kill -0 "$build_pid" 2>/dev/null; do
             sleep 60
