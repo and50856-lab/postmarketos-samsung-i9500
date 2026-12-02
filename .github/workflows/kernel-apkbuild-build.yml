@@ -1,0 +1,42 @@
+name: Build GT-I9500 kernel APK package
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "device/testing/linux-postmarketos-samsung-i9500/**"
+      - ".github/workflows/kernel-apkbuild-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  kernel-apk:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out porting repository
+        uses: actions/checkout@v4
+      - name: Build kernel APK in Alpine
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kernel-apk-output"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/input:ro" \
+            -v "$RUNNER_TEMP/kernel-apk-output:/output" \
+            alpine:edge sh -euxc '
+              apk add --no-cache abuild alpine-sdk bash curl git gcompat
+              mkdir -p /work/aport
+              cp -a /input/device/testing/linux-postmarketos-samsung-i9500/. /work/aport/
+              cd /work/aport
+              export PACKAGER="postmarketOS CI <ci@example.invalid>"
+              abuild -F -r
+              find /work/aport /root/packages -type f -name "*.apk" -exec cp -v {} /output/ \; 2>/dev/null || true
+              test -n "$(find /output -maxdepth 1 -type f -name "*.apk" -print -quit)"
+            '
+      - name: Upload kernel APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-kernel-apk
+          path: ${{ runner.temp }}/kernel-apk-output/*.apk
+          if-no-files-found: error
+          retention-days: 7
