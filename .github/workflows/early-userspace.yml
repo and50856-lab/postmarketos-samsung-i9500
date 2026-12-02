@@ -43,8 +43,6 @@ jobs:
               sh /workspace/scripts/build-debug-initramfs.sh "$KERNEL_APK" /work/early-userspace-work /work/early-userspace-output
               cp /work/early-userspace-work/gt-i9500-early-userspace.tar.gz /work/early-userspace-output/
             '
-        env:
-          KERNEL_APK: ${{ env.KERNEL_APK }}
 
       - name: Upload diagnostic bundle
         uses: actions/upload-artifact@v4
