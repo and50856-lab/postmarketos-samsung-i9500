@@ -41,13 +41,13 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 - Source audit pinned to the likely matching Linux 3.4.113 commit.
 - Read-only analysis of the supplied boot/recovery images and ramdisks.
 - Board bring-up audit for eMMC/SD, panel, touch, Wi-Fi/BT and legacy ARM machine descriptor.
-- Experimental kernel-build workflow using Linaro GCC 5.5. Source fetch and revision checks have passed; the first compile job is currently being evaluated.
+- Experimental kernel-build workflow using Linaro GCC 5.5. Successfully compiled the baseline ARM `zImage` from the pinned Linux 3.4.113 source in GitHub Actions (run #7, 2026-12-02). The artifact includes the zImage, config, checksum and inspection report.
 - Initial device package metadata scaffold at `device/testing/device-samsung-i9500/`.
 - Proposed kernel config fragment at `kernel/config-postmarketos.fragment`.
 
 ## Current limitations
 
-- No successful kernel build has yet been confirmed.
+- Only the baseline LineageOS defconfig has compiled successfully so far; the postmarketOS config fragment has not yet been merged and compiled.
 - The device package is metadata-only and is not a complete installable port.
 - No dedicated kernel APKBUILD exists yet.
 - No Alpine root filesystem or postmarketOS initramfs has been built.
@@ -57,8 +57,8 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 
 ## Next engineering milestones
 
-1. Complete and inspect the baseline Linux 3.4.113 ARM kernel build.
-2. Merge the proposed config fragment, resolve Kconfig dependencies, and compile again.
+1. Merge `kernel/config-postmarketos.fragment`, resolve Kconfig dependencies, and compile the adjusted kernel in CI.
+2. Inspect the resulting config and build artifacts; confirm devtmpfs, VT console and framebuffer console actually survived Kconfig resolution.
 3. Add a dedicated downstream kernel package with module installation and reproducible versioning.
 4. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
 5. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
