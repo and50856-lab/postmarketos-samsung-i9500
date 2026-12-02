@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Check out porting repository
         uses: actions/checkout@v4
-      - name: Build kernel APK in Alpine
+      - name: Build kernel APK in Alpine for ARMHF
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/kernel-apk-output"
@@ -29,7 +29,7 @@ jobs:
               cp -a /input/device/testing/linux-postmarketos-samsung-i9500/. /work/aport/
               cd /work/aport
               export PACKAGER="postmarketOS CI <ci@example.invalid>"
-              abuild -F -r
+              abuild -F -a armhf -r
               find /work/aport /root/packages -type f -name "*.apk" -exec cp -v {} /output/ \; 2>/dev/null || true
               test -n "$(find /output -maxdepth 1 -type f -name "*.apk" -print -quit)"
             '
