@@ -24,9 +24,9 @@ printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.23/main" > "$ROOT/etc/ap
 
 # Bootstrap with Alpine 3.23 signing keys from the pinned aports revision.
 # Keep repository signature verification enabled.
-# --keys-dir is relative to --root, so this resolves to $ROOT/etc/apk/keys.
+# apk's explicit keys-dir is a host-container path; pass the actual mounted directory.
 test -n "$(find "$ROOT/etc/apk/keys" -maxdepth 1 -type f -name '*.rsa.pub' -print -quit)"
-apk --root "$ROOT" --arch armhf --initdb --keys-dir /etc/apk/keys \
+apk --root "$ROOT" --arch armhf --initdb --keys-dir "$ROOT/etc/apk/keys" \
   --repositories-file "$ROOT/etc/apk/repositories" --no-scripts add busybox-static
 
 tar -xzf "$KERNEL_APK" -C "$KERNEL_DIR" \
@@ -127,10 +127,9 @@ The initramfs prints the kernel command line, CPU/memory information and
 /proc/partitions, then opens a BusyBox shell if a usable console is supplied.
 
 Build provenance:
-The CI-only package bootstrap currently uses apk --allow-untrusted against the
-official Alpine HTTPS mirror because the isolated ARMHF target keyring is not
-yet resolving repository signatures. This is not acceptable for a production
-rootfs; production package installation must restore signature verification.
+The CI package bootstrap installs BusyBox from the official Alpine v3.23 ARMHF
+repository with signature verification enabled. Alpine signing keys are pinned
+to an immutable aports revision and copied into the temporary target keyring.
 
 Safety:
 - NOT a flashable image or a postmarketOS release.
