@@ -1,4 +1,4 @@
-# Maintainer: and50856-lab
+# Maintainer: and50856-lab <and50856-lab@users.noreply.github.com>
 _flavor="postmarketos-samsung-i9500"
 pkgname=linux-$_flavor
 pkgver=3.4.113
