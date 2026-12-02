@@ -26,7 +26,9 @@ jobs:
               apk add --no-cache abuild alpine-sdk bash curl git
               adduser -D builder
               addgroup builder abuild
-              chown -R builder:builder /workspace
-              su -s /bin/sh builder -c "export PACKAGER=\"postmarketOS CI <ci@example.invalid>\"; cd /workspace/device/testing/linux-postmarketos-samsung-i9500; abuild checksum"
+              cp -a /workspace/device/testing/linux-postmarketos-samsung-i9500 /tmp/aport
+              chown -R builder:builder /tmp/aport
+              su -s /bin/sh builder -c "export PACKAGER=\"postmarketOS CI <ci@example.invalid>\"; cd /tmp/aport; abuild checksum"
+              diff -u /workspace/device/testing/linux-postmarketos-samsung-i9500/APKBUILD /tmp/aport/APKBUILD
             '
           git diff --exit-code -- device/testing/linux-postmarketos-samsung-i9500/APKBUILD
