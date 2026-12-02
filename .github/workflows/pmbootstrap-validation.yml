@@ -107,7 +107,7 @@ jobs:
       - name: Build the GT-I9500 ARMHF Linux kernel
         run: |
           set -euo pipefail
-          echo "Starting GT-I9500 kernel build (hard limit: 30 minutes)"
+          echo "Starting GT-I9500 kernel build (hard limit: 50 minutes)"
           echo "=== runner resources before build ==="
           date -u
           df -h
@@ -117,7 +117,7 @@ jobs:
           "$PMBOOTSTRAP" --version
 
           set +e
-          timeout --signal=INT --kill-after=60s 30m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build linux-postmarketos-samsung-i9500 2>&1 | tee "$RUNNER_TEMP/kernel-build.log" &
+          timeout --signal=INT --kill-after=60s 50m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build linux-postmarketos-samsung-i9500 2>&1 | tee "$RUNNER_TEMP/kernel-build.log" &
           build_pid=$!
           while kill -0 "$build_pid" 2>/dev/null; do
             sleep 60
