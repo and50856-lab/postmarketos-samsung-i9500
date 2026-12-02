@@ -1,62 +1,110 @@
-# GT-I9500 kernel defconfig audit
+# GT-I9500 kernel source and defconfig audit
 
-Audit date: 2026-12-02  
-Source: `exynos5410/android_kernel_samsung_exynos5410`, branch `cm-14.1`, file `arch/arm/configs/lineageos_ja3gxx_defconfig`.
+Audit date: 2026-12-02
 
-This is an audit of the published Android/LineageOS defconfig, not a build of the kernel and not proof that it matches the uploaded boot image.
+## Source match to the installed kernel
+
+The installed phone reported kernel release:
+
+`3.4.113-gaa57b6327ea`
+
+A public source repository was found at
+`david921518/exynos5410_android_kernel_samsung_exynos5410`.
+Its `cm-14.1-phonas` branch points to commit:
+
+`aa57b6327ea617be33c9f14007fa6acde2a53469`
+
+The branch's kernel `Makefile` sets `VERSION = 3`, `PATCHLEVEL = 4`,
+and `SUBLEVEL = 113`. The first 12 hexadecimal characters of that commit
+(`aa57b6327ea`) match the hash-like suffix reported by the phone
+(`gaa57b6327ea`). The repository's `lineage-16.0` branch points to the same
+commit.
+
+This is a very strong source-match fingerprint and makes this branch the
+current best candidate for the exact LineageOS 16.0 kernel source used on the
+device. It is not absolute binary provenance: the release suffix could
+theoretically have been manually supplied, and the installed binary has not
+been reproduced from this source yet.
+
+Important detail: the generated defconfig header still says
+`Linux/arm 3.4.67 Kernel Configuration`, but the source tree's actual
+`Makefile` says 3.4.113. The old config header is stale metadata; it must not
+be used to claim that the matching source branch itself is Linux 3.4.67.
 
 ## Target identity
 
-The companion Android device tree's `BoardConfig.mk` identifies:
+The device tree identifies:
 - OTA/device aliases: `ja3g,ja3gxx,i9500,GT-I9500`;
 - SoC: `exynos5410`;
 - kernel config: `lineageos_ja3gxx_defconfig`.
 
-The kernel defconfig enables `CONFIG_ARCH_EXYNOS`, `CONFIG_ARCH_EXYNOS5`, `CONFIG_SOC_EXYNOS5410`, `CONFIG_MACH_UNIVERSAL5410` and `CONFIG_MACH_JA`. It also contains the `CONFIG_UNIVERSAL5410_3G_REV00` board selection.
+The candidate branch's defconfig enables
+`CONFIG_ARCH_EXYNOS`, `CONFIG_ARCH_EXYNOS5`,
+`CONFIG_SOC_EXYNOS5410`, `CONFIG_MACH_UNIVERSAL5410`,
+`CONFIG_UNIVERSAL5410_3G_REV00`, and `CONFIG_MACH_JA`.
 
 Sources:
-- https://github.com/exynos5410/android_kernel_samsung_exynos5410/blob/cm-14.1/arch/arm/configs/lineageos_ja3gxx_defconfig
+- https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/tree/cm-14.1-phonas
+- https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/cm-14.1-phonas/Makefile
+- https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/cm-14.1-phonas/arch/arm/configs/lineageos_ja3gxx_defconfig
 - https://github.com/exynos5410/android_device_samsung_ja3gxx/blob/cm-14.1/BoardConfig.mk
 
-## Useful enabled features
-
-The defconfig has several useful building blocks for a Linux port:
+## Useful enabled features in the candidate defconfig
 
 | Area | Relevant enabled options |
 |---|---|
-| Initramfs | `CONFIG_BLK_DEV_INITRD=y`, `CONFIG_RD_LZMA=y` |
+| Initramfs | `CONFIG_BLK_DEV_INITRD=y`, `CONFIG_RD_GZIP=y`, `CONFIG_RD_LZMA=y` |
 | Filesystems | `CONFIG_EXT4_FS=y`, `CONFIG_FUSE_FS=y`, `CONFIG_TMPFS=y` |
 | Core interfaces | `CONFIG_PROC_FS=y`, `CONFIG_SYSFS=y` |
 | Storage | `CONFIG_MMC=y`, `CONFIG_MMC_BLOCK=y`, `CONFIG_MMC_DW=y`, `CONFIG_MMC_DW_IDMAC=y` |
 | Display | `CONFIG_FB=y`, `CONFIG_FB_S3C=y`, `CONFIG_FB_EXYNOS_FIMD_V8=y`, `CONFIG_FB_MIPI_DSIM=y` |
 | Touch | `CONFIG_INPUT=y`, `CONFIG_INPUT_EVDEV=y`, `CONFIG_INPUT_TOUCHSCREEN=y`, `CONFIG_TOUCHSCREEN_SYNAPTICS_I2C_RMI=y` |
+| Touchkeys | `CONFIG_KEYBOARD_CYPRESS_TOUCH=y` |
 | USB | `CONFIG_USB=y`, `CONFIG_USB_XHCI_EXYNOS=y`, `CONFIG_USB_EHCI_S5P=y`, `CONFIG_USB_STORAGE=y`, `CONFIG_USB_G_ANDROID=y` |
-| Wireless | `CONFIG_CFG80211=y`, `CONFIG_WLAN=y`, `CONFIG_BCM4335=y` |
+| Wireless | `CONFIG_CFG80211=y`, `CONFIG_WLAN=y`, `CONFIG_BCM4335=y`, `CONFIG_BCM4335BT=y` |
 | GPU | `CONFIG_PVR_SGX=y` |
+| General Linux support | `CONFIG_MODULES=y`, `CONFIG_SWAP=y`, `CONFIG_SYSVIPC=y`, `CONFIG_USER_NS=y`, `CONFIG_VT=y` |
 
-These options show that the Android kernel has drivers for many device components. They do not establish that those drivers work with current postmarketOS userspace or can be used without Android-specific firmware and services.
+The active panel selection is `CONFIG_LCD_MIPI_S6E8FA0=y`; S6E3FA0 is
+disabled. The active touch selection is Synaptics RMI, and Cypress touchkeys
+are enabled. These are more specific than merely finding conditional driver
+code in the board files.
 
-## Major compatibility gaps
+These options show that the Android kernel has drivers for many device
+components. They do not establish that those drivers work with postmarketOS
+userspace or can be used without Android-specific firmware and services.
 
-The same defconfig has several important options disabled:
+## Remaining Linux-userspace compatibility gaps
 
-| Option | Defconfig state | Why it matters |
+The candidate config is more capable than the older generic audit suggested.
+In particular, modules, swap, gzip initramfs decompression, user namespaces,
+and the VT layer are enabled. The following notable gaps remain:
+
+| Option | Candidate defconfig | Porting significance |
 |---|---|---|
-| `CONFIG_MODULES` | not set | No loadable kernel modules; drivers must be built in. This limits packaging and debugging flexibility. |
-| `CONFIG_DEVTMPFS` | not set | No kernel-managed /dev population through devtmpfs; the initramfs must provide a compatible device-node strategy. |
-| `CONFIG_VT` | not set | No standard virtual terminal support; a conventional framebuffer console cannot be assumed. |
-| `CONFIG_SWAP` | not set | Kernel swap support is disabled, despite the Android ramdisk configuring zram swap. |
-| `CONFIG_USER_NS` | not set | User namespaces unavailable; some container/sandbox workflows will not work. |
-| `CONFIG_IKCONFIG` | not set | The config is not embedded for straightforward recovery from the kernel image. |
+| `CONFIG_DEVTMPFS` | not set | No kernel-managed /dev population through devtmpfs; the initramfs needs a compatible device-node strategy or the kernel option must be enabled. |
+| `CONFIG_VT_CONSOLE` | not set | VT exists, but the standard VT console path is disabled. |
+| `CONFIG_FRAMEBUFFER_CONSOLE` | not set | No framebuffer text console in this config; early serial output is especially important. |
+| `CONFIG_IKCONFIG` | not set | The running kernel config is not embedded for easy extraction. |
 
 Other caveats:
-- The kernel is an old Linux 3.4.67 Android downstream tree.
-- The configuration is Android-oriented (for example, Android binder, wakelocks, low-memory-killer and Android USB gadget support).
-- The enabled PowerVR SGX option refers to a proprietary legacy graphics stack; it is not evidence of working modern Mesa acceleration.
-- The defconfig enables LZMA initramfs decompression but not gzip decompression (`CONFIG_RD_GZIP` is unset). The uploaded Android boot ramdisk itself is gzip-compressed; that Android bootloader/initramfs packaging path must not be confused with the kernel's built-in initramfs decompressor settings.
+- The kernel is Linux 3.4.113, an old Android downstream tree.
+- The configuration is Android-oriented (for example, binder, wakelocks,
+  low-memory-killer, and Android USB gadget support).
+- The enabled PowerVR SGX option refers to a proprietary legacy graphics stack;
+  it is not evidence of working modern Mesa acceleration.
+- The exact config used to build the installed binary has not yet been extracted
+  or reproduced. The checked-in defconfig is the best available build
+  configuration reference, not proof of every final generated setting.
 
 ## Engineering conclusion
 
-The 3.4.67 kernel is a useful hardware-reference baseline, but the stock defconfig is **not ready to be used unchanged** for postmarketOS. A first port would need a deliberate kernel configuration and initramfs design. At minimum, evaluate device-node creation, console/display strategy, swap/zram, module policy, root filesystem support, and removal or replacement of Android-only dependencies.
+The likely matching 3.4.113 source has a much better starting configuration
+than the older 3.4.67-generated config audit implied. Modules, swap, gzip
+initramfs decompression, VT, and user namespaces are already enabled. The
+biggest immediate userspace gap is devtmpfs, followed by the disabled VT and
+framebuffer console paths.
 
-Do not blindly enable options in the defconfig and flash the result. First produce a reproducible cross-compiled kernel and validate the image format and boot handoff in a safe, recoverable test setup.
+Do not blindly change the config and flash the result. First build the source
+reproducibly, preserve the original boot/recovery images, and validate image
+format and boot handoff without risking the installed system.
