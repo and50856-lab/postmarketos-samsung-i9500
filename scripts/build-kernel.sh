@@ -75,8 +75,16 @@ MODULES_ROOT="$ARTIFACT_DIR/modules-root"
 rm -rf "$MODULES_ROOT"
 make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" INSTALL_MOD_PATH="$MODULES_ROOT" modules_install
 if [[ -d "$MODULES_ROOT/lib/modules/$KERNEL_RELEASE" ]]; then
+  MODULE_DIR="$MODULES_ROOT/lib/modules/$KERNEL_RELEASE"
+  # modules_install creates build/source symlinks into the full kernel tree.
+  # They are useful on a development host but must not be followed or uploaded
+  # as part of the runtime modules package.
+  rm -f "$MODULE_DIR/build" "$MODULE_DIR/source"
+  find "$MODULE_DIR" -type f -name '*.ko' -print | sort > "$ARTIFACT_DIR/modules.list"
+  MODULE_COUNT="$(wc -l < "$ARTIFACT_DIR/modules.list" | tr -d ' ')"
+  echo "Installed loadable kernel modules: $MODULE_COUNT"
   tar -czf "$ARTIFACT_DIR/GT-I9500-ja3gxx-modules.tar.gz" -C "$MODULES_ROOT/lib/modules" "$KERNEL_RELEASE"
-  find "$MODULES_ROOT/lib/modules/$KERNEL_RELEASE" -type f -name '*.ko' -print | sort > "$ARTIFACT_DIR/modules.list"
+  rm -rf "$MODULES_ROOT"
 else
   echo "ERROR: modules_install did not create the expected kernel release directory"
   exit 1
