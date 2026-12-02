@@ -188,13 +188,21 @@ jobs:
           echo "=== Extracting the postmarketOS-generated initramfs ==="
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" initfs extract
           echo "=== Rootfs and initramfs outputs ==="
-          find "$RUNNER_TEMP/pmb-work" -type f \( -iname '*initramfs*' -o -name 'boot.img' \) -printf '%p %s bytes\n' | sort
-          find "$RUNNER_TEMP/pmb-work" -type d -name 'chroot_rootfs*' -print
-          mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact"
-          while IFS= read -r -d '' file; do
-            cp --parents "$file" "$RUNNER_TEMP/pmos-initramfs-artifact/"
-          done < <(find "$RUNNER_TEMP/pmb-work" -type f \( -iname '*initramfs*' -o -name 'boot.img' \) -print0)
-          test -n "$(find "$RUNNER_TEMP/pmos-initramfs-artifact" -type f -print -quit)"
+          ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
+          INITRAMFS="$ROOTFS/boot/initramfs"
+          EXTRACTED_INITRAMFS="$ROOTFS/tmp/initfs-extracted"
+          test -s "$INITRAMFS"
+          ls -lh "$INITRAMFS"
+          if [ -d "$EXTRACTED_INITRAMFS" ]; then
+            find "$EXTRACTED_INITRAMFS" -maxdepth 3 -type f -printf '%p %s bytes\n' | sort || true
+          fi
+          mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/boot"
+          cp "$INITRAMFS" "$RUNNER_TEMP/pmos-initramfs-artifact/boot/initramfs"
+          if [ -d "$EXTRACTED_INITRAMFS" ]; then
+            mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/extracted"
+            cp -a "$EXTRACTED_INITRAMFS/." "$RUNNER_TEMP/pmos-initramfs-artifact/extracted/"
+          fi
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/boot/initramfs"
           echo "Genuine postmarketOS rootfs installation and initramfs generation completed."
 
       - name: Upload postmarketOS initramfs build outputs
