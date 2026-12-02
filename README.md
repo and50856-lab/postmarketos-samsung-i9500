@@ -14,7 +14,7 @@ The goal is to investigate whether this device can run a native postmarketOS/Alp
 | CPU architecture | ARMv7, 32-bit |
 | RAM | 2 GB |
 | GPU | PowerVR SGX544MP3 |
-| Existing community kernel baseline | Linux 3.4.67, Samsung downstream |
+| Existing community kernel baseline | Linux 3.4.113, Samsung downstream |
 
 **Important:** GT-I9505 is a different Snapdragon device. Its kernel, device tree and images are not interchangeable with this project.
 
@@ -22,7 +22,9 @@ The goal is to investigate whether this device can run a native postmarketOS/Alp
 
 - [x] GitHub repository and initial project structure
 - [x] Identify a device-specific downstream kernel source and defconfig
-- [x] Add an automated source/configuration audit
+- [x] Match likely LineageOS 16.0 kernel source by release and commit hash
+- [x] Audit board bring-up, active panel/touch/Wi-Fi config and Linux-userspace gaps
+- [x] Pin the matching source revision in CI and validate key defconfig options
 - [ ] Audit boot chain, partition layout and recovery behavior on the actual phone
 - [ ] Define a postmarketOS device package and kernel integration
 - [ ] Build and boot a non-destructive test image
@@ -33,11 +35,11 @@ See [porting status](docs/porting-status.md) for verified facts and open questio
 
 ## Kernel source baseline
 
-The initial reference is [exynos5410/android_kernel_samsung_exynos5410](https://github.com/exynos5410/android_kernel_samsung_exynos5410), branch `cm-14.1`, using:
+The current best match is [david921518/exynos5410_android_kernel_samsung_exynos5410](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410), branch `cm-14.1-phonas`, commit `aa57b6327ea617be33c9f14007fa6acde2a53469`, using:
 
 `arch/arm/configs/lineageos_ja3gxx_defconfig`
 
-This is an old Android/Samsung downstream kernel, **not a postmarketOS-ready kernel**. The CI workflow currently audits the source version and key target configuration only. It does not build a kernel or image.
+The installed kernel reported `3.4.113-gaa57b6327ea`; the source Makefile reports 3.4.113 and the branch commit begins with the same hash suffix. This is a strong source match, but not yet a reproducible binary match. The CI workflow pins this commit and audits key target/configuration options. It does not build a kernel or image.
 
 ## Safety
 
