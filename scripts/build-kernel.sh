@@ -45,9 +45,9 @@ grep -E '^(CONFIG_(HOTPLUG|SHMEM|TMPFS|VT|FB|SYSFS|DEVTMPFS|DEVTMPFS_MOUNT|VT_CO
 
 echo "=== Verify resolved postmarketOS config ==="
 for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC; do
-  if ! grep -q "^\${option}=y$" "$OUT_DIR/.config"; then
+  if ! grep -q "^${option}=y$" "$OUT_DIR/.config"; then
     echo "ERROR: required postmarketOS option did not resolve to y: $option"
-    grep -E "^(\${option}=|# \${option} is not set)" "$OUT_DIR/.config" || true
+    grep -E "^(${option}=|# ${option} is not set)" "$OUT_DIR/.config" || true
     exit 1
   fi
 done
