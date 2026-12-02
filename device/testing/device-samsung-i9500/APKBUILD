@@ -1,0 +1,24 @@
+# Maintainer: and50856-lab
+pkgname=device-samsung-i9500
+pkgver=0.1
+pkgrel=0
+pkgdesc="Samsung Galaxy S4 GT-I9500 device package (experimental)"
+url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
+arch="armhf"
+license="MIT"
+depends="postmarketos-base"
+makedepends="devicepkg-dev"
+source="deviceinfo"
+options="!check"
+
+build() {
+	devicepkg_build "$startdir" "$pkgname"
+}
+
+package() {
+	devicepkg_package "$startdir" "$pkgname"
+}
+
+sha512sums="
+SKIP
+"
