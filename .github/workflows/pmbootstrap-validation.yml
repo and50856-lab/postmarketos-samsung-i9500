@@ -168,7 +168,23 @@ jobs:
           set -euo pipefail
           echo "Building a postmarketOS rootfs only; no disk image and no device flashing"
           echo "A disposable CI-only password is supplied because install is non-interactive."
-          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --password=pmos-ci-temporary
+          set +e
+          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --password=pmos-ci-temporary 2>&1 | tee "$RUNNER_TEMP/rootfs-install.log"
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "Rootfs installation failed (status: $status)"
+            echo "=== rootfs install output ==="
+            tail -n 300 "$RUNNER_TEMP/rootfs-install.log" || true
+            echo "=== pmbootstrap log ==="
+            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            echo "=== last 500 lines of pmbootstrap work log ==="
+            tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            echo "=== rootfs package and filesystem state ==="
+            find "$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500" -maxdepth 3 -type f -name 'APKINDEX*' -o -name 'world' 2>/dev/null | head -n 100 || true
+            df -h "$RUNNER_TEMP"
+            exit "$status"
+          fi
           echo "=== Extracting the postmarketOS-generated initramfs ==="
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" initfs extract
           echo "=== Rootfs and initramfs outputs ==="
