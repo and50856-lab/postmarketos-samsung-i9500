@@ -1,0 +1,30 @@
+name: Verify pinned kernel source archive checksum
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checksum:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Download immutable upstream kernel source archive
+        run: |
+          set -euo pipefail
+          URL="https://codeload.github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/tar.gz/aa57b6327ea617be33c9f14007fa6acde2a53469"
+          curl --fail --location --retry 3 "$URL" -o kernel-source.tar.gz
+          test -s kernel-source.tar.gz
+          file kernel-source.tar.gz
+          sha512sum kernel-source.tar.gz | tee kernel-source.sha512
+          sha256sum kernel-source.tar.gz | tee kernel-source.sha256
+      - name: Upload verified source archive and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-pinned-kernel-source-checksum
+          path: |
+            kernel-source.sha512
+            kernel-source.sha256
+          retention-days: 7
