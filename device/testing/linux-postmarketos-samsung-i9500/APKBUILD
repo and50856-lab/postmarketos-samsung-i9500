@@ -31,7 +31,7 @@ _out="$srcdir/kernel-out"
 _cross="$srcdir/toolchain/bin/arm-linux-gnueabihf-"
 
 prepare() {
-	mkdir -p "$builddir" "$srcdir/toolchain"
+	mkdir -p "$builddir" "$srcdir/toolchain" "$_out"
 	tar -xzf "$srcdir/linux-postmarketos-samsung-i9500-3.4.113.tar.gz" -C "$builddir" --strip-components=1
 	tar -xJf "$srcdir/linaro-gcc-5.5.tar.xz" -C "$srcdir/toolchain" --strip-components=1
 
