@@ -37,6 +37,28 @@ mkdir -p "$ARTIFACT_DIR"
 cp "$IMAGE" "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage"
 cp "$OUT_DIR/.config" "$ARTIFACT_DIR/kernel.config"
 sha256sum "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/SHA256SUMS"
-file "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage"
+file "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/zImage-file-type.txt"
+
+# Keep this report informational: the uploaded boot/recovery kernels have
+# different sizes, and a source build is not expected to be byte-identical
+# until its original toolchain and build environment are reproduced.
+{
+  echo "GT-I9500 experimental zImage inspection"
+  echo "Built from pinned LineageOS 16.0 kernel source."
+  echo
+  echo "Built zImage size: $(wc -c < "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage") bytes"
+  echo "Reference boot.img kernel size: 4391792 bytes"
+  echo "Reference recovery.img kernel size: 3773688 bytes"
+  echo
+  echo "Embedded version/build strings (if present):"
+  strings "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | grep -E -m 20 'Linux version|gcc version|GCC:|clang version|IKCFG_ST|universal5410|ja3g' || true
+  echo
+  echo "Embedded kernel config marker:"
+  if grep -a -q 'IKCFG_ST' "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage"; then
+    echo "IKCFG_ST found"
+  else
+    echo "IKCFG_ST not found"
+  fi
+} | tee "$ARTIFACT_DIR/zImage-analysis.txt"
 
 echo "PASS: kernel zImage compiled. This image is an experimental build artifact, not a flashable release."
