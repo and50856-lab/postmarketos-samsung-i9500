@@ -21,7 +21,7 @@ _commit="aa57b6327ea617be33c9f14007fa6acde2a53469"
 _toolchain="gcc-linaro-5.5.0-2017.10-x86_64_arm-linux-gnueabihf"
 _toolchain_url="https://developer.arm.com/-/cdn-downloads/permalink/legacy-linaro-gnu-toolchains/5.5-2017.10/$_toolchain.tar.xz"
 source="
-	$pkgname-$pkgver.tar.gz::https://codeload.github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/tar.gz/$_commit
+	linux-postmarketos-samsung-i9500-3.4.113.tar.gz::https://codeload.github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/tar.gz/$_commit
 	config-postmarketos.fragment::https://raw.githubusercontent.com/and50856-lab/postmarketos-samsung-i9500/3a85ea1fa5b70010020705a4a7ce1df22afe6122/kernel/config-postmarketos.fragment
 	linaro-gcc-5.5.tar.xz::$_toolchain_url
 "
