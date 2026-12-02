@@ -9,7 +9,7 @@ license="MIT"
 depends="postmarketos-base"
 makedepends="devicepkg-dev"
 subpackages="$pkgname-kernel-downstream:kernel_downstream"
-source="deviceinfo"
+source="deviceinfo machine-info"
 options="!check !archcheck"
 
 build() {
@@ -30,4 +30,5 @@ kernel_downstream() {
 
 sha512sums="
 SKIP
+9f93b264ab0f5ad1a66037d80bae2826dd21a0c01bb9cf0429db3442d9d7191f696f159559249dbee313d66881b676c51a1e4aa82f0ebba122e93d1272d87421  machine-info
 "
