@@ -52,7 +52,7 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 - The postmarketOS-configured kernel compiles in CI and its embedded config matches the resolved build config, but it has not been boot-tested on the phone.
 - The device package is metadata-only and is not a complete installable port.
 - A dedicated kernel APKBUILD now builds a valid `armhf` package in Alpine. The package contains the ARM zImage, System.map, kernel config/release metadata and module tree. Only one loadable module (`scsi_wait_scan.ko`) is emitted by this configuration; most selected drivers are built into the kernel. This does not prove that the device package can select or boot this kernel.
-- Added a CI builder for a minimal Alpine v3.23 ARMHF diagnostic initramfs using statically linked BusyBox. It packages the existing kernel zImage and module tree, validates the `newc` cpio/gzip archive, and provides a non-destructive early-userspace shell intended to report `/proc/cmdline`, CPU, memory and block-device discovery. The workflow is being validated; this is a bring-up/debug initramfs, not yet a normal postmarketOS rootfs or mkinitfs image. Its CI-only package bootstrap currently accepts the official Alpine HTTPS mirror's repository signature as untrusted because the isolated target-root keyring is not yet resolving correctly; this exception must not be carried into any production image.
+- Built and independently inspected a minimal Alpine v3.23 ARMHF diagnostic initramfs in Actions run #46861390334. The `newc` cpio/gzip archive includes statically linked BusyBox, the kernel's module tree and a non-destructive `/init` shell for reporting `/proc/cmdline`, CPU, memory and `/proc/partitions`. `busybox.static` is ELF32 ARM EABI5 hard-float and static-PIE; `zImage` is an ARM boot executable. Artifact ID `15593274693` (7-day retention). SHA-256: zImage `3c2b9c15fa7ef44c55b5e4124cf10be6c17c8fa9cc9c3baedc5b97f5c3340207`; initramfs `ea9d73830229632e3b4da0cf5db6a139a5af378f8bdf050ce2ff3ad675f710c7`. This is only an early-userspace diagnostic bundle, not a normal postmarketOS rootfs or mkinitfs image. The disposable CI bootstrap currently uses `apk --allow-untrusted` against the official Alpine HTTPS mirror because the isolated ARMHF target keyring is not yet resolving repository signatures; production package installation must restore signature verification.
 - No boot test has been performed.
 - No partition has been modified.
 - No hardware feature is claimed to work under postmarketOS.
@@ -66,7 +66,7 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 
 1. Automated APK payload checks are implemented and passed in Actions run #46859063138 (ARMHF metadata, ARM zImage, kernel release and module tree).
 2. Validate the device package against current postmarketOS packaging conventions and connect it to the verified kernel package only when its kernel-selection mechanism is confirmed.
-3. Validate the minimal Alpine ARMHF diagnostic initramfs build, then build a proper postmarketOS ARMHF rootfs and mkinitfs image.
+3. Fix and verify ARMHF APK repository key handling without `--allow-untrusted`; then build a proper postmarketOS ARMHF rootfs and mkinitfs image.
 4. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
 5. Validate early init, devtmpfs and internal eMMC detection without writing to the phone.
 6. Only then design Android boot-image packaging and a controlled, recoverable test boot.
