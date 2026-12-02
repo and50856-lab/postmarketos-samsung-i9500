@@ -74,8 +74,11 @@ jobs:
         run: |
           set -euo pipefail
           echo "Starting metadata package build (hard limit: 8 minutes)"
-          if ! timeout --signal=INT --kill-after=30s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --ignore-depends device-samsung-i9500; then
-            status=$?
+          set +e
+          timeout --signal=INT --kill-after=30s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --ignore-depends device-samsung-i9500
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
             echo "pmbootstrap build failed or timed out (status: $status)"
             echo "=== pmbootstrap log ==="
             "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
