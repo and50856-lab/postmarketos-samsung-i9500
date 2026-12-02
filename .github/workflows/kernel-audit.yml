@@ -22,8 +22,7 @@ jobs:
 
       - name: Fetch pinned LineageOS 16.0 kernel source
         run: |
-          git clone --no-checkout https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410.git kernel
-          git -C kernel checkout --detach aa57b6327ea617be33c9f14007fa6acde2a53469
+          git clone --depth=1 --branch cm-14.1-phonas https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410.git kernel
 
       - name: Audit matching kernel version and target defconfig
         run: bash scripts/audit-kernel.sh kernel
