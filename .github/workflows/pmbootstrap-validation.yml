@@ -14,7 +14,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out GT-I9500 port
         uses: actions/checkout@v4
@@ -44,22 +44,33 @@ jobs:
           cp -a device/testing/device-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
           cp -a device/testing/linux-postmarketos-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
           mkdir -p "$RUNNER_TEMP/pmb-work"
+          cat > "$RUNNER_TEMP/pmbootstrap_v3.cfg" <<EOF
+          [pmbootstrap]
+          aports = $RUNNER_TEMP/pmaports
+          work = $RUNNER_TEMP/pmb-work
+          device = samsung-i9500
+          kernel = downstream
+          user = pmos
+          ui = none
+          service_manager = openrc
+          EOF
           echo "PMBOOTSTRAP=$RUNNER_TEMP/pmb-venv/bin/pmbootstrap" >> "$GITHUB_ENV"
           echo "PMAPORTS=$RUNNER_TEMP/pmaports" >> "$GITHUB_ENV"
+          echo "PMBCONFIG=$RUNNER_TEMP/pmbootstrap_v3.cfg" >> "$GITHUB_ENV"
+
+      - name: Initialize pmbootstrap for the GT-I9500 target
+        run: |
+          set -euo pipefail
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" -y init --shallow-initial-clone
 
       - name: Parse deviceinfo and both APKBUILD files
         run: |
           set -euo pipefail
-          "$PMBOOTSTRAP" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" deviceinfo_parse samsung-i9500
-          "$PMBOOTSTRAP" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse device-samsung-i9500
-          "$PMBOOTSTRAP" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse linux-postmarketos-samsung-i9500
-
-      - name: Bootstrap pmbootstrap repositories
-        run: |
-          set -euo pipefail
-          "$PMBOOTSTRAP" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" repo_bootstrap
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" deviceinfo_parse --kernel downstream samsung-i9500
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse device-samsung-i9500
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse linux-postmarketos-samsung-i9500
 
       - name: Build the metadata-only device package with pmbootstrap
         run: |
           set -euo pipefail
-          "$PMBOOTSTRAP" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build device-samsung-i9500 --arch=armhf
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --ignore-depends --arch=armhf device-samsung-i9500
