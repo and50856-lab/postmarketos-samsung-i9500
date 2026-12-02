@@ -190,6 +190,22 @@ jobs:
           echo "=== Rootfs and initramfs outputs ==="
           ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
           INITRAMFS="$ROOTFS/boot/initramfs"
+          KERNEL_IMAGE="$ROOTFS/boot/vmlinuz-postmarketos-samsung-i9500"
+          KERNEL_CONFIG="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.config"
+          KERNEL_MODULES="$ROOTFS/usr/lib/modules"
+          echo "=== Checking installed GT-I9500 kernel package ==="
+          test -s "$KERNEL_IMAGE"
+          test -s "$KERNEL_CONFIG"
+          test -d "$KERNEL_MODULES"
+          ls -lh "$KERNEL_IMAGE" "$KERNEL_CONFIG"
+          find "$KERNEL_MODULES" -maxdepth 3 -type f -printf '%p %s bytes\\n' | sort
+          echo "=== Exporting kernel image, config and modules ==="
+          mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/kernel"
+          cp "$KERNEL_IMAGE" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/vmlinuz"
+          cp "$KERNEL_CONFIG" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.config"
+          cp -a "$KERNEL_MODULES" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/vmlinuz"
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.config"
           EXTRACTED_INITRAMFS="$ROOTFS/tmp/initfs-extracted"
           test -s "$INITRAMFS"
           ls -lh "$INITRAMFS"
@@ -205,7 +221,7 @@ jobs:
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/boot/initramfs"
           echo "Genuine postmarketOS rootfs installation and initramfs generation completed."
 
-      - name: Upload postmarketOS initramfs build outputs
+      - name: Upload GT-I9500 kernel and postmarketOS initramfs outputs
         uses: actions/upload-artifact@v4
         with:
           name: gt-i9500-postmarketos-initramfs
