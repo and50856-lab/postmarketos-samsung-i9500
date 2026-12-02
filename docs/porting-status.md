@@ -49,7 +49,7 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 
 - The postmarketOS-configured kernel compiles in CI and its embedded config matches the resolved build config, but it has not been boot-tested on the phone.
 - The device package is metadata-only and is not a complete installable port.
-- No dedicated kernel APKBUILD exists yet. The build script is being extended to compile and stage loadable modules, kernel release metadata and `System.map` alongside `zImage`; this packaging input remains pending CI verification.
+- No dedicated kernel APKBUILD exists yet. CI run #16 successfully compiled the zImage and ran `modules` plus `modules_install`; it produced kernel release metadata and `System.map`. Only one loadable module (`scsi_wait_scan.ko`) was emitted by this configuration, so most selected hardware drivers are built into the kernel rather than shipped as `.ko` files. The first artifact accidentally included the kernel build/source symlinks (about 755 MB); a follow-up commit removes those symlinks and the temporary staging tree before artifact upload.
 - No Alpine root filesystem or postmarketOS initramfs has been built.
 - No boot test has been performed.
 - No partition has been modified.
@@ -57,7 +57,7 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 
 ## Next engineering milestones
 
-1. Verify CI compilation and staging of loadable kernel modules; then add a dedicated downstream kernel APKBUILD with module installation and reproducible versioning.
+1. Re-run CI to verify the cleaned module artifact; then add a dedicated downstream kernel APKBUILD with built-in driver config, module installation and reproducible versioning.
 2. Build and validate the device package against current postmarketOS packaging conventions.
 3. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
 4. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
