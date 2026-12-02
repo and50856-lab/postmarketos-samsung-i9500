@@ -14,7 +14,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out GT-I9500 port
         uses: actions/checkout@v4
@@ -22,21 +22,23 @@ jobs:
       - name: Install host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git python3 python3-venv python3-pip
+          sudo apt-get install -y git python3 python3-venv python3-pip qemu-user-static binfmt-support
 
-      - name: Install pinned pmbootstrap
+      - name: Install current pmbootstrap
         run: |
           set -euo pipefail
-          git clone --depth=1 --branch 1.52.0 https://gitlab.com/postmarketOS/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
+          git clone --depth=1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
+          echo "pmbootstrap source commit: $(git -C "$RUNNER_TEMP/pmbootstrap" rev-parse HEAD)"
           python3 -m venv "$RUNNER_TEMP/pmb-venv"
           "$RUNNER_TEMP/pmb-venv/bin/pip" install --upgrade pip
           "$RUNNER_TEMP/pmb-venv/bin/pip" install "$RUNNER_TEMP/pmbootstrap"
           "$RUNNER_TEMP/pmb-venv/bin/pmbootstrap" --version
 
-      - name: Fetch pmaports and overlay local device packages
+      - name: Fetch current pmaports and overlay local device packages
         run: |
           set -euo pipefail
-          git clone --depth=1 https://gitlab.com/postmarketOS/pmaports.git "$RUNNER_TEMP/pmaports"
+          git clone --depth=1 https://gitlab.postmarketos.org/postmarketOS/pmaports.git "$RUNNER_TEMP/pmaports"
+          echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
           mkdir -p "$RUNNER_TEMP/pmaports/device/testing"
           cp -a device/testing/device-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
           cp -a device/testing/linux-postmarketos-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
@@ -49,6 +51,11 @@ jobs:
           "$PMBOOTSTRAP" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" deviceinfo_parse samsung-i9500
           "$PMBOOTSTRAP" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse device-samsung-i9500
           "$PMBOOTSTRAP" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse linux-postmarketos-samsung-i9500
+
+      - name: Bootstrap pmbootstrap repositories
+        run: |
+          set -euo pipefail
+          "$PMBOOTSTRAP" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" repo_bootstrap
 
       - name: Build the metadata-only device package with pmbootstrap
         run: |
