@@ -45,12 +45,13 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 - Initial device package metadata scaffold at `device/testing/device-samsung-i9500/`.
 - CI run #17 (2026-12-02) successfully rebuilt the configured zImage and installed the module tree. The cleaned artifact is 4,718,426 bytes (about 4.5 MiB), down from 755,395,346 bytes in run #16 after removing `build`/`source` symlinks. The zImage is 4,137,984 bytes; SHA-256 `984743dcdeab71f2d2a6e459b8a8f2d0ca74de34acaa813990d863139b4b0b9f`. Embedded config extraction and byte comparison passed again. Exactly one loadable module was installed: `drivers/scsi/scsi_wait_scan.ko`.
 - Proposed kernel config fragment at `kernel/config-postmarketos.fragment`.
+- A complete Alpine kernel APK was built and independently inspected from Actions run #46857980453: `.PKGINFO` reports `arch = armhf`; the packaged zImage is ARM; kernel release 3.4.113; module tree and config are present. APK SHA-256: `2eda323c9e4c302fd1df46869099395dd774865812ca4fd243f14557bc0b5958`.
 
 ## Current limitations
 
 - The postmarketOS-configured kernel compiles in CI and its embedded config matches the resolved build config, but it has not been boot-tested on the phone.
 - The device package is metadata-only and is not a complete installable port.
-- No dedicated kernel APKBUILD exists yet. CI runs #16 and #17 successfully compiled the zImage and ran `modules` plus `modules_install`; they produced kernel release metadata, `System.map`, a module list and a compressed module tree. Only one loadable module (`scsi_wait_scan.ko`) was emitted by this configuration, so most selected hardware drivers are built into the kernel rather than shipped as `.ko` files. Run #17 confirms the artifact cleanup: 4,718,426 bytes instead of the 755 MB artifact from run #16.
+- A dedicated kernel APKBUILD now builds a valid `armhf` package in Alpine. The package contains the ARM zImage, System.map, kernel config/release metadata and module tree. Only one loadable module (`scsi_wait_scan.ko`) is emitted by this configuration; most selected drivers are built into the kernel. This does not prove that the device package can select or boot this kernel.
 - No Alpine root filesystem or postmarketOS initramfs has been built.
 - No boot test has been performed.
 - No partition has been modified.
@@ -63,8 +64,8 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 
 ## Next engineering milestones
 
-1. Finish Alpine APKBUILD validation, then run a real kernel package build and fix any packaging/toolchain compatibility issues before connecting it to the device package.
-2. Build and validate the device package against current postmarketOS packaging conventions.
+1. Add automated APK payload checks to the kernel package workflow (ARMHF metadata, ARM zImage, kernel release and module tree); this validation workflow is running.
+2. Validate the device package against current postmarketOS packaging conventions and connect it to the verified kernel package only when its kernel-selection mechanism is confirmed.
 3. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
 4. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
 5. Validate early init, devtmpfs and internal eMMC detection without writing to the phone.
