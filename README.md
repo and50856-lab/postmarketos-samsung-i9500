@@ -28,7 +28,9 @@ The goal is to investigate whether this device can run a native postmarketOS/Alp
 - [x] Add a proposed Linux-userspace kernel config fragment
 - [x] Compile a postmarketOS-configured ARM zImage reproducibly in GitHub Actions
 - [x] Verify the embedded zImage configuration matches the resolved kernel .config
-- [ ] Add and validate a dedicated kernel APKBUILD
+- [x] Build and inspect a dedicated ARMHF kernel APK package
+- [x] Expose the downstream kernel as a selectable device kernel subpackage
+- [ ] Validate the device package with current pmbootstrap tooling
 - [ ] Build a minimal ARMHF Alpine rootfs/initramfs
 - [ ] Verify initramfs handoff, eMMC and early console
 - [ ] Build a non-destructive test image and perform a controlled boot test
@@ -58,4 +60,4 @@ All early development should happen in GitHub Actions. The phone's current Linea
 
 ## Build status
 
-There are no installable images or releases. The device package is still a metadata scaffold; a dedicated installable kernel APKBUILD, rootfs and initramfs are not available yet.
+There are no bootable images or releases. A verified ARMHF kernel APK now builds in CI and is exposed through a selectable device-kernel subpackage, but the device package has not yet been validated with pmbootstrap. No rootfs/initramfs or bootable image exists.
