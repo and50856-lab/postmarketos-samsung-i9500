@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm \
-            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
             -w /workspace/device/testing/linux-postmarketos-samsung-i9500 \
             alpine:edge sh -euxc '
               apk add --no-cache abuild alpine-sdk bash curl git
