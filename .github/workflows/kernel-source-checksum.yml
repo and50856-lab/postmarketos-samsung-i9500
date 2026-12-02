@@ -23,6 +23,15 @@ jobs:
           file kernel-source.tar.gz
           sha512sum kernel-source.tar.gz | tee kernel-source.sha512
           sha256sum kernel-source.tar.gz | tee kernel-source.sha256
+      - name: Download pinned legacy Linaro cross compiler
+        run: |
+          set -euo pipefail
+          URL="https://developer.arm.com/-/cdn-downloads/permalink/legacy-linaro-gnu-toolchains/5.5-2017.10/gcc-linaro-5.5.0-2017.10-x86_64_arm-linux-gnueabihf.tar.xz"
+          curl --fail --location --retry 3 "$URL" -o linaro-gcc-5.5.tar.xz
+          test -s linaro-gcc-5.5.tar.xz
+          file linaro-gcc-5.5.tar.xz
+          sha512sum linaro-gcc-5.5.tar.xz | tee linaro-gcc-5.5.sha512
+          sha256sum linaro-gcc-5.5.tar.xz | tee linaro-gcc-5.5.sha256
       - name: Upload verified source archive and checksums
         uses: actions/upload-artifact@v4
         with:
@@ -30,4 +39,6 @@ jobs:
           path: |
             kernel-source.sha512
             kernel-source.sha256
+            linaro-gcc-5.5.sha512
+            linaro-gcc-5.5.sha256
           retention-days: 7
