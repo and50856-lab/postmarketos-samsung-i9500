@@ -36,7 +36,7 @@ jobs:
       - name: Install host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git python3 python3-venv python3-pip qemu-user-static binfmt-support xz-utils xz-utils
+          sudo apt-get install -y git python3 python3-venv python3-pip qemu-user-static binfmt-support xz-utils
 
       - name: Install current pmbootstrap
         run: |
@@ -78,19 +78,19 @@ jobs:
           set +o pipefail
           yes '' | "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" -y init --shallow-initial-clone
 
-      - name: Generate ARMHF cross-compiler aport
+      - name: Generate ARMv7 cross-compiler aport
         run: |
           set -euo pipefail
-          echo "Generating ARMHF musl sysroot package and gcc-armhf (including g++-armhf)"
+          echo "Generating ARMv7 musl sysroot package and gcc-armv7 (including g++-armv7)"
           echo "Redirecting Alpine aports GitLab clone to the official GitHub mirror"
           git config --global url."https://github.com/alpinelinux/aports.git".insteadOf "https://gitlab.alpinelinux.org/alpine/aports.git"
-          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen musl-armhf
-          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen gcc-armhf
-          echo "=== generated ARMHF cross packages ==="
-          find "$PMAPORTS/cross/musl-armhf" "$PMAPORTS/cross/gcc-armhf" -maxdepth 2 -type f -print
-          test -f "$PMAPORTS/cross/musl-armhf/APKBUILD"
-          test -f "$PMAPORTS/cross/gcc-armhf/APKBUILD"
-          grep -nE 'musl-dev-armhf|makedepends_host=' "$PMAPORTS/cross/gcc-armhf/APKBUILD" || true
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen musl-armv7
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen gcc-armv7
+          echo "=== generated ARMv7 cross packages ==="
+          find "$PMAPORTS/cross/musl-armv7" "$PMAPORTS/cross/gcc-armv7" -maxdepth 2 -type f -print
+          test -f "$PMAPORTS/cross/musl-armv7/APKBUILD"
+          test -f "$PMAPORTS/cross/gcc-armv7/APKBUILD"
+          grep -nE 'musl-dev-armv7|makedepends_host=' "$PMAPORTS/cross/gcc-armv7/APKBUILD" || true
 
       - name: Parse deviceinfo and both APKBUILD files
         run: |
@@ -118,7 +118,7 @@ jobs:
           fi
           echo "Metadata package build completed successfully"
 
-      - name: Build the GT-I9500 ARMHF Linux kernel
+      - name: Build the GT-I9500 ARMv7 Linux kernel
         run: |
           set -euo pipefail
           echo "Starting GT-I9500 kernel build (hard limit: 50 minutes)"
@@ -163,7 +163,7 @@ jobs:
           fi
           echo "GT-I9500 kernel package build completed successfully"
 
-      - name: Build a genuine postmarketOS ARMHF rootfs and mkinitfs initramfs
+      - name: Build a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs
         run: |
           set -euo pipefail
           echo "Building a postmarketOS rootfs only; no disk image and no device flashing"
