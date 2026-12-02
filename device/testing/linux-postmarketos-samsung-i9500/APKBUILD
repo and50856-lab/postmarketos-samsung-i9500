@@ -12,6 +12,7 @@ options="!strip !check !tracedeps pmb:cross-native"
 makedepends_build="
 	bc
 	gcc
+	gcompat
 	make
 	bison
 	flex
@@ -38,6 +39,15 @@ prepare() {
 	mkdir -p "$builddir" "$srcdir/toolchain" "$_out"
 	tar -xzf "$srcdir/linux-postmarketos-samsung-i9500-3.4.113.tar.gz" -C "$builddir" --strip-components=1
 	tar -xJf "$srcdir/linaro-gcc-5.5.tar.xz" -C "$srcdir/toolchain" --strip-components=1
+
+	# Linaro GCC 5.5 is a glibc-linked host binary. The Alpine native
+	# buildroot uses musl, so install gcompat to provide its ELF loader.
+	if [ ! -x "${_cross}gcc" ]; then
+		echo "Linaro cross-compiler missing after extraction: ${_cross}gcc"
+		find "$srcdir/toolchain" -maxdepth 4 -type f -name "arm-linux-gnueabihf-gcc" -print
+		return 1
+	fi
+	"${_cross}gcc" --version
 
 	make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" lineageos_ja3gxx_defconfig
 	(
