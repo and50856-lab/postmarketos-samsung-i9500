@@ -1,0 +1,30 @@
+name: Kernel source audit
+
+on:
+  push:
+    paths:
+      - ".github/workflows/kernel-audit.yml"
+      - "scripts/audit-kernel.sh"
+      - "README.md"
+      - "docs/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out porting repository
+        uses: actions/checkout@v4
+
+      - name: Fetch device kernel reference
+        run: |
+          git clone --depth 1 --branch cm-14.1 \
+            https://github.com/exynos5410/android_kernel_samsung_exynos5410.git \
+            kernel
+
+      - name: Audit kernel version and target defconfig
+        run: bash scripts/audit-kernel.sh kernel
