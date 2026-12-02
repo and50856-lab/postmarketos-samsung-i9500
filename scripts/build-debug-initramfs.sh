@@ -1,5 +1,5 @@
 #!/bin/sh
-set -eu
+set -eux
 
 if [ "$#" -ne 3 ]; then
   echo "Usage: $0 <kernel.apk> <work-dir> <output-dir>" >&2
