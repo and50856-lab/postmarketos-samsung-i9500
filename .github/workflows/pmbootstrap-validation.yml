@@ -64,6 +64,16 @@ jobs:
           set +o pipefail
           yes '' | "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" -y init --shallow-initial-clone
 
+      - name: Generate ARMHF cross-compiler aport
+        run: |
+          set -euo pipefail
+          echo "Generating gcc-armhf (including g++-armhf) from Alpine aports"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen gcc-armhf
+          echo "=== generated cross compiler files ==="
+          find "$PMAPORTS/cross/gcc-armhf" -maxdepth 2 -type f -print
+          test -f "$PMAPORTS/cross/gcc-armhf/APKBUILD"
+          grep -nE 'pkgname=(gcc-armhf|g\\+\\+-armhf)|g\\+\\+-armhf' "$PMAPORTS/cross/gcc-armhf/APKBUILD" || true
+
       - name: Parse deviceinfo and both APKBUILD files
         run: |
           set -euo pipefail
