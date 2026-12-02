@@ -33,7 +33,7 @@ The goal is to investigate whether this device can run a native postmarketOS/Alp
 - [ ] Validate the device package with current pmbootstrap tooling
 - [x] Build and inspect the minimal Alpine ARMHF diagnostic initramfs CI artifact
 - [ ] Build a proper postmarketOS ARMHF rootfs/initramfs with a verified package keyring
-- [ ] Bring up a compatible KDE Plasma Desktop session\n- [ ] Build a proper postmarketOS ARMHF rootfs/initramfs
+- [ ] Bring up a compatible KDE Plasma Desktop session
 - [ ] Verify initramfs handoff, eMMC and early console
 - [ ] Build a non-destructive test image and perform a controlled boot test
 - [ ] Validate display, touch, USB, Wi-Fi, audio, power management and graphics
