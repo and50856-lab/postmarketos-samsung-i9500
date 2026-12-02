@@ -24,7 +24,7 @@ kernel command line remain unverified.
 Next:
 1. Validate the device package and its selectable kernel subpackage against
    current pmbootstrap/postmarketOS tooling.
-2. Validate the CI-built minimal Alpine ARMHF diagnostic initramfs (BusyBox shell only).
+2. Resolve APK repository key verification for ARMHF without `--allow-untrusted`.
 3. Build a proper postmarketOS ARMHF rootfs and mkinitfs image with this kernel package.
 4. Establish the bootloader's actual ATAG/DT handoff and usable console
    arguments.
