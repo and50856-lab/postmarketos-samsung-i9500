@@ -1,0 +1,55 @@
+name: Build GT-I9500 early-userspace diagnostic initramfs
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/build-debug-initramfs.sh"
+      - ".github/workflows/early-userspace.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  initramfs:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out porting repository
+        uses: actions/checkout@v4
+
+      - name: Download latest successful ARMHF kernel APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/kernel-apkbuild-build.yml/runs?status=success&per_page=20" --jq '.workflow_runs[] | select(.head_branch == "main") | .id' | head -n 1)"
+          test -n "$run_id"
+          echo "Using kernel package workflow run: $run_id"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-kernel-apk --dir "$RUNNER_TEMP/kernel-apk"
+          apk_file="$(find "$RUNNER_TEMP/kernel-apk" -type f -name "*.apk" -print -quit)"
+          test -n "$apk_file"
+          echo "KERNEL_APK=$apk_file" >> "$GITHUB_ENV"
+
+      - name: Build and validate ARMHF diagnostic initramfs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/early-userspace-output"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP:/work" \
+            alpine:3.22 sh -euxc '
+              apk add --no-cache cpio gzip file
+              sh /workspace/scripts/build-debug-initramfs.sh "$KERNEL_APK" /work/early-userspace-work /work/early-userspace-output
+              cp /work/early-userspace-work/gt-i9500-early-userspace.tar.gz /work/early-userspace-output/
+            '
+        env:
+          KERNEL_APK: ${{ env.KERNEL_APK }}
+
+      - name: Upload diagnostic bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-early-userspace-diagnostic
+          path: ${{ runner.temp }}/early-userspace-output/*
+          if-no-files-found: error
+          retention-days: 7
