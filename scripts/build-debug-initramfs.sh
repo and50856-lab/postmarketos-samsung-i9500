@@ -19,11 +19,11 @@ mkdir -p "$ROOT" "$KERNEL_DIR" "$OUTPUT_DIR"
 # The GT-I9500 is ARMv7 and the kernel package is built as Alpine armhf.
 # Alpine v3.23 still publishes armhf packages; edge has moved to armv7.
 mkdir -p "$ROOT/etc/apk/keys"
-cp /etc/apk/keys/* "$ROOT/etc/apk/keys/"
+cp /alpine-keys/*.rsa.pub "$ROOT/etc/apk/keys/"
 printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.23/main" > "$ROOT/etc/apk/repositories"
 
-# Bootstrap with the official Alpine signing keys copied from the pinned
-# Alpine 3.23 build container. Keep signature verification enabled.
+# Bootstrap with Alpine 3.23 signing keys from the pinned aports revision.
+# Keep repository signature verification enabled.
 # --keys-dir is relative to --root, so this resolves to $ROOT/etc/apk/keys.
 test -n "$(find "$ROOT/etc/apk/keys" -maxdepth 1 -type f -name '*.rsa.pub' -print -quit)"
 apk --root "$ROOT" --arch armhf --initdb --keys-dir /etc/apk/keys \
