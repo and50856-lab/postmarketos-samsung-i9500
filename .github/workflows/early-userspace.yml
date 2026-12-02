@@ -38,6 +38,7 @@ jobs:
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/workspace:ro" \
             -v "$RUNNER_TEMP:/work" \
+            -e KERNEL_APK="/work/kernel-apk/$(basename "$KERNEL_APK")" \
             alpine:3.22 sh -euxc '
               apk add --no-cache cpio gzip file
               sh /workspace/scripts/build-debug-initramfs.sh "$KERNEL_APK" /work/early-userspace-work /work/early-userspace-output
