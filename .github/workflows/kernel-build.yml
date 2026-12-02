@@ -18,10 +18,19 @@ jobs:
       - name: Check out porting repository
         uses: actions/checkout@v4
 
-      - name: Install host build dependencies and ARM cross compiler
+      - name: Install host build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison flex gcc-arm-linux-gnueabi make libssl-dev libelf-dev python3
+          sudo apt-get install -y bc bison flex make libssl-dev libelf-dev python3 xz-utils file binutils
+
+      - name: Install legacy Linaro GCC 5.5 cross compiler
+        run: |
+          TOOLCHAIN_URL="https://developer.arm.com/-/cdn-downloads/permalink/legacy-linaro-gnu-toolchains/5.5-2017.10/gcc-linaro-5.5.0-2017.10-x86_64_arm-linux-gnueabihf.tar.xz"
+          curl -fL "$TOOLCHAIN_URL" -o /tmp/arm-toolchain.tar.xz
+          mkdir -p "$RUNNER_TEMP/arm-toolchain"
+          tar -xJf /tmp/arm-toolchain.tar.xz -C "$RUNNER_TEMP/arm-toolchain" --strip-components=1
+          echo "$RUNNER_TEMP/arm-toolchain/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/arm-toolchain/bin/arm-linux-gnueabihf-gcc" --version | head -n 1
 
       - name: Fetch pinned LineageOS 16.0 kernel source
         run: |
@@ -31,11 +40,12 @@ jobs:
         run: |
           test "$(git -C kernel rev-parse HEAD)" = "aa57b6327ea617be33c9f14007fa6acde2a53469"
           grep -q '^SUBLEVEL = 113$' kernel/Makefile
+          test -f kernel/include/linux/compiler-gcc5.h
 
       - name: Configure and compile ARM zImage
         env:
           JOBS: 2
-          CROSS_COMPILE: arm-linux-gnueabi-
+          CROSS_COMPILE: arm-linux-gnueabihf-
         run: bash scripts/build-kernel.sh kernel out artifacts
 
       - name: Upload experimental kernel build artifacts
