@@ -2,6 +2,9 @@ name: Verify pinned kernel source archive checksum
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/kernel-source-checksum.yml"
 
 permissions:
   contents: read
