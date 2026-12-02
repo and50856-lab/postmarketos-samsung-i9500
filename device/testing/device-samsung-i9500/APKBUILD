@@ -6,7 +6,7 @@ pkgdesc="Samsung Galaxy S4 GT-I9500 device package (experimental)"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="all"
 license="MIT"
-depends="postmarketos-base"
+depends="postmarketos-base devicepkg-utils"
 makedepends="devicepkg-dev"
 subpackages="$pkgname-kernel-downstream:kernel_downstream"
 source="deviceinfo machine-info"
@@ -29,6 +29,6 @@ kernel_downstream() {
 }
 
 sha512sums="
-8e4addad16b37fa62049826182b819e0e954a8164347a413a4a0f07e2daeaed156ae0dc94e91f414d7f3125a78f455d395b0509833aaa2aaa9f31c5165546c51  deviceinfo
+4520bcc7e5d318a4460f32647d06eb8c3f97a9cc0c170bb76eb63f2f4adec8ddc4309ea6561579e1760ebbd2ef46ae9a8a465850142398ea1fda4c88d11f3a0a  deviceinfo
 9f93b264ab0f5ad1a66037d80bae2826dd21a0c01bb9cf0429db3442d9d7191f696f159559249dbee313d66881b676c51a1e4aa82f0ebba122e93d1272d87421  machine-info
 "
