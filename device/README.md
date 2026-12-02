@@ -24,12 +24,13 @@ kernel command line remain unverified.
 Next:
 1. Validate the device package and its selectable kernel subpackage against
    current pmbootstrap/postmarketOS tooling.
-2. Build a minimal ARMHF Alpine rootfs/initramfs in CI with this kernel package.
-3. Establish the bootloader's actual ATAG/DT handoff and usable console
+2. Validate the CI-built minimal Alpine ARMHF diagnostic initramfs (BusyBox shell only).
+3. Build a proper postmarketOS ARMHF rootfs and mkinitfs image with this kernel package.
+4. Establish the bootloader's actual ATAG/DT handoff and usable console
    arguments.
-4. Validate initramfs handoff, devtmpfs and internal eMMC detection without
+5. Validate initramfs handoff, devtmpfs and internal eMMC detection without
    writing to the phone.
-5. Only after that, define a boot-image packaging path and a non-destructive
+6. Only after that, define a boot-image packaging path and a non-destructive
    boot test.
 
 Never flash this scaffold or any CI artifact. It contains no bootable image.
