@@ -11,6 +11,7 @@ license="GPL-2.0-only"
 options="!strip !check !tracedeps pmb:cross-native"
 makedepends_build="
 	bc
+	make
 	bison
 	flex
 	xz
