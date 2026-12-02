@@ -47,7 +47,7 @@ prepare() {
 	rm -f "$_out/kconfig-default-answers"
 
 	for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC; do
-		grep -q "^\${option}=y$" "$_out/.config" || {
+		grep -Fqx "${option}=y" "$_out/.config" || {
 			echo "Required postmarketOS option did not resolve: $option"
 			return 1
 		}
