@@ -49,7 +49,7 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 
 - The postmarketOS-configured kernel compiles in CI and its embedded config matches the resolved build config, but it has not been boot-tested on the phone.
 - The device package is metadata-only and is not a complete installable port.
-- No dedicated kernel APKBUILD exists yet.
+- No dedicated kernel APKBUILD exists yet. The build script is being extended to compile and stage loadable modules, kernel release metadata and `System.map` alongside `zImage`; this packaging input remains pending CI verification.
 - No Alpine root filesystem or postmarketOS initramfs has been built.
 - No boot test has been performed.
 - No partition has been modified.
@@ -57,7 +57,7 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 
 ## Next engineering milestones
 
-1. Add a dedicated downstream kernel APKBUILD with module installation and reproducible versioning.
+1. Verify CI compilation and staging of loadable kernel modules; then add a dedicated downstream kernel APKBUILD with module installation and reproducible versioning.
 2. Build and validate the device package against current postmarketOS packaging conventions.
 3. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
 4. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
