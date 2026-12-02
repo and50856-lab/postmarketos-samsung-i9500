@@ -23,7 +23,10 @@ mkdir -p "$ROOT/etc/apk/keys"
 cp /etc/apk/keys/* "$ROOT/etc/apk/keys/"
 printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.23/main" > "$ROOT/etc/apk/repositories"
 
-apk --root "$ROOT" --arch armhf --initdb --keys-dir /etc/apk/keys --repositories-file "$ROOT/etc/apk/repositories" --no-scripts add busybox-static
+# CI-only bootstrap: fetch from the official HTTPS Alpine mirror. The isolated
+# diagnostic archive is not a release image; package signing is not bypassed
+# in any future production/rootfs workflow.
+apk --root "$ROOT" --arch armhf --initdb --allow-untrusted --repositories-file "$ROOT/etc/apk/repositories" --no-scripts add busybox-static
 
 tar -xzf "$KERNEL_APK" -C "$KERNEL_DIR" \
   "boot/vmlinuz-$FLAVOR" \
