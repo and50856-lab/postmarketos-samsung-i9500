@@ -22,11 +22,11 @@ mkdir -p "$ROOT/etc/apk/keys"
 cp /etc/apk/keys/* "$ROOT/etc/apk/keys/"
 printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.23/main" > "$ROOT/etc/apk/repositories"
 
-# CI-only bootstrap for a disposable diagnostic artifact. This accepts the
-# official Alpine HTTPS mirror's APK metadata as untrusted because the target
-# root's APK keyring is not yet configured correctly. Never reuse this option
-# for a production rootfs; production builds must verify repository signatures.
-apk --root "$ROOT" --arch armhf --initdb --allow-untrusted \
+# Bootstrap with the official Alpine signing keys copied from the pinned
+# Alpine 3.23 build container. Keep signature verification enabled.
+# --keys-dir is relative to --root, so this resolves to $ROOT/etc/apk/keys.
+test -n "$(find "$ROOT/etc/apk/keys" -maxdepth 1 -type f -name '*.rsa.pub' -print -quit)"
+apk --root "$ROOT" --arch armhf --initdb --keys-dir /etc/apk/keys \
   --repositories-file "$ROOT/etc/apk/repositories" --no-scripts add busybox-static
 
 tar -xzf "$KERNEL_APK" -C "$KERNEL_DIR" \
