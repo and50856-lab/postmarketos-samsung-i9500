@@ -13,18 +13,21 @@ recovery images and the existing board audit:
   offsets from base 0x10000000;
 - Samsung GT-I9500 / ja3gxx / Exynos 5410 identity.
 
-This is a metadata scaffold, not a complete or installable port. It deliberately
-does not select a generic kernel, define a flashing method, or enable automatic
-kernel updates. The phone's boot chain uses a legacy ARM machine/ATAG board
+This remains an experimental device package, not a complete or bootable port.
+It now exposes the verified `linux-postmarketos-samsung-i9500` package through a
+selectable `kernel-downstream` subpackage, following postmarketOS device-kernel
+selection conventions. It deliberately does not define a flashing method or
+enable automatic kernel updates. The phone's boot chain uses a legacy ARM machine/ATAG board
 path in the candidate kernel source, and the exact bootloader handoff and
 kernel command line remain unverified.
 
 Next:
-1. Finish a reproducible build of the pinned Linux 3.4.113 source.
-2. Add a dedicated downstream kernel APKBUILD and a conservative Linux config
-   fragment (devtmpfs and console support first).
-3. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
-4. Validate initramfs handoff, eMMC detection and serial/early console without
+1. Validate the device package and its selectable kernel subpackage against
+   current pmbootstrap/postmarketOS tooling.
+2. Build a minimal ARMHF Alpine rootfs/initramfs in CI with this kernel package.
+3. Establish the bootloader's actual ATAG/DT handoff and usable console
+   arguments.
+4. Validate initramfs handoff, devtmpfs and internal eMMC detection without
    writing to the phone.
 5. Only after that, define a boot-image packaging path and a non-destructive
    boot test.
