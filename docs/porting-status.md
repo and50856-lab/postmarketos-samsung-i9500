@@ -52,7 +52,7 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 - The postmarketOS-configured kernel compiles in CI and its embedded config matches the resolved build config, but it has not been boot-tested on the phone.
 - The device package is metadata-only and is not a complete installable port.
 - A dedicated kernel APKBUILD now builds a valid `armhf` package in Alpine. The package contains the ARM zImage, System.map, kernel config/release metadata and module tree. Only one loadable module (`scsi_wait_scan.ko`) is emitted by this configuration; most selected drivers are built into the kernel. This does not prove that the device package can select or boot this kernel.
-- No Alpine root filesystem or postmarketOS initramfs has been built.
+- Added a CI builder for a minimal Alpine v3.22 ARMHF diagnostic initramfs using statically linked BusyBox. It packages the existing kernel zImage and module tree, validates the `newc` cpio/gzip archive, and provides a non-destructive early-userspace shell intended to report `/proc/cmdline`, CPU, memory and block-device discovery. The workflow is being validated; this is a bring-up/debug initramfs, not yet a normal postmarketOS rootfs or mkinitfs image.
 - No boot test has been performed.
 - No partition has been modified.
 - No hardware feature is claimed to work under postmarketOS.
