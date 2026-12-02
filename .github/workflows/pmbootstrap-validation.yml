@@ -148,3 +148,29 @@ jobs:
             exit 1
           fi
           echo "GT-I9500 kernel package build completed successfully"
+
+      - name: Build a genuine postmarketOS ARMHF rootfs and mkinitfs initramfs
+        run: |
+          set -euo pipefail
+          echo "Building a postmarketOS rootfs only; no disk image and no device flashing"
+          echo "A disposable CI-only password is supplied because install is non-interactive."
+          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --password=pmos-ci-temporary
+          echo "=== Extracting the postmarketOS-generated initramfs ==="
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" initfs extract
+          echo "=== Rootfs and initramfs outputs ==="
+          find "$RUNNER_TEMP/pmb-work" -type f \\( -iname '*initramfs*' -o -name 'boot.img' \\) -printf '%p %s bytes\\n' | sort
+          find "$RUNNER_TEMP/pmb-work" -type d -name 'chroot_rootfs*' -print
+          mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact"
+          while IFS= read -r -d '' file; do
+            cp --parents "$file" "$RUNNER_TEMP/pmos-initramfs-artifact/"
+          done < <(find "$RUNNER_TEMP/pmb-work" -type f \\( -iname '*initramfs*' -o -name 'boot.img' \\) -print0)
+          test -n "$(find "$RUNNER_TEMP/pmos-initramfs-artifact" -type f -print -quit)"
+          echo "Genuine postmarketOS rootfs installation and initramfs generation completed."
+
+      - name: Upload postmarketOS initramfs build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-postmarketos-initramfs
+          path: ${{ runner.temp }}/pmos-initramfs-artifact/
+          if-no-files-found: error
+          retention-days: 7
