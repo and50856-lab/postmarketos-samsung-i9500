@@ -18,10 +18,10 @@ mkdir -p "$ROOT" "$KERNEL_DIR" "$OUTPUT_DIR"
 
 # The GT-I9500 is ARMv7, but this first userspace is deliberately built
 # against Alpine's armhf repository to match the device package architecture.
-# Alpine v3.22 still publishes armhf packages; edge has moved to armv7.
+# Alpine v3.23 still publishes armhf packages; edge has moved to armv7.
 mkdir -p "$ROOT/etc/apk/keys"
 cp /etc/apk/keys/* "$ROOT/etc/apk/keys/"
-printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.22/main" > "$ROOT/etc/apk/repositories"
+printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.23/main" > "$ROOT/etc/apk/repositories"
 
 apk --root "$ROOT" --arch armhf --initdb --keys-dir /etc/apk/keys --repositories-file "$ROOT/etc/apk/repositories" --no-scripts add busybox-static
 
@@ -91,8 +91,8 @@ chmod 0755 "$ROOT/init"
 cat > "$ROOT/etc/os-release" <<'OS'
 NAME="Alpine Linux diagnostic initramfs"
 ID=alpine
-VERSION_ID=3.22-armhf
-PRETTY_NAME="Alpine Linux 3.22 ARMHF diagnostic initramfs"
+VERSION_ID=3.23-armhf
+PRETTY_NAME="Alpine Linux 3.23 ARMHF diagnostic initramfs"
 OS
 
 # Keep the archive deterministic and compatible with the kernel's gzip
@@ -116,7 +116,7 @@ GT-I9500 early-userspace diagnostic bundle
 
 Contents:
 - zImage: experimental Linux 3.4.113 ARM kernel
-- initramfs.cpio.gz: minimal Alpine v3.22 ARMHF static-BusyBox diagnostic initramfs
+- initramfs.cpio.gz: minimal Alpine v3.23 ARMHF static-BusyBox diagnostic initramfs
 
 Purpose:
 This bundle is for offline inspection and later controlled bring-up planning.
