@@ -2,7 +2,7 @@
 
 An experimental porting project for the **Samsung Galaxy S4 GT-I9500 (Exynos 5410, ja3g/ja3gxx)**.
 
-The goal is to investigate whether this device can run a native postmarketOS/Alpine Linux system, with a conventional Linux userspace and eventually a desktop environment. This repository is a development workspace, **not a flashable release**.
+The goal is to investigate whether this device can run a native postmarketOS/Alpine Linux system, with a conventional Linux userspace and eventually a lightweight desktop. This repository is a development workspace, **not a flashable release**.
 
 ## Device target
 
@@ -21,17 +21,19 @@ The goal is to investigate whether this device can run a native postmarketOS/Alp
 ## Current status
 
 - [x] GitHub repository and initial project structure
-- [x] Identify a device-specific downstream kernel source and defconfig
-- [x] Match likely LineageOS 16.0 kernel source by release and commit hash
-- [x] Audit board bring-up, active panel/touch/Wi-Fi config and Linux-userspace gaps
-- [x] Pin the matching source revision in CI and validate key defconfig options
-- [ ] Audit boot chain, partition layout and recovery behavior on the actual phone
-- [ ] Define a postmarketOS device package and kernel integration
-- [ ] Build and boot a non-destructive test image
-- [ ] Validate display, touch, storage, USB, Wi-Fi and power management
-- [ ] Investigate desktop environments and graphics acceleration
+- [x] Identify and pin a likely matching LineageOS 16.0 Linux 3.4.113 source revision
+- [x] Audit supplied Android boot/recovery images and extract boot-image parameters
+- [x] Audit board bring-up, panel/touch/Wi-Fi configuration and Linux-userspace gaps
+- [x] Add an initial postmarketOS device package metadata scaffold
+- [x] Add a proposed Linux-userspace kernel config fragment
+- [ ] Complete a reproducible downstream kernel build
+- [ ] Add and validate a dedicated kernel APKBUILD
+- [ ] Build a minimal ARMHF Alpine rootfs/initramfs
+- [ ] Verify initramfs handoff, eMMC and early console
+- [ ] Build a non-destructive test image and perform a controlled boot test
+- [ ] Validate display, touch, USB, Wi-Fi, audio, power management and graphics
 
-See [porting status](docs/porting-status.md) for verified facts and open questions.
+See [porting status](docs/porting-status.md) and [device scaffold notes](device/README.md).
 
 ## Kernel source baseline
 
@@ -39,14 +41,20 @@ The current best match is [david921518/exynos5410_android_kernel_samsung_exynos5
 
 `arch/arm/configs/lineageos_ja3gxx_defconfig`
 
-The installed kernel reported `3.4.113-gaa57b6327ea`; the source Makefile reports 3.4.113 and the branch commit begins with the same hash suffix. This is a strong source match, but not yet a reproducible binary match. The CI workflow pins this commit and audits key target/configuration options. It does not build a kernel or image.
+The installed kernel reported `3.4.113-gaa57b6327ea`; the source Makefile reports 3.4.113 and the branch commit begins with the same hash suffix. This is a strong source match, but not yet a reproducible binary match.
+
+GitHub Actions now attempts an actual ARM `zImage` build with the legacy Linaro GCC 5.5 toolchain. A run in progress or a successful `zImage` build does not mean that a bootable postmarketOS image exists. See the Actions workflow and artifacts for the current result.
+
+## Boot image facts
+
+The supplied Android images use the legacy Android boot header, 2048-byte pages, kernel load address `0x10008000`, and ramdisk load address `0x11000000`. The boot ramdisk contains universal5410 init/fstab rules. These are useful references, not a Linux boot recipe.
 
 ## Safety
 
-Nothing in this repository should be flashed to the phone yet. Do not write boot, recovery, system, vendor or partition images until the exact GT-I9500 partition map, boot image format, backup and recovery path have been verified.
+Nothing in this repository should be flashed to the phone yet. Do not write boot, recovery, system, vendor or partition images. The bootloader handoff, kernel command line, initramfs behavior and restore procedure must be verified first.
 
-All early development should happen in GitHub Actions. The phone's current Android/LineageOS and TWRP installation should remain untouched until a tested recovery plan exists.
+All early development should happen in GitHub Actions. The phone's current LineageOS and TWRP installation must remain untouched until a tested recovery path exists.
 
 ## Build status
 
-There are currently no installable images or releases. A passing CI audit means only that the expected source files and target identifiers were found.
+There are no installable images or releases. The device package is currently a metadata scaffold; the kernel config fragment is proposed and has not yet been merged into a validated build.
