@@ -31,6 +31,15 @@ jobs:
           test -n "$apk_file"
           echo "KERNEL_APK=$apk_file" >> "$GITHUB_ENV"
 
+      - name: Fetch Alpine 3.23 signing keys from pinned aports revision
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/alpinelinux/aports.git "$RUNNER_TEMP/aports"
+          git -C "$RUNNER_TEMP/aports" checkout --detach ca300c84a591f8d66fcc58f99b6d72beb42b04c7
+          mkdir -p "$RUNNER_TEMP/alpine-keys"
+          cp "$RUNNER_TEMP/aports/main/alpine-keys/"*.rsa.pub "$RUNNER_TEMP/alpine-keys/"
+          test -n "$(find "$RUNNER_TEMP/alpine-keys" -maxdepth 1 -type f -name '*.rsa.pub' -print -quit)"
+
       - name: Build and validate ARMHF diagnostic initramfs
         run: |
           set -euo pipefail
@@ -38,6 +47,7 @@ jobs:
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/workspace:ro" \
             -v "$RUNNER_TEMP:/work" \
+            -v "$RUNNER_TEMP/alpine-keys:/alpine-keys:ro" \
             -e KERNEL_APK="/work/kernel-apk/$(basename "$KERNEL_APK")" \
             alpine:3.23 sh -euxc '
               apk add --no-cache cpio gzip file
