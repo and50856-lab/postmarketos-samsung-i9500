@@ -5,12 +5,12 @@ Last updated: 2026-12-02.
 ## Confirmed target facts
 
 - Exact target: Samsung Galaxy S4 **GT-I9500**, not GT-I9505.
-- Board identifiers used by the Android kernel source: `ja3g` / `ja3gxx`.
+- Board identifiers: `ja3g` / `ja3gxx`.
 - SoC: Exynos 5410.
-- Architecture: 32-bit ARMv7.
-- Device RAM: 2 GB.
+- Architecture: 32-bit ARMv7; target Alpine userspace is `armhf`.
+- RAM: 2 GB.
 - GPU: PowerVR SGX544MP3.
-- The user currently has TWRP 3.1.1-0 and LineageOS 16.0 on the phone. These are to be preserved during initial development.
+- Existing phone installation: TWRP 3.1.1-0 and LineageOS 16.0; preserve both during development.
 
 ## Existing kernel reference
 
@@ -19,46 +19,52 @@ Branch: `cm-14.1-phonas`
 Pinned commit: `aa57b6327ea617be33c9f14007fa6acde2a53469`  
 Defconfig: `arch/arm/configs/lineageos_ja3gxx_defconfig`
 
-The phone reported `3.4.113-gaa57b6327ea`. The candidate source Makefile says 3.4.113, and its commit hash begins with `aa57b6327ea`, matching the phone's kernel suffix. This is a strong source match, not yet a reproducible binary match. The generated defconfig header still says 3.4.67; that header is stale metadata.
-- `CONFIG_ARM=y`
-- `CONFIG_ARCH_EXYNOS=y`
-- `CONFIG_ARCH_EXYNOS5=y`
-- `CONFIG_SOC_EXYNOS5410=y`
-- `CONFIG_MACH_JA=y`
-- `CONFIG_UNIVERSAL5410_3G_REV00=y`
+The phone reported `3.4.113-gaa57b6327ea`. The candidate source Makefile says 3.4.113, and its commit hash begins with `aa57b6327ea`. This is a strong source match, not yet a reproducible binary match. The generated defconfig header's 3.4.67 text is stale metadata.
 
-This is a likely match for the installed LineageOS 16.0 kernel. Its config already enables modules, swap, gzip/LZMA initramfs decompression, VT, Synaptics touch, Cypress touchkeys, S6E8FA0 panel support and BCM4335 Wi-Fi. Remaining config gaps include devtmpfs, VT console and framebuffer console. It does **not** establish that the kernel can boot postmarketOS.
+The candidate defconfig selects Exynos5410, UNIVERSAL5410_3G_REV00 and MACH_JA. It already enables modules, swap, gzip/LZMA initramfs support, VT, Synaptics RMI touch, Cypress touchkeys, the S6E8FA0 panel path and BCM4335 Wi-Fi. Notable userspace gaps are devtmpfs, VT console and framebuffer console.
 
-## Known constraints
+## Actual boot/recovery image analysis
 
-- ARMv7 means a 32-bit userspace target. Do not assume 64-bit ARM packages or modern desktop applications are available.
-- 2 GB RAM is a severe constraint for a full desktop environment. A lightweight desktop is a more realistic first milestone; KDE Plasma remains an aspirational target, not a promise.
-- The PowerVR SGX544MP3 graphics stack may be a major obstacle. Displaying a framebuffer is not the same as having working 3D acceleration.
-- The old 3.4.113 downstream kernel may lack interfaces and security fixes expected by current userspace packages.
-- The downstream kernel source is not the same thing as a supported postmarketOS device port.
+The two supplied images were analyzed previously and the results are recorded in `docs/actual-boot-image-analysis.md`:
+
+- Both are 8 MiB legacy Android boot images with 2048-byte pages.
+- Kernel address: `0x10008000`; ramdisk address: `0x11000000`.
+- Boot ramdisk: gzip; contains `init.universal5410.rc`, `ueventd.universal5410.rc`, and `fstab.universal5410`.
+- Recovery ramdisk: LZMA; contains `twrp.fstab` with partition labels.
+- The images do not declare a second-stage payload or DTB in the legacy header.
+
+These facts do not establish the bootloader's actual runtime ATAG/DT handoff or the kernel command line.
 
 ## Work completed in this repository
 
 - Repository scaffold and safety policy.
-- CI source audit pinned to the likely matching 3.4.113 kernel commit.
-- Read-only analysis of the backed-up boot/recovery images and ramdisks.
-- Board bring-up audit covering eMMC/SD, panel, touch, Wi-Fi/BT and legacy ATAG boot path.
-- Explicit separation between a source audit and an actual kernel/image build.
+- Source audit pinned to the likely matching Linux 3.4.113 commit.
+- Read-only analysis of the supplied boot/recovery images and ramdisks.
+- Board bring-up audit for eMMC/SD, panel, touch, Wi-Fi/BT and legacy ARM machine descriptor.
+- Experimental kernel-build workflow using Linaro GCC 5.5. Source fetch and revision checks have passed; the first compile job is currently being evaluated.
+- Initial device package metadata scaffold at `device/testing/device-samsung-i9500/`.
+- Proposed kernel config fragment at `kernel/config-postmarketos.fragment`.
 
-## Next engineering milestones
+## Current limitations
 
-1. Inspect the phone's actual boot/recovery layout and collect read-only device information.
-2. Determine the boot image format, kernel command line, initramfs expectations and partition sizes.
-3. Reproduce the installed 3.4.113 kernel from the pinned source and confirm the toolchain/configuration.
-4. Design a minimal postmarketOS initramfs/device-node strategy and evaluate the legacy board boot handoff.
-5. Adapt the kernel config and create a reproducible cross-compile pipeline.
-6. Create the postmarketOS device package and root filesystem.
-7. Produce a test image that can be booted without overwriting the existing Android installation, if the boot chain permits it.
-
-## Not yet done
-
-- No kernel has been compiled by this project.
-- No postmarketOS root filesystem or image has been built.
+- No successful kernel build has yet been confirmed.
+- The device package is metadata-only and is not a complete installable port.
+- No dedicated kernel APKBUILD exists yet.
+- No Alpine root filesystem or postmarketOS initramfs has been built.
 - No boot test has been performed.
 - No partition has been modified.
 - No hardware feature is claimed to work under postmarketOS.
+
+## Next engineering milestones
+
+1. Complete and inspect the baseline Linux 3.4.113 ARM kernel build.
+2. Merge the proposed config fragment, resolve Kconfig dependencies, and compile again.
+3. Add a dedicated downstream kernel package with module installation and reproducible versioning.
+4. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
+5. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
+6. Validate early init, devtmpfs and internal eMMC detection without writing to the phone.
+7. Only then design Android boot-image packaging and a controlled, recoverable test boot.
+
+## Safety
+
+Do not flash any kernel, boot image, recovery image or rootfs from this repository. Keep the existing LineageOS/TWRP installation and the original backups intact. A successful kernel compilation is not a bootable postmarketOS release.
