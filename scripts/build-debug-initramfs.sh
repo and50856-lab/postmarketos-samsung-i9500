@@ -107,9 +107,117 @@ OS
 
 gzip -t "$OUTPUT_DIR/initramfs.cpio.gz"
 gzip -dc "$OUTPUT_DIR/initramfs.cpio.gz" | cpio -it 2>/dev/null > "$WORK_DIR/initramfs-file-list.txt"
-grep -Fx './init' "$WORK_DIR/initramfs-file-list.txt"
-grep -Fx './bin/busybox.static' "$WORK_DIR/initramfs-file-list.txt"
-grep -Fx './lib/modules/3.4.113/modules.dep' "$WORK_DIR/initramfs-file-list.txt"
+grep -Eq '(^|/)init
+file "$ROOT/bin/busybox.static" | grep -F 'ARM'
+file "$OUTPUT_DIR/zImage" | grep -F 'ARM boot executable zImage'
+
+cat > "$OUTPUT_DIR/README.txt" <<'README'
+GT-I9500 early-userspace diagnostic bundle
+==========================================
+
+Contents:
+- zImage: experimental Linux 3.4.113 ARM kernel
+- initramfs.cpio.gz: minimal Alpine v3.23 ARMHF static-BusyBox diagnostic initramfs
+
+Purpose:
+This bundle is for offline inspection and later controlled bring-up planning.
+The initramfs prints the kernel command line, CPU/memory information and
+/proc/partitions, then opens a BusyBox shell if a usable console is supplied.
+
+Safety:
+- NOT a flashable image or a postmarketOS release.
+- It does not contain a validated Android boot image.
+- It does not mount or write phone partitions.
+- Do not flash or boot this bundle until the bootloader handoff, console
+  arguments, recovery procedure and image layout have been independently
+  established.
+- Existing TWRP and LineageOS installation must remain untouched.
+README
+
+(
+  cd "$OUTPUT_DIR"
+  sha256sum zImage initramfs.cpio.gz README.txt > SHA256SUMS
+  tar -czf "$WORK_DIR/gt-i9500-early-userspace.tar.gz" zImage initramfs.cpio.gz README.txt SHA256SUMS
+)
+
+test -s "$WORK_DIR/gt-i9500-early-userspace.tar.gz"
+echo "Early-userspace bundle created:"
+ls -lh "$WORK_DIR/gt-i9500-early-userspace.tar.gz" "$OUTPUT_DIR/initramfs.cpio.gz" "$OUTPUT_DIR/zImage"
+ "$WORK_DIR/initramfs-file-list.txt"
+grep -Eq '(^|/)bin/busybox.static
+file "$ROOT/bin/busybox.static" | grep -F 'ARM'
+file "$OUTPUT_DIR/zImage" | grep -F 'ARM boot executable zImage'
+
+cat > "$OUTPUT_DIR/README.txt" <<'README'
+GT-I9500 early-userspace diagnostic bundle
+==========================================
+
+Contents:
+- zImage: experimental Linux 3.4.113 ARM kernel
+- initramfs.cpio.gz: minimal Alpine v3.23 ARMHF static-BusyBox diagnostic initramfs
+
+Purpose:
+This bundle is for offline inspection and later controlled bring-up planning.
+The initramfs prints the kernel command line, CPU/memory information and
+/proc/partitions, then opens a BusyBox shell if a usable console is supplied.
+
+Safety:
+- NOT a flashable image or a postmarketOS release.
+- It does not contain a validated Android boot image.
+- It does not mount or write phone partitions.
+- Do not flash or boot this bundle until the bootloader handoff, console
+  arguments, recovery procedure and image layout have been independently
+  established.
+- Existing TWRP and LineageOS installation must remain untouched.
+README
+
+(
+  cd "$OUTPUT_DIR"
+  sha256sum zImage initramfs.cpio.gz README.txt > SHA256SUMS
+  tar -czf "$WORK_DIR/gt-i9500-early-userspace.tar.gz" zImage initramfs.cpio.gz README.txt SHA256SUMS
+)
+
+test -s "$WORK_DIR/gt-i9500-early-userspace.tar.gz"
+echo "Early-userspace bundle created:"
+ls -lh "$WORK_DIR/gt-i9500-early-userspace.tar.gz" "$OUTPUT_DIR/initramfs.cpio.gz" "$OUTPUT_DIR/zImage"
+ "$WORK_DIR/initramfs-file-list.txt"
+grep -Eq '(^|/)lib/modules/3.4.113/modules.dep
+file "$ROOT/bin/busybox.static" | grep -F 'ARM'
+file "$OUTPUT_DIR/zImage" | grep -F 'ARM boot executable zImage'
+
+cat > "$OUTPUT_DIR/README.txt" <<'README'
+GT-I9500 early-userspace diagnostic bundle
+==========================================
+
+Contents:
+- zImage: experimental Linux 3.4.113 ARM kernel
+- initramfs.cpio.gz: minimal Alpine v3.23 ARMHF static-BusyBox diagnostic initramfs
+
+Purpose:
+This bundle is for offline inspection and later controlled bring-up planning.
+The initramfs prints the kernel command line, CPU/memory information and
+/proc/partitions, then opens a BusyBox shell if a usable console is supplied.
+
+Safety:
+- NOT a flashable image or a postmarketOS release.
+- It does not contain a validated Android boot image.
+- It does not mount or write phone partitions.
+- Do not flash or boot this bundle until the bootloader handoff, console
+  arguments, recovery procedure and image layout have been independently
+  established.
+- Existing TWRP and LineageOS installation must remain untouched.
+README
+
+(
+  cd "$OUTPUT_DIR"
+  sha256sum zImage initramfs.cpio.gz README.txt > SHA256SUMS
+  tar -czf "$WORK_DIR/gt-i9500-early-userspace.tar.gz" zImage initramfs.cpio.gz README.txt SHA256SUMS
+)
+
+test -s "$WORK_DIR/gt-i9500-early-userspace.tar.gz"
+echo "Early-userspace bundle created:"
+ls -lh "$WORK_DIR/gt-i9500-early-userspace.tar.gz" "$OUTPUT_DIR/initramfs.cpio.gz" "$OUTPUT_DIR/zImage"
+ "$WORK_DIR/initramfs-file-list.txt"
 file "$ROOT/bin/busybox.static" | grep -F 'ARM'
 file "$OUTPUT_DIR/zImage" | grep -F 'ARM boot executable zImage'
 
