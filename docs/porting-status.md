@@ -41,13 +41,13 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 - Source audit pinned to the likely matching Linux 3.4.113 commit.
 - Read-only analysis of the supplied boot/recovery images and ramdisks.
 - Board bring-up audit for eMMC/SD, panel, touch, Wi-Fi/BT and legacy ARM machine descriptor.
-- Experimental kernel-build workflow using Linaro GCC 5.5. Successfully compiled the baseline ARM `zImage` from the pinned Linux 3.4.113 source in GitHub Actions (run #7, 2026-12-02). The artifact includes the zImage, config, checksum and inspection report.
+- Experimental kernel-build workflow using Linaro GCC 5.5. Successfully compiled both the baseline ARM `zImage` and, in run #14 (2026-12-02), the postmarketOS-configured ARM `zImage` from the pinned Linux 3.4.113 source. Run #14 resolved and verified `CONFIG_DEVTMPFS=y`, `CONFIG_DEVTMPFS_MOUNT=y`, `CONFIG_VT_CONSOLE=y`, `CONFIG_FRAMEBUFFER_CONSOLE=y`, `CONFIG_IKCONFIG=y` and `CONFIG_IKCONFIG_PROC=y`; the build log confirms the ARM zImage was produced and uploaded. A follow-up CI check is being added to extract the embedded config from the compressed zImage and compare it with the resolved `.config`.
 - Initial device package metadata scaffold at `device/testing/device-samsung-i9500/`.
 - Proposed kernel config fragment at `kernel/config-postmarketos.fragment`.
 
 ## Current limitations
 
-- Only the baseline LineageOS defconfig has compiled successfully so far; the postmarketOS config fragment has not yet been merged and compiled.
+- The postmarketOS-configured kernel now compiles in CI, but it has not been boot-tested on the phone. The embedded-config extraction comparison is pending a follow-up CI run.
 - The device package is metadata-only and is not a complete installable port.
 - No dedicated kernel APKBUILD exists yet.
 - No Alpine root filesystem or postmarketOS initramfs has been built.
@@ -57,13 +57,12 @@ These facts do not establish the bootloader's actual runtime ATAG/DT handoff or 
 
 ## Next engineering milestones
 
-1. Merge `kernel/config-postmarketos.fragment`, resolve Kconfig dependencies, and compile the adjusted kernel in CI.
-2. Inspect the resulting config and build artifacts; confirm devtmpfs, VT console and framebuffer console actually survived Kconfig resolution.
-3. Add a dedicated downstream kernel package with module installation and reproducible versioning.
-4. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
-5. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
-6. Validate early init, devtmpfs and internal eMMC detection without writing to the phone.
-7. Only then design Android boot-image packaging and a controlled, recoverable test boot.
+1. Extract the embedded config from the compressed zImage and compare it with the resolved build config in CI.
+2. Add a dedicated downstream kernel package with module installation and reproducible versioning.
+3. Build a minimal ARMHF Alpine rootfs/initramfs in CI.
+4. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
+5. Validate early init, devtmpfs and internal eMMC detection without writing to the phone.
+6. Only then design Android boot-image packaging and a controlled, recoverable test boot.
 
 ## Safety
 
