@@ -53,12 +53,13 @@ for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRA
 done
 grep -E '^(CONFIG_(ARCH_EXYNOS|SOC_EXYNOS5410|MACH_JA|UNIVERSAL5410_3G_REV00|MMC_DW|EXT4_FS|DEVTMPFS|VT_CONSOLE|FRAMEBUFFER_CONSOLE))=|^# CONFIG_(DEVTMPFS|VT_CONSOLE|FRAMEBUFFER_CONSOLE) is not set' "$OUT_DIR/.config" || true
 
-echo "=== Build compressed ARM kernel ==="
+echo "=== Build compressed ARM kernel and loadable modules ==="
 # This legacy vendor tree has a known bool-compare warning in its PowerVR
 # DVFS driver. GCC 5 treats it as an error under the tree's Werror flags.
 # Downgrade only that diagnostic; retain the vendor GPU driver and all other
 # compiler diagnostics.
 make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error -Wno-error=bool-compare" zImage
+make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error -Wno-error=bool-compare" modules
 
 IMAGE="$OUT_DIR/arch/arm/boot/zImage"
 [[ -s "$IMAGE" ]] || { echo "ERROR: zImage missing or empty: $IMAGE"; exit 1; }
@@ -66,6 +67,20 @@ IMAGE="$OUT_DIR/arch/arm/boot/zImage"
 mkdir -p "$ARTIFACT_DIR"
 cp "$IMAGE" "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage"
 cp "$OUT_DIR/.config" "$ARTIFACT_DIR/kernel.config"
+cp "$OUT_DIR/System.map" "$ARTIFACT_DIR/System.map"
+KERNEL_RELEASE="$(make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" kernelrelease)"
+printf '%s\\n' "$KERNEL_RELEASE" > "$ARTIFACT_DIR/kernel.release"
+
+MODULES_ROOT="$ARTIFACT_DIR/modules-root"
+rm -rf "$MODULES_ROOT"
+make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" INSTALL_MOD_PATH="$MODULES_ROOT" modules_install
+if [[ -d "$MODULES_ROOT/lib/modules/$KERNEL_RELEASE" ]]; then
+  tar -czf "$ARTIFACT_DIR/GT-I9500-ja3gxx-modules.tar.gz" -C "$MODULES_ROOT/lib/modules" "$KERNEL_RELEASE"
+  find "$MODULES_ROOT/lib/modules/$KERNEL_RELEASE" -type f -name '*.ko' -print | sort > "$ARTIFACT_DIR/modules.list"
+else
+  echo "ERROR: modules_install did not create the expected kernel release directory"
+  exit 1
+fi
 # The config blob is compressed inside zImage, so a plain strings/grep scan
 # cannot reliably find IKCFG_ST. Use the kernel tree's own extractor, which
 # understands the ARM wrapper and the configured kernel compression format.
