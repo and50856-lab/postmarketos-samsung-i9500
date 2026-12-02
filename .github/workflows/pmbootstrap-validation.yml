@@ -61,7 +61,8 @@ jobs:
       - name: Initialize pmbootstrap for the GT-I9500 target
         run: |
           set -euo pipefail
-          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" -y init --shallow-initial-clone
+          set +o pipefail
+          yes '' | "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" -y init --shallow-initial-clone
 
       - name: Parse deviceinfo and both APKBUILD files
         run: |
