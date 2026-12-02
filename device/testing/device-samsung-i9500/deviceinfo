@@ -1,0 +1,28 @@
+# Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410.
+# Experimental metadata only. No automatic flashing is configured.
+
+deviceinfo_format="1"
+deviceinfo_name="Samsung Galaxy S4"
+deviceinfo_manufacturer="Samsung"
+deviceinfo_codename="samsung-i9500"
+deviceinfo_date="2013"
+deviceinfo_arch="armhf"
+deviceinfo_chassis="handset"
+
+# Display panel resolution.
+deviceinfo_screen_width="1080"
+deviceinfo_screen_height="1920"
+
+# Values read from the supplied legacy Android boot.img header.
+# kernel_addr 0x10008000 => base 0x10000000 + kernel offset 0x00008000
+# ramdisk_addr 0x11000000 => base 0x10000000 + ramdisk offset 0x01000000
+deviceinfo_flash_pagesize="2048"
+deviceinfo_flash_offset_base="0x10000000"
+deviceinfo_flash_offset_kernel="0x00008000"
+deviceinfo_flash_offset_ramdisk="0x01000000"
+
+# Intentionally omitted until verified:
+# - kernel command line / console device
+# - boot image generation and flashing method
+# - partition write procedure
+# The Android boot image is legacy header format with no second-stage or DTB.
