@@ -27,7 +27,7 @@ jobs:
       - name: Install current pmbootstrap
         run: |
           set -euo pipefail
-          git clone --depth=1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
+          git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
           echo "pmbootstrap source commit: $(git -C "$RUNNER_TEMP/pmbootstrap" rev-parse HEAD)"
           python3 -m venv "$RUNNER_TEMP/pmb-venv"
           "$RUNNER_TEMP/pmb-venv/bin/pip" install --upgrade pip
@@ -37,11 +37,13 @@ jobs:
       - name: Fetch current pmaports and overlay local device packages
         run: |
           set -euo pipefail
-          git clone --depth=1 https://gitlab.postmarketos.org/postmarketOS/pmaports.git "$RUNNER_TEMP/pmaports"
+          git clone --depth=1 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
           echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
+          git -C "$RUNNER_TEMP/pmaports" remote -v
           mkdir -p "$RUNNER_TEMP/pmaports/device/testing"
           cp -a device/testing/device-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
           cp -a device/testing/linux-postmarketos-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
+          mkdir -p "$RUNNER_TEMP/pmb-work"
           echo "PMBOOTSTRAP=$RUNNER_TEMP/pmb-venv/bin/pmbootstrap" >> "$GITHUB_ENV"
           echo "PMAPORTS=$RUNNER_TEMP/pmaports" >> "$GITHUB_ENV"
 
