@@ -100,6 +100,8 @@ def main() -> None:
         "CONFIG_RD_GZIP": "y",
         "CONFIG_RD_LZMA": "y",
         "CONFIG_DEVTMPFS": "y",
+        "CONFIG_VT": "y",
+        "CONFIG_FB": "y",
         "CONFIG_VT_CONSOLE": "y",
         "CONFIG_FRAMEBUFFER_CONSOLE": "y",
         "CONFIG_EXT4_FS": "y",
