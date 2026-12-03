@@ -21,8 +21,9 @@ deviceinfo_flash_offset_base="0x10000000"
 deviceinfo_flash_offset_kernel="0x00008000"
 deviceinfo_flash_offset_ramdisk="0x01000000"
 
-# Linux 3.4.113 and pmbootstrap's initfs extract path require gzip.
-deviceinfo_initfs_compression="gzip"
+# The kernel config has CONFIG_RD_LZMA=y. The device-specific CI step
+# prunes optional filesystem utilities to fit the legacy 8 MiB BOOT partition.
+deviceinfo_initfs_compression="lzma"
 
 # Intentionally omitted until verified:
 # - kernel command line / console device
