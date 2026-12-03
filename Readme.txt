@@ -20,7 +20,7 @@ CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
 - Historical sections below may describe the state at the time they were
   written (including earlier "in progress" notes). For current status, use
   this block and the latest numbered BUILD result, currently section 18.
-- Latest Readme update commit: 95816b00290756b2d0a385e8f637ed51137e7a1e.
+- Latest Readme update commit: 1fa5790fc60b15c3f90b05252e2702898ffc6bae.
 
 PURPOSE
 This file is a compact handoff for continuing the project in a new ChatGPT chat.
