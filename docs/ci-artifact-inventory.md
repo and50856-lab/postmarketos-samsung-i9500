@@ -16,7 +16,9 @@ GitHub Actions API reported 185 workflow runs at the time of this review.
 | [#47](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47058994065) | Failure | Kernel, rootfs install and mkinitfs succeeded; rootfs tar export failed on root-only file permissions |
 | [#48](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47059000926) | Failure | Same successful build stages; rootfs tar export failed on root-only file permissions |
 | #49 and #50 | Invalid workflow definition | No jobs were created; YAML cleanup followed |
-| [#51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) | In progress at review | Tests corrected rootfs export, private-key exclusion and archive checks |
+| [#51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) | Success | Full rootfs/kernel/initramfs artifact uploaded; all checksums pass and private signing key excluded |
+| [#52](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061701534) | In progress at review | Triggered by adding the fstab overlay file |
+| [#53](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061707628) | In progress at review | Tests the device APKBUILD fstab installation fix |
 
 The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fetched and unpacked successfully. The failure occurred while compiling the host Kconfig tool: ccache could not create `/home/pmos/.ccache/tmp/cpp_stdout.tmp.*`. The package-owned ccache fix was confirmed by #47/#48, where the kernel build completed. Those runs then installed rootfs and generated mkinitfs successfully, but rootfs archive export failed because the tar command ran without root permissions. The rootfs chroot also contained a mounted private signing-key directory under `/mnt/pmbootstrap`, so the export now runs tar with sudo and explicitly excludes `/mnt`.
 
@@ -65,7 +67,9 @@ The current `.github/workflows/pmbootstrap-validation.yml` contains steps to exp
 - `rootfs/rootfs.tar.gz`
 - `SHA256SUMS` and `BUILD-MANIFEST.txt`
 
-The complete rootfs export is implemented but is not yet validated by a successful run. The ccache fix is now validated; the current remaining check is whether the corrected root-only tar export succeeds, excludes the private signing-key mount, passes archive/path checks and uploads the complete artifact. Run #51 is testing that revision.
+BUILD #51 successfully validated the complete rootfs export. Artifact ID `15696249173`, ZIP size 272,438,760 bytes, SHA-256 `0dd239da875c6e599b861a0d68a64cc53a4a2c7f630081794353d6af34b074cd`. The ZIP includes a 238,146,107-byte rootfs tarball and all kernel/initramfs assets; all six SHA256SUMS entries pass. The private signing-key mount is excluded. See [BUILD #51 artifact inspection](build-51-artifact-analysis.md).
+
+The next CI check is the fstab fix: BUILD #51 rootfs has only comments in `/etc/fstab`, so initramfs waits for a `pmOS_boot` partition after mounting `pmOS_root`. Runs #52/#53 test installing a tmpfs `/tmp` entry so that this fallback is skipped for the Android-boot.img layout.
 
 ## What remains unverified
 
