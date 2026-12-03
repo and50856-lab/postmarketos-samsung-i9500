@@ -63,7 +63,7 @@ Add-Section "Hardware platform" "getprop ro.hardware"
 Add-Section "Boot hardware" "getprop ro.boot.hardware"
 Add-Section "CPU ABI" "getprop ro.product.cpu.abi"
 Add-Section "Android version" "getprop ro.build.version.release"
-Add-Section "Kernel command line" 'sh -c ''sed -E "s/(androidboot\.)?serialno=[^ ]+/serialno=[redacted]/g" /proc/cmdline'''
+Add-Section "Kernel command line" 'sh -c ''sed "s/serialno=[^ ]*/serialno=[redacted]/g" /proc/cmdline'''
 Add-Section "CPU information" "grep -v '^Serial' /proc/cpuinfo"
 Add-Section "Block devices and partitions" "cat /proc/partitions"
 Add-Section "eMMC by-name links (reference path)" "ls -l /dev/block/platform/dw_mmc.0/by-name"
