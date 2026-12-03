@@ -21,12 +21,15 @@ deviceinfo_flash_offset_base="0x10000000"
 deviceinfo_flash_offset_kernel="0x00008000"
 deviceinfo_flash_offset_ramdisk="0x01000000"
 
-# The kernel config has CONFIG_RD_LZMA=y. The device-specific CI step
-# prunes optional filesystem utilities to fit the legacy 8 MiB BOOT partition.
+# The kernel has CONFIG_RD_LZMA=y. Device-specific CI pruning keeps the
+# initramfs small enough for the legacy 8 MiB BOOT partition.
 deviceinfo_initfs_compression="lzma"
+
+# No separate initramfs-extra is used: the opt-in USERDATA loop-root hook
+# must be present in the single Android boot.img ramdisk.
+deviceinfo_create_initfs_extra="false"
 
 # Intentionally omitted until verified:
 # - kernel command line / console device
 # - boot image generation and flashing method
 # - partition write procedure
-# The Android boot image is legacy header format with no second-stage or DTB.
