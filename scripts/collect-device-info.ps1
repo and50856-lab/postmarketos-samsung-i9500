@@ -76,9 +76,9 @@ Add-Section "CPU information" "grep -v '^Serial' /proc/cpuinfo"
 Add-Section "Block devices and partitions" "cat /proc/partitions"
 Add-Section "eMMC by-name links (reference path)" "ls -l /dev/block/platform/dw_mmc.0/by-name"
 Add-Section "eMMC platform directory" "ls -l /dev/block/platform"
-Add-Section "eMMC whole-device size (512-byte sectors)" 'cat /sys/class/block/mmcblk0/size'
-Add-Section "eMMC partition sizes (512-byte sectors)" 'cat /sys/class/block/mmcblk0p*/size'
-Add-Section "Current mounts" "cat /proc/mounts"
+Add-Section eMMC_whole_device_size_512_byte_sectors 'cat /sys/class/block/mmcblk0/size'
+Add-Section eMMC_partition_sizes_512_byte_sectors 'cat /sys/class/block/mmcblk0p*/size'
+Add-Section Current_mounts "cat /proc/mounts"
 Add-Section "Memory summary" "cat /proc/meminfo"
 
 Write-Host "Read-only audit saved to: $OutputFile"
