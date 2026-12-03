@@ -170,8 +170,14 @@ jobs:
           echo "A one-time random password is generated for the non-interactive CI install and is not stored in the artifact manifest."
           ROOTFS_PASSWORD="$(openssl rand -hex 32)"
           echo "::add-mask::$ROOTFS_PASSWORD"
+          # Keep the log in a file and follow it separately. Piping timeout
+          # through tee can leave the pipeline waiting on inherited pipe FDs
+          # from pmbootstrap child processes after timeout has already fired.
           set +e
-          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --password="$ROOTFS_PASSWORD" 2>&1 | tee "$RUNNER_TEMP/rootfs-install.log"
+          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --password="$ROOTFS_PASSWORD" > "$RUNNER_TEMP/rootfs-install.log" 2>&1 &
+          install_pid=$!
+          tail --pid="$install_pid" -n 0 -f "$RUNNER_TEMP/rootfs-install.log"
+          wait "$install_pid"
           status=$?
           set -e
           unset ROOTFS_PASSWORD
