@@ -44,7 +44,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Correct the loop-root hook's fail-open error handling and add a fail-closed cleanup path.
 - [x] Run real loop-device/ext4 integration tests and exact pinned-kernel compatibility check in CI (workflow run #16 passed); see section 39 of [Readme.txt](Readme.txt).
 - [x] Build and independently audit the standalone diagnostic Android boot bundle (5.43 MB; fits 8 MiB BOOT). Artifact is not boot-tested; see section 41 of [Readme.txt](Readme.txt).
-- [ ] Wait for pmbootstrap kernel/rootfs validation run #106 to finish.
+- [x] Complete pmbootstrap validation run #106: device package, ARMv7 kernel, genuine rootfs and mkinitfs initramfs all built successfully.
 - [ ] Diagnose the physical reboot loop. The root cause is still unknown.
 
 ### Still outstanding
@@ -54,8 +54,8 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [ ] Confirm the actual eMMC partition map and a safe rootfs placement strategy.
 - [ ] Determine and validate the Android boot-image repacking parameters.
 - [x] Build and statically validate a test `boot.img` (BUILD #91); one physical attempt resulted in a reboot loop, and the original BOOT was restored.
-- [ ] Confirm the new USERDATA loop-root integration workflow passes, including nested loop devices, ext4 label discovery, cleanup mount move and failure cases.
-- [ ] Establish the exact cause of the reboot loop and a reviewed diagnostic/recovery procedure before another controlled boot test. Official-source review narrows the investigation to runtime ARM handoff/early kernel panic and the untested USERDATA loop-root path; no root cause is confirmed yet.
+- [x] Confirm the new USERDATA loop-root integration workflow passes, including nested loop devices, ext4 label discovery, cleanup mount move and failure cases.
+- [ ] Establish the exact cause of the reboot loop. Diagnostic boot-image packaging is ready and audited, but runtime Samsung bootloader handoff and kernel entry remain untested; no root cause is confirmed yet.
 - [ ] Validate display, touch, USB, Wi-Fi, Bluetooth, audio, power management and GPU.
 - [ ] Investigate a usable KDE Plasma Desktop stack after a minimal boot works.
 
