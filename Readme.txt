@@ -2,36 +2,41 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-03
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 38 is the latest update)
+CURRENT VERIFIED STATUS (section 39 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
-- BUILD #91 completed packaging/static validation and produced a test image,
-  but its first physical boot attempt caused a reboot loop. No successful
-  postmarketOS boot has been demonstrated.
+- BUILD #91 completed packaging/static validation but its first physical boot
+  attempt caused a reboot loop. No successful postmarketOS boot is confirmed.
 - The original BOOT p9 image was restored from the microSD backup. Its live
-  partition SHA-256 matched the original value:
+  partition SHA-256 matched:
   e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45.
-  The user then confirmed LineageOS boots normally again. RECOVERY p10 was not
+  The user confirmed LineageOS boots normally again. RECOVERY p10 was not
   written; USERDATA p21 was not formatted or erased.
-- BUILD #91 rootfs ext4 image uses 64bit and does not use metadata_csum. The
-  exact pinned kernel source supports ext4 64bit, and its read-write supported
-  RO_COMPAT list excludes metadata_csum. The phone's ARMv7 CPU does not prevent
-  using ext4 64bit; this is a filesystem feature, not a 64-bit userspace ABI.
-- New fail-closed loop-root hook and cleanup hook are committed. Production
-  failure now records a diagnostic and halts inside the hook rather than
-  returning to root discovery without the requested root device.
-- New CI tests create a real ext4 USERDATA image and a nested ext4 pmOS_root
-  image, exercise loop setup, label discovery, mount preservation and failure
-  cases. A second check inspects the exact pinned GT-I9500 kernel commit and
-  its defconfig/ext4 feature masks.
-- CI execution of the new integration workflow is pending; the test has not
-  been run in this restricted local container because it lacks mkfs.ext4 and
-  usable loop-device support. Do not report these tests as passed until GitHub
-  Actions confirms success.
+- Exact pinned GT-I9500 3.4.113 kernel source confirms ext4 64bit support in
+  this 32-bit ARM kernel, while metadata_csum is not supported for read-write
+  ext4 mounts. This is a filesystem feature distinction, not ARM64 userspace.
+- The USERDATA loop-root hook now fails closed, validates the rootfs image
+  without polluting blkid's cache, and confirms that the exact postmarketOS
+  root-label lookup resolves to the loop block device.
+- The cleanup hook makes the initramfs mount tree recursively private before
+  moving USERDATA under /sysroot; this is required for MS_MOVE when the
+  previous parent mount is shared.
+- New GT-I9500 loop-root integration CI passed: workflow run #16
+  (47165552167). It exercised real ext4 and nested loop devices, exact
+  `blkid --label pmOS_root` lookup, cleanup mount move and all listed failure
+  paths. The pinned-kernel ext4 feature audit also passed.
+- The device APKBUILD package is now pkgrel 10. The latest pmbootstrap
+  package/kernel/rootfs validation run is pending; do not call its package
+  checksum/build validation passed until that run completes.
+- A separate diagnostic Android boot image workflow is being added. It uses
+  the same branch's kernel artifact, a standalone Alpine ARMHF initramfs,
+  framebuffer terminal output and `panic=0`; it never mounts or writes phone
+  storage. Its CI artifact and static audit are still pending.
 - No further phone partition writes are authorized by this record. Keep
   LineageOS, TWRP, original BOOT/RECOVERY backups and USERDATA intact.
-- Read section 38 for the latest code changes and CI status. Older sections
-  preserve historical observations and may contain superseded status.
+- Read section 39 for the latest loop-root validation and diagnostic plan.
+  Older sections preserve historical observations and may contain superseded
+  status.
 
 PURPOSE
 This file is a compact handoff for continuing the project in a new ChatGPT chat.
@@ -1669,3 +1674,97 @@ enables `CONFIG_LBDAF`, ext4, loop, MMC block and DesignWare MMC.
 
 **Status:** hook fail-open defect corrected in source; CI integration and
 exact-kernel feature tests added but pending execution. No new phone writes.
+
+
+## 39. Exact postmarketOS root lookup, blkid cache safety and diagnostic image pipeline (2026-12-03)
+
+### Exact root discovery code inspected from BUILD #91
+
+The actual BUILD #91 initramfs CPIO was decompressed and its shipped
+`init_functions.sh` inspected. Its `find_root_partition()` calls
+`find_partition()`, which resolves the root filesystem using:
+
+```sh
+blkid --label pmOS_root
+```
+
+This exact code path is now exercised by CI, rather than assuming that a
+generic `blkid -L` check is equivalent.
+
+### blkid cache hazard found and corrected
+
+During the integration test, probing the regular rootfs image file with normal
+cached `blkid` populated the cache with the backing file path. A later
+`blkid --label pmOS_root` then returned that regular file path instead of the
+loop block device. That would be unusable as the root block device.
+
+The hook now uses low-level, cache-bypassing probes (`blkid -p`) for the
+regular image file and the attached loop device. It then runs the exact
+postmarketOS `blkid --label pmOS_root` lookup and requires the result to equal
+the `/dev/loopN` path returned by `losetup`. If label resolution selects
+anything else, the hook fails closed before parent root discovery proceeds.
+
+This cache hazard was demonstrated in CI and the corrected path was verified:
+`blkid --label pmOS_root` returned `/dev/loop4`, matching the loop device,
+not the regular image file.
+
+### Mount propagation correction
+
+The first real loop-root CI attempt exposed another issue: Linux rejected
+`mount -o move` when the source mount lived under a shared parent. The cleanup
+hook now invokes `mount --make-rprivate /` before moving USERDATA into
+`/sysroot/.pmos-userdata`. This is compatible with the util-linux mount
+provided in the postmarketOS initramfs. The real CI mount-move test now passes.
+
+### Successful functional CI run
+
+Workflow:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47165552167
+
+Run #16 completed successfully. The job confirmed:
+- normal boot without `pmos.rootfs=userdata` leaves the hook inert;
+- USERDATA ext4 mounts and the rootfs image is attached as a nested loop block
+  device;
+- exact postmarketOS `blkid --label pmOS_root` selects the loop block device;
+- cleanup makes the mount tree private and moves USERDATA under sysroot;
+- missing USERDATA device, invalid USERDATA filesystem, missing image, wrong
+  image label, symlink image and losetup failure all fail closed and clean up;
+- the pinned kernel ext4 audit passes for the exact source revision
+  `aa57b6327ea617be33c9f14007fa6acde2a53469`.
+
+This validates the loop-root mechanism in a host Linux environment. It does
+not emulate the Exynos bootloader, prove kernel entry on the phone, or explain
+the original physical reboot loop.
+
+### Diagnostic Android boot image build
+
+The early-userspace workflow now uses the latest successful
+`gt-i9500-postmarketos-boot-assets` artifact from the same branch, rather than
+a historical kernel APK from another branch. It builds an ARMHF static-BusyBox
+initramfs with no storage mounts, prefers the GT-I9500 framebuffer terminal
+(`/dev/tty0`), and opens a diagnostic shell.
+
+The standalone gzip initramfs is packaged as a separate Android legacy boot
+image using the GT-I9500 parameters already statically checked against BUILD
+#91. Its command line includes `panic=0 ignore_loglevel` to prevent the
+configured five-second panic reboot and retain diagnostic output. The boot
+image builder now supports both postmarketOS LZMA initramfs and standalone
+gzip initramfs profiles. The verifier additionally checks the exact
+GT-I9500 framebuffer/VT, gzip initrd, ext4, loop and MMC kernel features.
+
+The diagnostic image remains packaging-only and not boot-tested. It is not to
+be flashed until its workflow succeeds, the artifact is reviewed and the user
+explicitly approves another physical test.
+
+### Current next steps
+
+1. Wait for pmbootstrap validation run #102 (pkgrel 10) to confirm package
+   checksums and rebuild the target package/kernel/rootfs.
+2. Wait for the diagnostic boot-image workflow to pass, then inspect its
+   manifest, image size, CPIO contents, kernel config and checksums.
+3. Review the diagnostic image and recovery procedure before any new phone
+   test. No write to BOOT, RECOVERY or USERDATA is authorized yet.
+
+**Status:** loop-root integration CI passed; pinned-kernel ext4 compatibility
+passed; package rebuild and standalone diagnostic boot-image build pending.
+The physical bootloop root cause remains unconfirmed.
