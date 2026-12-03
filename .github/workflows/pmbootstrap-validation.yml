@@ -42,7 +42,7 @@ jobs:
       - name: Install host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git python3 python3-venv python3-pip qemu-user-static binfmt-support xz-utils
+          sudo apt-get install -y git python3 python3-venv python3-pip qemu-user-static binfmt-support xz-utils e2fsprogs
 
       - name: Install current pmbootstrap
         run: |
@@ -307,22 +307,27 @@ jobs:
             echo "ERROR: rootfs archive unexpectedly contains an abuild private key"
             exit 1
           fi
+          echo "=== Building and host-validating a labeled ext4 pmOS_root image ==="
+          bash scripts/build-rootfs-ext4-image.sh \\
+            "$ROOTFS_ARCHIVE" \\
+            "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/pmos-root.ext4"
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/pmos-root.ext4"
           (
             cd "$RUNNER_TEMP/pmos-initramfs-artifact"
-            sha256sum kernel/vmlinuz kernel/kernel.config kernel/kernel.release kernel/System.map boot/initramfs boot/boot.img boot/boot-image-manifest.json rootfs/rootfs.tar.gz > SHA256SUMS
+            sha256sum kernel/vmlinuz kernel/kernel.config kernel/kernel.release kernel/System.map boot/initramfs boot/boot.img boot/boot-image-manifest.json rootfs/rootfs.tar.gz rootfs/pmos-root.ext4 > SHA256SUMS
             {
               echo "Target: Samsung Galaxy S4 GT-I9500 (ja3gxx)"
               echo "Architecture: postmarketOS armv7 (32-bit hard-float ARM)"
               echo "Kernel release: $(cat "$KERNEL_RELEASE")"
               echo "Kernel image: kernel/vmlinuz"
               echo "Initramfs: boot/initramfs (LZMA-alone, ext4-only pruned)"
-              echo "Root filesystem: rootfs/rootfs.tar.gz (extract onto a Linux root partition)"
+              echo "Root filesystem archive: rootfs/rootfs.tar.gz"\n              echo "Root filesystem image: rootfs/pmos-root.ext4 (ext4 label pmOS_root; host-validated only)"
               echo "Kernel modules: kernel/modules/"
               echo "The pruned kernel/initramfs payload was size-checked against the 8 MiB BOOT partition."
               echo "Android boot image: boot/boot.img (legacy header v0; packaging-only static validation)"
               echo "Boot image manifest: boot/boot-image-manifest.json"
               echo "The image is not boot-tested and must not be flashed."
-              echo "No partition image is generated and no device is flashed."
+              echo "The ext4 image is a candidate artifact only; initramfs discovery and loop-mount integration are not implemented or tested."\n              echo "No device is flashed."
             } > BUILD-MANIFEST.txt
           )
           ls -lh "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz" "$RUNNER_TEMP/pmos-initramfs-artifact/SHA256SUMS" "$RUNNER_TEMP/pmos-initramfs-artifact/BUILD-MANIFEST.txt"
