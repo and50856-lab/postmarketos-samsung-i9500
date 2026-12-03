@@ -45,8 +45,8 @@ truncate -s 32M "$WORK/rootfs.img"
 mkfs.ext4 -q -F -L pmOS_root -O 64bit,^metadata_csum "$WORK/rootfs.img"
 ROOTFS_FEATURES="$(dumpe2fs -h "$WORK/rootfs.img" 2>/dev/null | sed -n "/^Filesystem features:/p")"
 [[ "$ROOTFS_FEATURES" == *64bit* && "$ROOTFS_FEATURES" != *metadata_csum* ]]
-[[ "$(blkid -s TYPE -o value "$WORK/rootfs.img")" == ext4 ]]
-[[ "$(blkid -s LABEL -o value "$WORK/rootfs.img")" == pmOS_root ]]
+[[ "$(blkid -p -s TYPE -o value "$WORK/rootfs.img")" == ext4 ]]
+[[ "$(blkid -p -s LABEL -o value "$WORK/rootfs.img")" == pmOS_root ]]
 
 seed_userdata() {
   mount -t ext4 "$OUTER_LOOP" "$WORK/mnt-seed"
@@ -94,8 +94,8 @@ seed_userdata "$WORK/rootfs.img" no
 run_hook "$OUTER_LOOP" 0
 read -r recorded_mount INNER_LOOP < "$WORK/state"
 echo "Loop-root state: $recorded_mount $INNER_LOOP"
-loop_label="$(blkid -s LABEL -o value "$INNER_LOOP")"
-resolved_root="$(blkid -L pmOS_root)"
+loop_label="$(blkid -p -s LABEL -o value "$INNER_LOOP")"
+resolved_root="$(blkid --label pmOS_root)"
 echo "Loop block label: $loop_label; blkid -L pmOS_root: $resolved_root"
 [[ "$recorded_mount" == "$WORK/mnt-hook" ]]
 [[ -b "$INNER_LOOP" ]]
