@@ -17,11 +17,14 @@ The values above are metadata and source/image observations. They do not establi
 
 The current pmbootstrap validation workflow successfully built the device package and downstream kernel package, installed them into a genuine postmarketOS ARMv7 rootfs, and generated an initramfs with `postmarketos-mkinitfs` in successful runs #42 and #44.
 
-The #44 CI artifact exports the kernel image, kernel config, kernel release, System.map, modules and generated initramfs. It does **not** contain the complete rootfs archive. A later workflow revision adds a rootfs tar export and validation; that revised workflow still needs a successful run after the ccache permission fix.
+BUILD #51 successfully exported the kernel image/config/release/System.map/modules, generated initramfs, complete rootfs tarball, SHA256SUMS and manifest. The ZIP was downloaded and checked; all six checksums pass and no abuild private key is included. See [BUILD #51 artifact inspection](../../docs/build-51-artifact-analysis.md).
+
+The first exported rootfs has a comment-only `/etc/fstab`, which triggers the initramfs fallback that waits for a separate `pmOS_boot` partition. The device package now includes a tmpfs `/tmp` fstab entry to avoid that fallback for an Android `boot.img`-loaded kernel/initramfs. Runs #52/#53 are validating the updated package.
 
 ## Remaining work
 
-1. Finish the full rootfs artifact export and verify its archive contents and checksums.
+1. Verify the fstab package fix in the #52/#53 rootfs artifact.
+2. Continue with the read-only phone audit and boot-protocol checks.
 2. Collect read-only device information from the running phone using `scripts/collect-device-info.ps1`.
 3. Establish the actual bootloader ATAG/DT handoff, command line and usable console.
 4. Verify initramfs handoff and internal eMMC detection without writing to storage.
