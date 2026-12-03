@@ -33,13 +33,13 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 - Kernel package installed into a genuine postmarketOS rootfs in CI.
 - Genuine postmarketOS rootfs installation completed in runs #42 and #44.
 - `postmarketos-mkinitfs` generated the initramfs in runs #42 and #44; CI also extracted and inspected it.
-- Kernel image, resolved config, release metadata, System.map, modules and initramfs exported in successful run #44.
+- Kernel image, resolved config, modules, generated initramfs and extracted initramfs tree exported in successful run #44. The ZIP does not contain System.map, kernel.release, full rootfs tarball, SHA256SUMS or BUILD-MANIFEST; see [direct artifact inspection](pmos-initramfs-analysis.md).
 
 ## Build history and artifact boundary
 
 - [BUILD #42](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46918468521) — successful package/kernel/rootfs/initramfs build. Artifact ID `15625697456`, 29,602,486 bytes, SHA-256 `c9016fbeaaca0ca622ed56755dc65417258d299ec2c6dcdeff07eb293419577f`.
 - [BUILD #44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) — successful repeat. Artifact ID `15630510823`, 33,783,866 bytes, SHA-256 `cec068d1ed37c5ffa4b6747a459e2a121f59bfd3a9c4545835986ff294e0f84d`.
-- The successful #42/#44 workflow versions exported kernel-related files and initramfs, but did not export a complete rootfs tar archive. The rootfs existed in the ephemeral CI workspace and was used to generate initramfs.
+- The successful #42/#44 workflow versions exported the kernel zImage, config, modules and initramfs, but not the complete rootfs tar archive, System.map or kernel.release. The rootfs existed in the ephemeral CI workspace and was used to generate initramfs. The #44 ZIP was downloaded and inspected directly; see [pmos-initramfs-analysis.md](pmos-initramfs-analysis.md).
 - The later workflow revision adds a complete `rootfs/rootfs.tar.gz`, checksums and a build manifest. Runs #45 and #46 did not reach rootfs installation: kernel preparation stopped because ccache could not create a temporary file under `/home/pmos/.ccache/tmp` (permission denied). This is a CI filesystem ownership issue, not a kernel compiler/source diagnostic.
 
 ## Remaining engineering work
