@@ -8,13 +8,15 @@ WORK="$(mktemp -d)"
 OUTER_LOOP=""
 INNER_LOOP=""
 BAD_LOOP=""
+BOOTLOG_LOOP=""
 MOUNTED=""
 
 cleanup() {
   set +e
   if [[ -n "$INNER_LOOP" ]]; then losetup --detach "$INNER_LOOP" 2>/dev/null; fi
   if [[ -n "$BAD_LOOP" ]]; then losetup --detach "$BAD_LOOP" 2>/dev/null; fi
-  for mount_path in "$WORK/sysroot/.pmos-userdata" "$WORK/mnt-hook" "$WORK/mnt-seed"; do
+  if [[ -n "$BOOTLOG_LOOP" ]]; then losetup --detach "$BOOTLOG_LOOP" 2>/dev/null; fi
+  for mount_path in "$WORK/sysroot/.pmos-userdata" "$WORK/mnt-hook" "$WORK/mnt-seed" "$WORK/bootlog-mount"; do
     if findmnt -rn -M "$mount_path" >/dev/null 2>&1; then
       umount "$mount_path" 2>/dev/null || umount -l "$mount_path" 2>/dev/null
     fi
@@ -24,7 +26,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for command in losetup mount umount mountpoint findmnt blkid mkfs.ext4 dumpe2fs truncate; do
+for command in losetup mount umount mountpoint findmnt blkid mkfs.ext4 mkfs.vfat dumpe2fs truncate; do
   command -v "$command" >/dev/null || { echo "Missing required command: $command" >&2; exit 1; }
 done
 [[ $EUID -eq 0 ]] || { echo "Run this integration test as root (CI uses sudo)." >&2; exit 1; }
@@ -140,6 +142,33 @@ grep -Fq "Event: FATAL: USERDATA block device did not appear" "$WORK/bootlog/pmO
 grep -Fq "Kernel command line:" "$WORK/bootlog/pmOS-boot-log.txt"
 grep -Fq "Block partitions:" "$WORK/bootlog/pmOS-boot-log.txt"
 echo "PASS: missing USERDATA block device is fatal and boot error is persisted"
+
+# Exercise the real VFAT mount/write/sync/unmount path using a loop-backed
+# FAT32 image. The test mode still returns instead of hanging after the
+# intentionally missing USERDATA device.
+truncate -s 128M "$WORK/sdcard.img"
+mkfs.vfat -F 32 "$WORK/sdcard.img" >/dev/null
+BOOTLOG_LOOP="$(losetup --find --show "$WORK/sdcard.img")"
+mkdir -p "$WORK/bootlog-mount"
+status=0
+env \
+  PMOS_LOOPROOT_TEST_MODE=1 \
+  PMOS_LOOPROOT_CMDLINE_FILE="$WORK/cmdline" \
+  PMOS_LOOPROOT_USERDATA_DEV="$WORK/not-a-block-device" \
+  PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \
+  PMOS_LOOPROOT_STATE_FILE="$WORK/state" \
+  PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \
+  PMOS_LOOPROOT_WAIT_SECONDS=0 \
+  PMOS_BOOTLOG_SD_DEV="$BOOTLOG_LOOP" \
+  PMOS_BOOTLOG_MOUNT="$WORK/bootlog-mount" \
+  PMOS_BOOTLOG_WAIT_SECONDS=0 \
+  sh "$HOOK" || status=$?
+[[ "$status" -eq 1 ]]
+mount -t vfat "$BOOTLOG_LOOP" "$WORK/bootlog-mount"
+grep -Fq "Event: INITRAMFS_HOOK_ENTERED" "$WORK/bootlog-mount/pmOS-boot-log.txt"
+grep -Fq "Event: FATAL: USERDATA block device did not appear" "$WORK/bootlog-mount/pmOS-boot-log.txt"
+umount "$WORK/bootlog-mount"
+echo "PASS: real FAT32 microSD-style filesystem receives and retains boot log"
 
 # A block device with no ext4 filesystem must fail at the USERDATA mount step.
 truncate -s 16M "$WORK/invalid-userdata.img"
