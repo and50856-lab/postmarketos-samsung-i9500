@@ -67,7 +67,7 @@ prepare() {
 	make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" oldconfig < "$_out/kconfig-default-answers"
 	rm -f "$_out/kconfig-default-answers"
 
-	for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC; do
+	for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC CONFIG_MMC_BLOCK CONFIG_MMC_DW_PLTFM CONFIG_MSDOS_PARTITION CONFIG_VFAT_FS; do
 		grep -Fqx "${option}=y" "$_out/.config" || {
 			echo "Required postmarketOS option did not resolve: $option"
 			return 1
