@@ -42,24 +42,24 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Original BOOT p9 was restored from the microSD backup and SHA-256 verified against the original.
 - [x] Confirm normal Android boot after restoration; user reports LineageOS starts normally.
 - [x] Correct the loop-root hook's fail-open error handling and add a fail-closed cleanup path.
-- [x] Run real loop-device/ext4 integration tests and exact pinned-kernel compatibility check in CI (workflow run #16 passed); see section 39 of [Readme.txt](Readme.txt).
-- [x] Build and independently audit the standalone diagnostic Android boot bundle (5.43 MB; fits 8 MiB BOOT). Artifact is not boot-tested; see section 41 of [Readme.txt](Readme.txt).
+- [x] Run real loop-device/ext4 integration tests and exact pinned-kernel compatibility check in CI (workflow run #16 passed); see sections 39 and 45 of [Readme.txt](Readme.txt).
+- [x] Build and independently audit diagnostic Android boot image #24 (5,423,104 bytes; fits 8 MiB BOOT and uses the exact kernel from successful pmbootstrap run #106). Artifact is not boot-tested; see section 44 of [Readme.txt](Readme.txt).
 - [x] Complete pmbootstrap validation run #106: device package, ARMv7 kernel, genuine rootfs and mkinitfs initramfs all built successfully.
 - [ ] Diagnose the physical reboot loop. The root cause is still unknown.
 
 ### Still outstanding
 
-- [ ] Verify the device-package fstab fix: the initial BUILD #51 rootfs has a comment-only fstab, which makes initramfs wait for a separate `pmOS_boot` partition. Runs #52/#53 test a non-empty fstab entry for this Android-boot.img layout.
+- [x] Verify the device-package fstab fix in the successful full pmbootstrap run #106 rootfs artifact; the installed fstab contains the non-empty tmpfs `/tmp` entry and avoids the separate `pmOS_boot` fallback.
 - [ ] Confirm the live bootloader command line and ATAG/DT handoff from the actual phone.
-- [ ] Confirm the actual eMMC partition map and a safe rootfs placement strategy.
-- [ ] Determine and validate the Android boot-image repacking parameters.
+- [x] Read-only audit of the eMMC partition map and USERDATA p21 completed. A rootfs image file is prepared on `/data`; actual boot-time mount and loop-root discovery remain unverified.
+- [x] Generate and statically validate Android legacy boot-image geometry using the supplied GT-I9500 boot header values; runtime bootloader acceptance remains unverified.
 - [x] Build and statically validate a test `boot.img` (BUILD #91); one physical attempt resulted in a reboot loop, and the original BOOT was restored.
 - [x] Confirm the new USERDATA loop-root integration workflow passes, including nested loop devices, ext4 label discovery, cleanup mount move and failure cases.
-- [ ] Establish the exact cause of the reboot loop. Diagnostic boot-image packaging is ready and audited, but runtime Samsung bootloader handoff and kernel entry remain untested; no root cause is confirmed yet.
+- [ ] Establish the exact cause of the earlier BUILD #91 reboot loop. The revised diagnostic image #24 is independently audited, but has not been boot-tested; runtime Samsung bootloader handoff and kernel entry remain unverified.
 - [ ] Validate display, touch, USB, Wi-Fi, Bluetooth, audio, power management and GPU.
 - [ ] Investigate a usable KDE Plasma Desktop stack after a minimal boot works.
 
-See [boot image size and rootfs placement investigation](docs/boot-image-size-fit.md) for the 8 MiB boot-partition fit calculation, LZMA/ext4-only initramfs proof of concept, and the proposed (not yet implemented) rootfs-on-/data path.
+See [boot image size and rootfs placement investigation](docs/boot-image-size-fit.md) for the 8 MiB boot-partition fit calculation and USERDATA-backed rootfs design. The loop-root hooks and host integration tests are implemented; actual handset boot/mount behavior remains unverified.
 
 See [porting status](docs/porting-status.md), [CI artifact inventory](docs/ci-artifact-inventory.md), [boot image analysis](docs/actual-boot-image-analysis.md), [postmarketOS initramfs artifact inspection](docs/pmos-initramfs-analysis.md), and [board bring-up audit](docs/board-bringup-audit.md).
 
