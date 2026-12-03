@@ -2,13 +2,21 @@ $ErrorActionPreference = "Stop"
 
 $OutputFile = Join-Path (Get-Location) "device-audit.txt"
 
+$AdbPath = (Get-Command adb -ErrorAction SilentlyContinue).Source
+if (-not $AdbPath) {
+    $KnownAdbPath = Join-Path ${env:ProgramFiles(x86)} "MSBuild\platform-tools\adb.exe"
+    if (Test-Path $KnownAdbPath) {
+        $AdbPath = $KnownAdbPath
+    }
+}
+
 function Add-Section {
     param([string]$Title, [string]$Command)
     Add-Content -Path $OutputFile -Value ""
     Add-Content -Path $OutputFile -Value ("===== " + $Title + " =====")
     Add-Content -Path $OutputFile -Value ("$ " + $Command)
     try {
-        $result = & adb shell $Command 2>&1
+        $result = & $AdbPath shell $Command 2>&1
         if ($null -eq $result -or $result.Count -eq 0) {
             Add-Content -Path $OutputFile -Value "(no output)"
         } else {
@@ -19,11 +27,11 @@ function Add-Section {
     }
 }
 
-if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
-    throw "adb was not found in PATH. Install Android Platform Tools or add platform-tools to PATH."
+if (-not $AdbPath) {
+    throw "adb was not found in PATH or the known MSBuild platform-tools folder. Install Android Platform Tools or set PATH."
 }
 
-$devices = & adb devices -l 2>&1
+$devices = & $AdbPath devices -l 2>&1
 if ($LASTEXITCODE -ne 0) {
     throw "adb could not start. Check Android Platform Tools."
 }
