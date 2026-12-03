@@ -428,3 +428,77 @@ NEXT TECHNICAL MILESTONES AFTER BUILD #67
 5) Keep the current successful artifact and hashes as baseline for future
    changes. Later CI runs should be compared against BUILD #67, not merely
    judged by a green checkmark.
+
+
+14. BUILD #68 — OFFLINE ANDROID LEGACY BOOT IMAGE PACKAGING TEST (2026-12-03)
+- Added scripts/build-android-boot-image.py. It builds an Android legacy
+  boot-image header v0, page-aligns the kernel and ramdisk, writes the legacy
+  SHA-1 ID, then re-reads and verifies the output header and payload offsets.
+  It also verifies that the supplied ramdisk is an LZMA-alone newc CPIO and
+  contains init, init_2nd.sh and init_functions.sh.
+- The script and workflow change are being tested by BUILD #68:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47077825545
+  Run ID: 47077825545. At the time of this note the run was in progress; do not
+  claim CI success until its final result and artifact are inspected.
+- Before CI, the same packer was run locally against the independently
+  verified BUILD #67 artifact. The generated file was recognized by the host
+  file utility as an Android boot image. Header and payload round-trip checks
+  passed.
+- BUILD #67 inputs used for the local packaging test:
+  kernel zImage 4,141,304 bytes; pruned LZMA-alone initramfs 3,614,520 bytes.
+  Page size 2,048 bytes; legacy header page 2,048 bytes; kernel address
+  0x10008000; ramdisk address 0x11000000; tags address 0x10000100;
+  no second-stage payload. Header cmdline is set to the value observed in the
+  supplied stock boot.img header: buildvariant=userdebug. No unverified
+  console= or pmos.root= argument is added.
+- Exact locally generated image size: 7,759,872 bytes. Live BOOT partition:
+  8,388,608 bytes. Static margin: 628,736 bytes.
+- Local boot.img SHA-256:
+  8c02cc3e9aac44c794c7caa3b03ca21243a7c4c692f743422c3ff005809532b5
+  Legacy header SHA-1 ID:
+  9f010dc81c4f1ae65d625395034fc6ce6fcc6cb1
+- This proves only that the kernel and initramfs can be assembled into a
+  correctly structured, size-fitting legacy Android boot container according
+  to the recorded header geometry. It does NOT prove the bootloader will load
+  this kernel, pass the correct machine ID/ATAGs or command line, or that
+  postmarketOS will find a root filesystem. No rootfs location is configured
+  in the generated image. It is not boot-tested and must not be flashed.
+
+14A. BUILD #67 INITRAMFS EXECUTION ORDER AND ROOTFS DISCOVERY
+- The actual pruned initramfs from BUILD #67 was decompressed and its scripts
+  inspected directly (not inferred from generic documentation).
+- /init calls jump_init_2nd immediately after initial setup. Because
+  /init_2nd.sh exists in this archive, jump_init_2nd executes it before the
+  stage-1 wait_boot_partition path. Thus the initramfs does not unconditionally
+  wait for a separate pmOS_boot partition in this device configuration.
+- /init_2nd.sh runs setup_udev, mount_subpartitions, then /hooks-extra, then
+  wait_root_partition. The later fallback wait_boot_partition is only used
+  when /sysroot/etc/fstab has no non-comment entries. Our device fstab contains
+  a tmpfs /tmp entry, so that fallback is skipped after root is mounted.
+- Correction to an initial interpretation: saying that this artifact always
+  waits for pmOS_boot was incorrect. The direct artifact inspection shows the
+  early jump to stage 2 and the non-empty-fstab condition described above.
+- find_root_partition checks the pmos.root= kernel command line path or a
+  filesystem labeled pmOS_root. It does not discover an arbitrary regular
+  file on USERDATA by itself.
+- A future /data-backed rootfs image can potentially be exposed as a loop
+  device by a hook in /hooks-extra, which runs before wait_root_partition.
+  The hook would mount USERDATA, attach the ext4 image with losetup, and make
+  the loop device discoverable by the pmOS_root filesystem label. A
+  /hooks-cleanup script could bind-mount the USERDATA backing filesystem into
+  /sysroot/data before switch_root so the loop backing file remains reachable.
+  This is a design hypothesis, not yet implemented or tested.
+- The BUILD #67 initramfs contains usr/bin/blkid, usr/bin/losetup,
+  usr/bin/e2fsck, usr/bin/resize2fs, usr/bin/switch_root and usr/bin/udevadm.
+  BusyBox is installed as symlinks at init time, including mount applets.
+  These are useful prerequisites but do not establish successful loop-root
+  booting or safe shutdown behavior.
+- Device audit still shows USERDATA (/dev/mmcblk0p21) as ext4, unencrypted,
+  with about 6.3 GiB free at audit time. No storage writes have been made.
+  A rootfs image on USERDATA remains a proposal because corruption or power
+  loss could affect the user's Android data. Full backup and a tested recovery
+  procedure are required before considering it.
+- Next safe step: build a labeled ext4 rootfs image from the verified rootfs
+  tar in CI, validate its contents and loop-mount lifecycle on the host, then
+  add and test the two initramfs hooks in CI only. Do not write the image to
+  the phone or flash the packaging-test boot.img.
