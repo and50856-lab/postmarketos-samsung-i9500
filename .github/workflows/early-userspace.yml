@@ -1,10 +1,14 @@
-name: Build GT-I9500 early-userspace diagnostic initramfs
+name: Build GT-I9500 diagnostic Android boot image
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - experiment/boot-image-size-fit
     paths:
       - "scripts/build-debug-initramfs.sh"
+      - "scripts/build-android-boot-image.py"
+      - "scripts/verify-gt-i9500-boot-handoff.py"
       - ".github/workflows/early-userspace.yml"
 
 permissions:
@@ -12,24 +16,26 @@ permissions:
   contents: read
 
 jobs:
-  initramfs:
+  diagnostic-boot-image:
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     steps:
-      - name: Check out porting repository
+      - name: Check out GT-I9500 port
         uses: actions/checkout@v4
 
-      - name: Download latest successful ARMHF kernel APK artifact
+      - name: Download latest successful kernel artifact from this branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/kernel-apkbuild-build.yml/runs?status=success&per_page=20" --jq '.workflow_runs[] | select(.head_branch == "main") | .id' | head -n 1)"
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pmbootstrap-validation.yml/runs?status=success&per_page=50" --jq ".workflow_runs[] | select(.head_branch == \"$GITHUB_REF_NAME\") | .id" | head -n 1)"
           test -n "$run_id"
-          echo "Using kernel package workflow run: $run_id"
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-kernel-apk --dir "$RUNNER_TEMP/kernel-apk"
-          apk_file="$(find "$RUNNER_TEMP/kernel-apk" -type f -name "*.apk" -print -quit)"
-          test -n "$apk_file"
-          echo "KERNEL_APK=$apk_file" >> "$GITHUB_ENV"
+          echo "Using successful GT-I9500 pmbootstrap run: $run_id"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-postmarketos-boot-assets --dir "$RUNNER_TEMP/pmos-artifact"
+          test -s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz"
+          test -s "$RUNNER_TEMP/pmos-artifact/kernel/kernel.config"
+          test -s "$RUNNER_TEMP/pmos-artifact/kernel/kernel.release"
+          test -d "$RUNNER_TEMP/pmos-artifact/kernel/modules/3.4.113"
 
       - name: Fetch Alpine 3.23 signing keys from pinned aports revision
         run: |
@@ -40,25 +46,63 @@ jobs:
           cp "$RUNNER_TEMP/aports/main/alpine-keys/"*.rsa.pub "$RUNNER_TEMP/alpine-keys/"
           test -n "$(find "$RUNNER_TEMP/alpine-keys" -maxdepth 1 -type f -name '*.rsa.pub' -print -quit)"
 
-      - name: Build and validate ARMHF diagnostic initramfs
+      - name: Build ARMHF diagnostic initramfs from the matching kernel
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/early-userspace-output"
+          mkdir -p "$RUNNER_TEMP/early-userspace-work" "$RUNNER_TEMP/early-userspace-output"
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/workspace:ro" \
             -v "$RUNNER_TEMP:/work" \
             -v "$RUNNER_TEMP/alpine-keys:/alpine-keys:ro" \
-            -e KERNEL_APK="/work/kernel-apk/$(basename "$KERNEL_APK")" \
             alpine:3.23 sh -euxc '
-              apk add --no-cache cpio gzip file
-              sh /workspace/scripts/build-debug-initramfs.sh "$KERNEL_APK" /work/early-userspace-work /work/early-userspace-output
-              cp /work/early-userspace-work/gt-i9500-early-userspace.tar.gz /work/early-userspace-output/
+              apk add --no-cache apk-tools cpio gzip file
+              sh /workspace/scripts/build-debug-initramfs.sh /work/pmos-artifact/kernel /work/early-userspace-work /work/early-userspace-output
             '
 
-      - name: Upload diagnostic bundle
+      - name: Assemble and statically verify standalone Android diagnostic boot image
+        run: |
+          set -euo pipefail
+          CMDLINE="buildvariant=userdebug panic=0 ignore_loglevel"
+          python3 scripts/build-android-boot-image.py \
+            --kernel "$RUNNER_TEMP/early-userspace-output/zImage" \
+            --ramdisk "$RUNNER_TEMP/early-userspace-output/initramfs.cpio.gz" \
+            --output "$RUNNER_TEMP/early-userspace-output/boot-diagnostic.img" \
+            --manifest "$RUNNER_TEMP/early-userspace-output/boot-diagnostic-manifest.json" \
+            --partition-size 8388608 \
+            --page-size 2048 \
+            --base 0x10000000 \
+            --kernel-offset 0x00008000 \
+            --ramdisk-offset 0x01000000 \
+            --second-offset 0x00F00000 \
+            --tags-offset 0x00000100 \
+            --name "GT-I9500" \
+            --cmdline "$CMDLINE" \
+            --initramfs-profile standalone
+          python3 scripts/verify-gt-i9500-boot-handoff.py \
+            --boot-image "$RUNNER_TEMP/early-userspace-output/boot-diagnostic.img" \
+            --kernel-config "$RUNNER_TEMP/pmos-artifact/kernel/kernel.config" \
+            --manifest "$RUNNER_TEMP/early-userspace-output/boot-diagnostic-manifest.json" \
+            --partition-size 8388608 \
+            --page-size 2048 \
+            --expected-cmdline "$CMDLINE"
+          cd "$RUNNER_TEMP/early-userspace-output"
+          sha256sum zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json README.txt > SHA256SUMS
+          tar -czf gt-i9500-early-userspace-diagnostic.tar.gz \
+            zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json README.txt SHA256SUMS
+          gzip -t gt-i9500-early-userspace-diagnostic.tar.gz
+          ls -lh zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json gt-i9500-early-userspace-diagnostic.tar.gz
+
+      - name: Upload GT-I9500 diagnostic bundle
         uses: actions/upload-artifact@v4
         with:
           name: gt-i9500-early-userspace-diagnostic
-          path: ${{ runner.temp }}/early-userspace-output/*
+          path: |
+            ${{ runner.temp }}/early-userspace-output/zImage
+            ${{ runner.temp }}/early-userspace-output/initramfs.cpio.gz
+            ${{ runner.temp }}/early-userspace-output/boot-diagnostic.img
+            ${{ runner.temp }}/early-userspace-output/boot-diagnostic-manifest.json
+            ${{ runner.temp }}/early-userspace-output/README.txt
+            ${{ runner.temp }}/early-userspace-output/SHA256SUMS
+            ${{ runner.temp }}/early-userspace-output/gt-i9500-early-userspace-diagnostic.tar.gz
           if-no-files-found: error
           retention-days: 7
