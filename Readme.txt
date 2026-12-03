@@ -2,14 +2,19 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-03
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 46 is the latest update)
+CURRENT VERIFIED STATUS (section 47 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
-- BUILD #91's first physical postmarketOS boot attempt caused a reboot loop.
-  No successful postmarketOS boot is confirmed. The original BOOT p9 image
-  was restored from the microSD backup and its live SHA-256 matched the
-  original backup; the user confirmed LineageOS boots normally again.
-  RECOVERY p10 was not written and USERDATA p21 was not formatted or erased.
+- BUILD #91 and diagnostic image #24 both produced physical reboot-loop
+  symptoms; no successful postmarketOS boot is confirmed. Diagnostic image
+  #24's exact write/read-back hash was verified, but the handset repeatedly
+  flashed the Samsung logo and never displayed the diagnostic shell.
+- After diagnostic image #24 failed, the user restored original BOOT p9 from
+  /external_sd/I9500_BACKUP/BOOT.img. The live BOOT p9 SHA-256 matched the
+  original backup hash e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45.
+  The user is rebooting the restored phone; confirmation of this latest
+  reboot is pending. Earlier restoration after BUILD #91 had booted LineageOS.
+  RECOVERY p10 and USERDATA p21 were not written, formatted or erased.
 - The exact pinned kernel source supports the ext4 64bit on-disk feature even
   though the CPU and userspace are 32-bit ARMv7. This feature is not ARM64.
   The same source does not advertise metadata_csum as supported for
@@ -21,32 +26,32 @@ CURRENT VERIFIED STATUS (section 46 is the latest update)
 - The cleanup hook makes the initramfs mount tree recursively private before
   moving USERDATA under /sysroot; this is required for MS_MOVE when the
   previous parent mount is shared.
-- GT-I9500 USERDATA loop-root integration CI passed: workflow run #16
-  (47165552167). It exercised real ext4 and nested loop devices, exact
-  blkid --label pmOS_root lookup, cleanup mount move and failure paths.
-- Full pmbootstrap validation run #106 passed: both APKBUILDs parsed, the
-  device package built, the GT-I9500 ARMv7 kernel compiled, a genuine
-  postmarketOS ARMv7 rootfs and mkinitfs initramfs were generated, and the
-  boot-assets artifact was uploaded (artifact #15756587438).
+- GT-I9500 USERDATA loop-root integration CI passed: workflow run #24
+  (47174413610). It exercised real ext4/nested loop devices and a real
+  loop-backed FAT32 filesystem, including persistent boot-log write/readback.
+- Full pmbootstrap validation run #106 passed with the original kernel config.
+  A new full validation run #115 is rebuilding the kernel with VFAT enabled;
+  its result is pending at this update.
 - Standalone diagnostic Android boot image workflow #24 passed and its
   artifact #15756531882 was independently audited. The image is 5,423,104
   bytes and fits the 8 MiB BOOT partition. Its kernel is byte-for-byte
   identical to the successful #106 kernel artifact. The diagnostic initramfs
-  only mounts devtmpfs/proc/sysfs/tmpfs, then opens BusyBox; it does not mount
-  or write USERDATA or invoke the postmarketOS loop-root hook.
-- Diagnostic image #24 was written by the user to BOOT p9 in TWRP after
-  explicit approval. The user verified the source image SHA-256 before the
-  write and verified the read-back BOOT contents against the same SHA-256.
-  The exact image hash is
-  751a0356961cb59f54d95ccd6d54bd75ef83911da3be5074a557f95023b76f30.
-  The original BOOT backup remains on microSD with its independently known
-  hash. The diagnostic image has NOT yet been boot-tested on the handset.
-- This controlled write touched BOOT p9 only. RECOVERY p10 and USERDATA p21
-  were not part of the operation. Do not infer a successful boot from the
-  successful write/read-back verification.
-- Read sections 42–46 for the latest build, diagnostic image, kernel/ext4
-  compatibility and physical write-verification findings. Older sections
-  preserve history and may contain superseded status.
+  itself does not mount or write USERDATA.
+- The microSD boot logger is implemented in the production USERDATA
+  loop-root hook. It appends boot-stage information, kernel command line,
+  partition list and the last 200 kernel messages to /pmOS-boot-log.txt
+  on /dev/mmcblk1p1. Kernel VFAT support is now enabled in the overlay;
+  the new kernel build and diagnostic-image validation are pending.
+- The logger only works after Linux reaches the initramfs hook and the FAT32
+  card can be mounted. It cannot create a file if the bootloader rejects the
+  image, the kernel fails before early userspace, or the card is unavailable.
+  The physical boot-loop cause remains unknown.
+- No phone partition has been written since original BOOT p9 was restored.
+  Do not flash the updated image until the new kernel build and all static
+  checks have passed and a new physical test is separately approved.
+- Read sections 42–47 for the latest build, diagnostic image, boot-loop,
+  kernel/ext4 compatibility and persistent boot-logging findings. Older
+  sections preserve history and may contain superseded status.
 
 PURPOSE
 This file is a compact handoff for continuing the project in a new ChatGPT chat.
@@ -2167,13 +2172,113 @@ The read-back hash matched the complete diagnostic image hash exactly:
 - The verified write target was BOOT p9 only; this operation did not write
   RECOVERY p10 or USERDATA p21.
 
-### What remains unverified
+### Physical boot result and recovery
 
-The phone has not yet been rebooted with this diagnostic image. Therefore
-there is no physical evidence yet that the Samsung bootloader accepts it,
-that the kernel reaches early userspace, or that the UART/framebuffer
-diagnostic shell appears. The earlier BUILD #91 reboot-loop cause remains
-unknown. Keep the original BOOT backup available for recovery.
+After the exact diagnostic image write and read-back SHA-256 verification,
+the user attempted to boot image #24. The Samsung logo repeatedly flashed
+in a reboot loop; the diagnostic shell never appeared. This is a failed
+physical boot attempt. The visible symptom does not identify whether the
+bootloader rejected the handoff, the kernel failed very early, or a later
+watchdog/reset occurred. No specific root cause is proven.
 
-**Status:** diagnostic BOOT write and exact read-back SHA-256 verification
-PASS. Physical diagnostic boot: NOT YET TESTED.
+The user restored the original BOOT backup in TWRP:
+
+```sh
+dd if=/external_sd/I9500_BACKUP/BOOT.img of=/dev/block/mmcblk0p9 bs=4096
+sync
+sha256sum /dev/block/mmcblk0p9
+```
+
+The user reports that the resulting full BOOT p9 hash exactly matches the
+original backup:
+
+`e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45`.
+
+This confirms the original BOOT contents were restored byte-for-byte.
+The user is rebooting the restored handset; confirmation of this latest
+LineageOS boot is pending. Earlier recovery after BUILD #91 had restored
+normal LineageOS boot. No further phone partition writes are authorized.
+
+**Status:** diagnostic BOOT write/read-back verification PASS; physical
+diagnostic boot FAIL (Samsung logo reboot loop); original BOOT restore
+hash PASS; latest LineageOS reboot confirmation pending.
+
+
+## 47. Persistent early-boot diagnostics to microSD (2026-12-03)
+
+### Intended log file and contents
+
+The production device hook
+`device/testing/device-samsung-i9500/pmos-root-loop.sh` now makes a
+best-effort attempt to append a plain-text log at the root of the removable
+FAT32 microSD:
+
+`/pmOS-boot-log.txt`
+
+The hook records:
+- entry into the GT-I9500 initramfs hook;
+- whether the explicit `pmos.rootfs=userdata` mode was requested;
+- a fatal USERDATA/rootfs setup error, including the exact error message;
+- successful exposure of the rootfs as the `pmOS_root` loop device;
+- kernel command line, uptime, kernel release, `/proc/partitions`, and the
+  last 200 lines of `dmesg`.
+
+The logger mounts only the removable microSD partition
+`/dev/mmcblk1p1` as VFAT at a temporary initramfs mountpoint, appends the
+file, calls `sync`, and unmounts the card. It does not write to USERDATA,
+RECOVERY, BOOT, or the rootfs image. Existing log content is appended rather
+than overwritten.
+
+### Kernel support discovered and enabled
+
+The original pinned LineageOS defconfig had `CONFIG_VFAT_FS` disabled.
+A logger script alone therefore could not mount the user's FAT32 card. The
+kernel overlay now enables `CONFIG_VFAT_FS=y`; the selected FAT and NLS
+dependencies are resolved by Kconfig.
+
+The kernel APKBUILD now requires the resolved build config to include:
+- `CONFIG_MMC_BLOCK=y`;
+- `CONFIG_MMC_DW_PLTFM=y`;
+- `CONFIG_MSDOS_PARTITION=y`;
+- `CONFIG_VFAT_FS=y`.
+
+The standalone diagnostic initramfs builder checks the same microSD-related
+kernel options before packaging. The kernel APKBUILD pins the updated
+configuration fragment by immutable Git commit and its SHA-512 checksum.
+
+### Automated validation
+
+- USERDATA loop-root and boot-log tests: workflow run #24
+  (https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47174413610) — PASS.
+- The integration test created a loop-backed FAT32 filesystem, invoked the
+  real logger mount/write/sync/unmount path, remounted the image and verified
+  that both initramfs-entry and fatal-error records remained in the file.
+- A separate host-side failure-path test verified that a missing USERDATA
+  block device produces a persisted exact error record.
+- Full pmbootstrap/kernel validation run #115 is still running at the time of
+  this update. It must complete successfully before treating the VFAT-enabled
+  kernel as a build artifact.
+- Diagnostic-image workflow #26 initially failed because it selected the
+  previous successful kernel artifact #106, whose config predates VFAT.
+  Re-run diagnostic-image CI only after the new VFAT-enabled pmbootstrap
+  artifact is available.
+
+### Important limits
+
+This is an early-userspace logger, not a universal hardware crash recorder.
+It can create/update the file only after the Linux kernel has reached and
+executed the initramfs hook, and only if the microSD block device appears and
+VFAT mounts successfully. It cannot write a file when the bootloader rejects
+the image, the kernel fails before the hook, or power/watchdog reset happens
+before the logger runs.
+
+The pinned base kernel config has `CONFIG_PSTORE` and `CONFIG_RAMOOPS`
+disabled. No persistent pre-initramfs panic recorder has been configured.
+If the phone fails after the hook has logged `ROOTFS_READY`, the file
+provides the last confirmed stage and a kernel-log snapshot, not necessarily
+the final panic cause.
+
+**Status:** source implementation committed; host integration test with a
+real FAT32 filesystem PASS; VFAT-enabled kernel build pending; handset
+runtime logging NOT TESTED. Do not flash or test a new image without a
+separate explicit approval.
