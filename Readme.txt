@@ -40,6 +40,12 @@ Filesystem at audit:
 - /storage/emulated maps to /data/media.
 - No microSD card is inserted. /dev/block/mmcblk1* does not exist.
 - /storage contained emulated and self only.
+- Additional read-only checks run by the user after the audit:
+  ro.crypto.state = unencrypted; ro.crypto.type returned an empty value.
+  /data/local/tmp is drwxrwx--x, owned by shell:shell (directory mode 0711).
+  This removes full-disk encryption as an immediate obstacle to investigating
+  a rootfs image on /data, but does not prove initramfs mount/loop handling or
+  guarantee safe Android coexistence.
 - Console property confirmed ttySAC2.
 
 Whole eMMC:
@@ -93,7 +99,8 @@ IMPORTANT STORAGE CONCLUSIONS
   sensible init choice unless compatibility is demonstrated.
 - Device package: device/testing/device-samsung-i9500/
 - deviceinfo uses ARMv7, 1080x1920, 2048-byte pages, base 0x10000000,
-  kernel offset 0x00008000, ramdisk offset 0x01000000, gzip initramfs.
+  kernel offset 0x00008000, ramdisk offset 0x01000000, LZMA initramfs
+  (experimental branch; CI packaging/boot validation still pending).
 - Reference Android boot image is legacy format, with no second-stage or DTB.
   These metadata are not yet a verified boot recipe.
 - deviceinfo intentionally omits command line, boot image generation and
@@ -221,10 +228,19 @@ IMPORTANT STORAGE CONCLUSIONS
 - Removable microSD with ext4 pmOS_root is a simpler/safer alternative, but no
   microSD was inserted during the audit.
 
-10. UPDATED BUILD #52/#53 STATUS
+10. UPDATED BUILD #52/#53/#62 STATUS
 - BUILD #52 (47061701534) completed successfully. It validated the fstab source
   file addition only; it did not yet install that file through the device APKBUILD.
-- BUILD #53 (47061707628) includes the APKBUILD install fix. At the last API
-  check on 2026-12-03, kernel build had succeeded, but the genuine rootfs +
-  mkinitfs step was still in progress; no artifact existed. Re-check before
-  treating fstab as verified.
+- BUILD #53 (47061707628) included the APKBUILD install path; its final status
+  must be checked in Actions before claiming success.
+- BUILD #62 (47070762537), branch experiment/boot-image-size-fit, compiled the
+  device metadata package and Linux 3.4.113 kernel successfully. The genuine
+  rootfs installation failed while installing packages: device-samsung-i9500
+  attempted to overwrite /etc/fstab already owned by
+  postmarketos-baselayout-80-r0. This is a package file-ownership conflict,
+  not a kernel, LZMA, or rootfs-content failure.
+- Follow-up commit d9a6e50209406ed5af5c4b365dab698131d7627a bumps the device
+  package to pkgrel=3 and declares replaces="postmarketos-baselayout" so the
+  device-specific fstab can intentionally replace the generic one. This fix
+  is not yet CI-verified; wait for the next build and inspect its APK install
+  output. The LZMA pruning/initramfs path also remains unverified end-to-end.
