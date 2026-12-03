@@ -576,3 +576,43 @@ NEXT SAFE MILESTONE AFTER BUILD #69
 4) Review kernel hardware support and required drivers for the GT-I9500.
 5) Only after all static checks and recovery planning are complete should a
    controlled boot test be considered, with the user's explicit approval.
+
+
+16. BUILD #69 — STATIC BOOTLOADER HANDOFF CROSS-CHECK (2026-12-03)
+- The supplied stock boot.img metadata (recorded in
+  docs/actual-boot-image-analysis.md) and the CI-generated BUILD #69 boot.img
+  have matching legacy Android header v0, 2,048-byte page size, kernel
+  address 0x10008000, ramdisk address 0x11000000 and zero-byte second stage.
+- The stock kernel/ramdisk payload sizes are 4,391,792 / 1,716,684 bytes.
+  BUILD #69 payload sizes are 4,139,112 / 3,614,520 bytes. These are different
+  payloads; the match is limited to the recorded container geometry.
+- BUILD #69's resolved kernel config enables:
+  CONFIG_MACH_UNIVERSAL5410=y
+  CONFIG_UNIVERSAL5410_3G_REV00=y
+  CONFIG_MACH_JA=y
+  CONFIG_CMDLINE_EXTEND=y
+  Its compiled CONFIG_CMDLINE is:
+  console=ttySAC2,115200n8 vmalloc=512M androidboot.console=ttySAC2
+  androidboot.hardware=universal5410 androidboot.selinux=permissive
+- The candidate kernel board source uses .atag_offset = 0x100. The generated
+  Android header tags address is 0x10000100, which equals base 0x10000000
+  plus offset 0x100. This is a static consistency check, not evidence of the
+  actual runtime ATAG pointer or machine ID.
+- CONFIG_CMDLINE_EXTEND=y means the kernel appends its compiled command line
+  to the command line supplied by the bootloader. The Android header's
+  buildvariant=userdebug value is not the complete Linux command line.
+- Confidence boundary: the actual bootloader machine ID (source mach-type
+  candidate 9999), ATAG contents, RAM reservations, register handoff and
+  transfer behavior are still unknown. The original stock boot/recovery
+  binaries are not stored in this repository; this update compares BUILD #69
+  against previously extracted metadata/hashes rather than a new bytewise
+  comparison. No phone boot test or partition write has occurred.
+- Corrected/expanded engineering notes:
+  docs/actual-boot-image-analysis.md
+  docs/board-bringup-audit.md
+  docs/pmos-initramfs-analysis.md
+  docs/boot-image-size-fit.md
+  docs/porting-status.md
+- Next safe milestone: create and host-test an ext4 pmOS_root image and
+  USERDATA loop-mount hook lifecycle in CI only; do not deploy the hook or
+  rootfs image to the phone until a complete backup and recovery plan exists.
