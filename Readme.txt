@@ -5,21 +5,23 @@ Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
 - Android boot.img: BUILT. First generated successfully in BUILD #69 and
   rebuilt successfully in BUILD #71. It is present in the BUILD #71 artifact.
-- BUILD #71: completed successfully. The independent static boot-handoff
-  audit ran in CI and passed. Artifact ID: 15705977766.
-- boot.img size in BUILD #71: 7,755,776 bytes; BOOT capacity: 8,388,608
+- BUILD #80: completed successfully. Kernel, rootfs, initramfs, boot.img,
+  independent boot-handoff audit and first ext4 image creation all passed in CI.
+  Artifact ID: 15708176571.
+- boot.img size in BUILD #80: 7,755,776 bytes; BOOT capacity: 8,388,608
   bytes; static margin: 632,832 bytes.
-- Rootfs: built and exported as rootfs/rootfs.tar.gz in the same artifact.
-  The ext4 image builder and host-validation step have been added to CI.
-  BUILD #78 reached image creation but failed because the image was undersized;
-  BUILD #80 is running with larger sizing reserve and build-cache exclusions.
-  No ext4 image artifact is verified yet; initramfs loop-mount integration
-  remains unimplemented.
+- BUILD #80 ext4 candidate: outer file 1 GiB, label pmOS_root, clean e2fsck
+  and read-only host mount. Post-download superblock inspection found that
+  the actual ext4 filesystem occupied only 256 MiB because mkfs.ext4 interpreted
+  the block-count argument as KiB without explicit -b. This is being fixed in
+  BUILD #81 by forcing 4096-byte blocks and asserting filesystem capacity equals
+  the image file size. Do not deploy the BUILD #80 ext4 image.
+- Initramfs loop-mount integration remains unimplemented; no physical boot.
 - No successful boot on the physical GT-I9500 has been demonstrated.
   No phone partition has been flashed or modified.
 - Historical sections below may describe the state at the time they were
   written (including earlier "in progress" notes). For current status, use
-  this block and the latest numbered BUILD result, currently section 18.
+  this block and the latest numbered BUILD result, currently section 21.
 - For the latest documentation revision, use the current branch version of this file.
 
 PURPOSE
@@ -769,7 +771,33 @@ NEXT SAFE MILESTONE AFTER BUILD #69
 - BUILD #79 was superseded/cancelled when the next workflow update arrived.
 - BUILD #80:
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47084539892
-  Commit: 2a15323eac35f5a46d52634212427d08e422f929.
-  At the time of this note it is running. Wait for the ext4 builder and inspect
-  the uploaded artifact before marking the image validated.
+  Commit: 2a15323eac35f5a46d52634212427d08e422f929. Completed successfully.
+  Artifact ID 15708176571, 76,554,198-byte ZIP, digest
+  3295ff2e66effc4886daf9b01704328296e23bee238c2b595ae157e6ae98df69.
+  All nine SHA256SUMS entries independently recomputed and matched.
+  boot.img SHA-256 878b1038bdf2b18ae48891894d7d61ab906ddc3be9dd401349fcb6ab77dbcf00.
+  ext4 file SHA-256 e1d89ceb6e95bdc72f76fc553979f37b3b5ae35ddee06ee3c5cd5220215fe9b2.
+  BUILD #80 CI checked e2fsck twice and mounted ext4 read-only. However,
+  independent superblock parsing after download found 65,536 blocks x 4,096
+  bytes = 256 MiB filesystem inside a 1 GiB file. The cause is that mkfs.ext4
+  interprets the size argument as KiB when -b is not supplied. This is a real
+  capacity mismatch, not checksum corruption. Do NOT deploy this ext4 image.
 - None of these CI changes writes to or flashes the phone.
+
+21. BUILD #80 ARTIFACT AUDIT AND EXT4 BLOCK-UNIT FIX — BUILD #81 PENDING
+- Downloaded artifact ID 15708176571 and verified its ZIP digest against
+  GitHub's artifact digest. Extracted all 25 entries. All nine files in
+  SHA256SUMS recomputed successfully.
+- Parsed the ext4 superblock independently: magic 0xEF53, label pmOS_root,
+  block size 4096, block count 65536. This proves the filesystem itself was
+  256 MiB even though the container file was 1 GiB. CI had only checked
+  filesystem consistency and label, not the actual filesystem capacity.
+- Corrected scripts/build-rootfs-ext4-image.sh to pass -b 4096 explicitly
+  to mkfs.ext4 and added a hard assertion that Block size x Block count
+  exactly equals the calculated image size. This prevents a future artifact
+  with a large sparse container and smaller filesystem from passing.
+- Fix commit: f60cbb11256da2b4bc83ad5819bfb91b24aa543c.
+- BUILD #81 should now rerun the complete workflow. Do not mark the corrected
+  ext4 image valid until #81 passes and its downloaded artifact is inspected.
+- Initramfs discovery/loop mounting, bind-mount cleanup and physical boot
+  remain unimplemented and untested. No phone partition has been written.
