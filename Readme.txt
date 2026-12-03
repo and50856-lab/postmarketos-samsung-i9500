@@ -29,13 +29,12 @@ CURRENT VERIFIED STATUS (section 39 is the latest update)
   run #106, APKBUILD parsing and the metadata-only device package build passed;
   the kernel build is still running and the rootfs build has not started.
 - A separate diagnostic Android boot image was assembled and statically
-  verified in workflow run #22: 5,425,152 bytes, fitting the 8 MiB BOOT
-  partition with 2,963,456 bytes spare. It uses the same branch's kernel
-  artifact, a standalone Alpine ARMHF initramfs, framebuffer terminal output
-  and `panic=0`; it never mounts or writes phone storage. The image/header
-  verification passed, but final bundle packaging failed because Docker left
-  `SHA256SUMS` root-owned. The workflow now removes/recreates that file; run
-  #23 is pending. The image remains unboot-tested and must not be flashed.
+  verified in workflow run #23. Artifact #15756637057 was downloaded and all
+  entries in SHA256SUMS were independently verified. The image is 5,425,152
+  bytes, fitting the 8 MiB BOOT partition with 2,963,456 bytes spare. It uses
+  the same branch's kernel artifact, a standalone Alpine ARMHF initramfs,
+  framebuffer terminal output and `panic=0`; it never mounts or writes phone
+  storage. The image remains unboot-tested and must not be flashed.
 - No further phone partition writes are authorized by this record. Keep
   LineageOS, TWRP, original BOOT/RECOVERY backups and USERDATA intact.
 - Read section 39 for the latest loop-root validation and diagnostic plan.
@@ -1825,3 +1824,70 @@ No diagnostic image has been written to the phone. No BOOT, RECOVERY or
 USERDATA partition writes are authorized. The diagnostic image still needs
 final artifact packaging, independent review and explicit user approval before
 any physical test.
+
+
+## 41. Diagnostic boot bundle CI passed and artifact independently audited (2026-12-03)
+
+### Workflow result
+
+The standalone diagnostic Android boot image workflow completed successfully:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47166664312
+
+Artifact:
+- ID: `15756637057`
+- Name: `gt-i9500-early-userspace-diagnostic`
+- Contents: `zImage`, `initramfs.cpio.gz`, `boot-diagnostic.img`,
+  `boot-diagnostic-manifest.json`, `README.txt`, `SHA256SUMS`, and the
+  combined diagnostic tarball.
+
+The artifact was downloaded and independently audited in the host container.
+Every entry in `SHA256SUMS` matched.
+
+### Independently checked diagnostic image
+
+- Android legacy boot header v0, page size 2048.
+- Board name `GT-I9500`.
+- Kernel size 4,141,104 bytes, address `0x10008000`, SHA-256
+  `c33e9491222e830f16ef86b39f788d18b9af1138ab10db33c1c0130e2e9c052b`.
+- Gzip initramfs size 1,279,374 bytes, address `0x11000000`.
+- ATAG address `0x10000100`.
+- Command line: `buildvariant=userdebug panic=0 ignore_loglevel`.
+- Image size 5,425,152 bytes in the 8,388,608-byte BOOT partition, leaving
+  2,963,456 bytes of margin.
+- Boot image SHA-256:
+  `6f95dd322a4b41bb2f97d4800655cba9ee6aa1323a3b9d37f35c37dbe80db1a6`.
+
+The manifest status is
+`PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING`. The diagnostic initramfs
+uses Alpine 3.23 ARMHF static BusyBox, reports CPU/memory/partition information
+and opens a shell on `/dev/tty0` when available. It does not mount or write
+phone storage and does not contain the USERDATA loop-root boot hook.
+
+### What this proves — and what it does not
+
+Proven:
+- the matching GT-I9500 kernel artifact and diagnostic initramfs can be packed
+  into a valid legacy Android boot image;
+- the header, payload addresses, command line, hashes and 8 MiB size fit pass
+  the independent static verifier;
+- the complete diagnostic bundle and its checksums are valid.
+
+Not proven:
+- Samsung bootloader handoff on the physical phone;
+- whether the Exynos kernel reaches its first instruction;
+- whether the framebuffer console initializes on the handset;
+- a successful postmarketOS or diagnostic boot.
+
+No diagnostic image has been written to the phone.
+
+### Current remaining validation
+
+pmbootstrap validation run #106 has already passed device/kernel APKBUILD
+parsing and the metadata-only device package build. The ARMv7 kernel build is
+still in progress; rootfs/mkinitfs and refreshed production boot assets remain
+pending.
+
+**Status:** USERDATA loop-root integration CI passed; pinned-kernel ext4 audit
+passed; standalone diagnostic boot image CI and independent artifact audit
+passed. Physical reboot-loop cause remains unknown, and no new phone writes
+are authorized.
