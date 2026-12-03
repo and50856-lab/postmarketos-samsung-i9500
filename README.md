@@ -76,3 +76,7 @@ The supplied images use the legacy Android boot header, 2048-byte pages, kernel 
 **Do not flash anything from this repository yet.** Do not write boot, recovery, system, EFS or other partitions. The bootloader handoff, initramfs behavior, rootfs placement and restore procedure must be verified first.
 
 All current development is performed on CI and the PC. Preserve the phone's existing LineageOS and TWRP installation and original backups until a tested, non-destructive recovery path exists.
+
+## Continuation / device audit notes
+
+For a portable handoff between development sessions, see [`Readme.txt`](Readme.txt). It records the handset's read-only storage audit, verified partition map, kernel baseline, known CI milestones, unresolved boot/rootfs questions and safe next steps. Update it when new build or device facts are verified.
