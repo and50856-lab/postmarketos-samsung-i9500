@@ -1978,3 +1978,80 @@ available on the handset.
 The revised diagnostic image must pass CI, then its new artifact and checksums
 must be independently reviewed before deciding whether a physical test is
 worth attempting.
+
+
+## 44. Diagnostic image #24 independently audited (2026-12-03)
+
+### CI result and artifact
+
+Workflow run #24 completed successfully:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47167813367
+
+Artifact ID: `15756531882`
+Artifact name: `gt-i9500-early-userspace-diagnostic`
+GitHub artifact SHA-256 digest:
+`cd601f23433c03164b8b1711f4f452c3915f103cd6e127d62541a591bc83142a`.
+
+The artifact ZIP was downloaded and independently inspected. All five entries
+listed in `SHA256SUMS` verified successfully.
+
+### Android boot image structure
+
+- File: `boot-diagnostic.img`
+- Size: 5,423,104 bytes.
+- GT-I9500 BOOT partition: 8,388,608 bytes.
+- Remaining space: 2,965,504 bytes.
+- Android legacy boot header v0, magic `ANDROID!`.
+- Page size: 2048 bytes.
+- Kernel: 4,139,280 bytes at `0x10008000`.
+- Ramdisk: 1,279,487 bytes at `0x11000000`, gzip-compressed.
+- Second stage: 0 bytes.
+- Tags: `0x10000100`.
+- Board: `GT-I9500`.
+- Command line: `buildvariant=userdebug panic=0 ignore_loglevel`.
+- Header-declared component offsets and lengths were independently parsed;
+  kernel and ramdisk payload hashes match the manifest exactly.
+
+### Kernel provenance
+
+The diagnostic `zImage` SHA-256 is
+`90f1f0e7c0bf8f5568e10fe70f78713662f0b32d68a8ffae03e9ee64233155ae`.
+It is byte-for-byte identical to `kernel/vmlinuz` in successful pmbootstrap
+run #106 artifact `15756587438`. This proves the diagnostic image uses the
+exact kernel produced by the successful GT-I9500 ARMv7 build.
+
+The kernel config confirms:
+- `CONFIG_MACH_UNIVERSAL5410=y` and `CONFIG_MACH_JA=y`;
+- Samsung serial console enabled, built-in `console=ttySAC2,115200n8`;
+- `CONFIG_DEVTMPFS=y` and `CONFIG_DEVTMPFS_MOUNT=y`;
+- VT, framebuffer console, S3C framebuffer and Exynos FIMD drivers enabled.
+
+### Initramfs behavior
+
+The gzip ramdisk expands to a valid newc CPIO archive with 73 entries including
+the trailer. Its init script:
+- mounts only devtmpfs, proc, sysfs and tmpfs;
+- records early-userspace entry in the kernel log;
+- chooses tty0 only if both `/dev/fb0` and `/dev/tty0` exist after devtmpfs
+  is mounted;
+- otherwise retains `/dev/console`, backed by the configured Samsung UART;
+- prints kernel, CPU, memory and block-device information, then opens a
+  static BusyBox shell.
+
+It does not mount or modify USERDATA or any other storage partition, does not
+search for `pmOS_root`, and does not invoke the postmarketOS loop-root hook.
+
+### Result and limits
+
+- CI workflow #24: PASS.
+- All artifact SHA-256 entries: PASS.
+- Android boot header, payload offsets, payload hashes and 8 MiB size fit: PASS.
+- Exact kernel match with successful pmbootstrap run #106: PASS.
+- Diagnostic initramfs CPIO structure and console fallback source review: PASS.
+- Physical boot on GT-I9500: NOT TESTED.
+
+This removes packaging ambiguity and provides a minimal early-userspace
+diagnostic route. It does not establish that the bootloader accepts the image,
+that the kernel enters successfully, or that framebuffer/UART output works
+on the handset. The earlier BUILD #91 boot-loop event remains unresolved.
+The image remains packaging-only and is not authorized for flashing.
