@@ -71,7 +71,7 @@ BUILD #51 successfully validated the complete rootfs export. Artifact ID `156962
 
 The next CI check is the fstab fix: BUILD #51 rootfs has only comments in `/etc/fstab`, so initramfs waits for a `pmOS_boot` partition after mounting `pmOS_root`. Runs #52/#53 test installing a tmpfs `/tmp` entry so that this fallback is skipped for the Android-boot.img layout.
 
-## What remains unverified
+## New boot-image size finding\n\nThe live audit confirms BOOT and RECOVERY are each 8 MiB. BUILD #51 kernel (4,139,232 bytes) plus gzip initramfs (6,578,273 bytes), with the 2,048-byte Android page geometry, would require 10,723,328 bytes and cannot fit. A PC-side LZMA + ext4-only pruning proof of concept reduced the ramdisk to 3,614,480 bytes and yields a calculated 7,757,824-byte Android boot image, leaving 630,784 bytes. This is not yet generated reproducibly by CI or boot-tested. See [boot image size and rootfs placement investigation](boot-image-size-fit.md).\n\n## What remains unverified
 
 - Complete downloadable rootfs archive from the current workflow.
 - Android boot-image assembly and validation.
