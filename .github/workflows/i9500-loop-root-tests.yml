@@ -31,7 +31,7 @@ jobs:
       - name: Install host filesystem tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y e2fsprogs util-linux
+          sudo apt-get install -y e2fsprogs dosfstools util-linux
 
       - name: Check shell syntax
         run: |
