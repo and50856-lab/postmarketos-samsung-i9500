@@ -194,8 +194,8 @@ jobs:
             df -h "$RUNNER_TEMP"
             exit "$status"
           fi
-          echo "=== Extracting the postmarketOS-generated initramfs ==="
-          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" initfs extract
+          # Do not use "pmbootstrap initfs extract" here: that helper expects
+          # gzip archives, while this device experiment deliberately uses LZMA.
           echo "=== Rootfs and initramfs outputs ==="
           ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
           INITRAMFS="$ROOTFS/boot/initramfs"
@@ -229,7 +229,6 @@ jobs:
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.config"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.release"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/System.map"
-          EXTRACTED_INITRAMFS="$ROOTFS/tmp/initfs-extracted"
           test -s "$INITRAMFS"
           echo "=== Pruning optional filesystems and checking legacy 8 MiB BOOT fit ==="
           python3 device/testing/device-samsung-i9500/prune-initramfs.py \
@@ -240,15 +239,8 @@ jobs:
             --page-size 2048
           mv "$ROOTFS/tmp/initramfs-pruned" "$INITRAMFS"
           ls -lh "$INITRAMFS"
-          if [ -d "$EXTRACTED_INITRAMFS" ]; then
-            find "$EXTRACTED_INITRAMFS" -maxdepth 3 -type f -printf '%p %s bytes\n' | sort || true
-          fi
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/boot"
           cp "$INITRAMFS" "$RUNNER_TEMP/pmos-initramfs-artifact/boot/initramfs"
-          if [ -d "$EXTRACTED_INITRAMFS" ]; then
-            mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/extracted"
-            cp -a "$EXTRACTED_INITRAMFS/." "$RUNNER_TEMP/pmos-initramfs-artifact/extracted/"
-          fi
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/boot/initramfs"
           echo "=== Exporting installed root filesystem for a separate ext4 partition ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs"
