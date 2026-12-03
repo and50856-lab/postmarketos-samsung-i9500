@@ -33,9 +33,10 @@ CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
   images within the 8 MiB BOOT limit, and matching artifact checksums.
 - No successful postmarketOS boot on the physical GT-I9500 has been demonstrated.
   BUILD #91's boot-loop-test.img WAS written to BOOT p9; the device then
-  entered a reboot loop and was returned to TWRP by removing the battery.
-  Original BOOT restoration is pending explicit user approval. RECOVERY p10
-  was not written. Do not flash BUILD #87.
+  entered a reboot loop. The original BOOT was subsequently restored from the
+  microSD backup and its live partition SHA-256 matched the verified original.
+  RECOVERY p10 was not written. Android normal boot after restoration has not
+  yet been explicitly confirmed. Do not flash BUILD #87.
 - For current status, use this block and the latest numbered BUILD result,
   currently section 35. Older sections preserve historical state at the time.
 
@@ -1322,3 +1323,107 @@ Read-back совпадение не подтверждено.
 первая физическая попытка — bootloop; возврат в TWRP — успешно;
 восстановление исходного BOOT — ожидает разрешения; postmarketOS boot —
 неуспешен.**
+
+
+## 36. Original BOOT restored; post-failure artifact and initramfs audit (2026-12-03)
+
+### Phone recovery confirmed
+
+The user restored the original BOOT image from the microSD backup and ran
+`sha256sum /dev/block/mmcblk0p9`. The result matched the previously verified
+original BOOT SHA-256 exactly:
+
+`e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45`
+
+This confirms BOOT p9 is byte-for-byte restored to the original backup.
+It does not by itself confirm that Android was subsequently booted. RECOVERY
+p10 was not written. No further phone partition writes are authorized by this
+record.
+
+### Independent reinspection of BUILD #91 artifact
+
+The BUILD #91 artifact ZIP (ID `15712075133`, 84,295,202 bytes) was downloaded
+again and inspected directly. Both boot images contain the exact same kernel
+and initramfs payloads; they differ in the boot-header command line only:
+
+- Normal `boot/boot.img`: `buildvariant=userdebug`.
+- Test `boot/boot-loop-test.img`:
+  `buildvariant=userdebug pmos.rootfs=userdata`.
+- Both images: Android legacy header v0, 2,048-byte pages, kernel address
+  `0x10008000`, ramdisk address `0x11000000`, tags address `0x10000100`,
+  no second-stage payload, total image size 7,759,872 bytes.
+- Kernel payload: 4,141,104 bytes; SHA-256
+  `c33e9491222e830f16ef86b39f788d18b9af1138ab10db33c1c0130e2e9c052b`.
+- Initramfs payload: 3,614,007 bytes; SHA-256
+  `02687361d69873958e2a0ffadc5772cc72dba46a44ee26f72d428bf34b81d365`.
+- Test boot image SHA-256:
+  `f43154f0509e858752e23874693ca8fdf8ed4bed1bea30c58e7c35d9867aa7cf`.
+- The artifact's kernel, initramfs and boot-image payload round-trip checks
+  pass on the host. This does not establish runtime bootloader handoff.
+
+The resolved BUILD #91 kernel config confirms:
+`CONFIG_MACH_UNIVERSAL5410=y`, `CONFIG_MACH_JA=y`,
+`CONFIG_MMC_DW=y`, `CONFIG_MMC_BLOCK=y`, `CONFIG_EXT4_FS=y`,
+`CONFIG_BLK_DEV_LOOP=y`, `CONFIG_LBDAF=y`, `CONFIG_RD_LZMA=y`,
+`CONFIG_BLK_DEV_INITRD=y`, `CONFIG_CMDLINE_EXTEND=y`, and the built-in
+`console=ttySAC2,115200n8` command line. `CONFIG_PANIC_TIMEOUT=5` means
+a kernel panic can cause an automatic reboot after five seconds.
+`CONFIG_ANDROID_RAM_CONSOLE=y`, but `CONFIG_SEC_LOG_LAST_KMSG` and
+`CONFIG_PSTORE` are disabled. Since the user removed the battery before
+returning to TWRP, no preserved crash log from the failed attempt is currently
+available in the conversation.
+
+### Concrete hook-flow finding
+
+The actual BUILD #91 initramfs second-stage script executes
+`run_hooks /hooks-extra` before `wait_root_partition`. The
+`00-i9500-userdata-loop-root.sh` hook is present and executable in the
+artifact. It attempts to mount USERDATA p21, attach
+`/mnt/pmos-userdata/pmos-root.ext4` as a loop device, and verify the
+`pmOS_root` filesystem label.
+
+However, each failure branch in this hook currently logs an error and returns
+success via `exit 0` (for example: USERDATA block device missing, USERDATA
+mount failure, missing rootfs image, loop setup failure, or label mismatch).
+The parent initramfs therefore continues into the ordinary root discovery
+path without an attached rootfs. The standard `wait_root_partition` then
+waits up to 30 seconds for a `pmOS_root` device before calling
+`fail_halt_boot`. This is a confirmed error-handling weakness in the code,
+not proof that this specific branch caused the observed reboot loop.
+
+The current CI checks verify hook presence, shell syntax, image packing,
+payload checksums and ext4 host readability. They do not execute the loop-root
+hook against a simulated USERDATA partition and loop-backed root image, nor
+do they emulate the complete postmarketOS initramfs root-discovery sequence.
+Thus BUILD #91's green CI result was a packaging/static-validation result,
+not an end-to-end boot-flow test.
+
+### Current diagnosis boundary
+
+- Confirmed: BUILD #91 test image was written to BOOT p9; device reboot-looped;
+  original BOOT p9 has since been restored and its SHA-256 matches the backup.
+- Confirmed: the test image's static Android header geometry and payload
+  checks pass; the initramfs contains both loop-root hooks.
+- Confirmed: the loop-root hook fails open on all setup errors; CI does not
+  functionally test the loop-root path.
+- Not confirmed: whether the bootloader passed the test kernel command line,
+  whether the kernel reached initramfs, whether USERDATA mounted, whether
+  losetup succeeded, whether blkid discovered the loop root, or whether the
+  failure occurred earlier in kernel/bootloader handoff.
+- No single root cause for the physical reboot loop has been established.
+
+### Next engineering steps — PC/CI only, no new flash yet
+
+1. Add a functional CI test for the loop-root hook and standard root discovery:
+   simulate USERDATA, mount a rootfs image through a loop device, check that
+   `blkid --label pmOS_root` resolves the loop device, and test all failure
+   paths. Change the hook to fail explicitly with a diagnostic state rather
+   than silently returning success when loop-root mode was explicitly requested.
+2. Compare the original BOOT backup's raw header bytes with BUILD #91's header
+   to verify the legacy unused fields, name/cmdline offsets and payload offsets
+   against the actual handset image, not only documented geometry.
+3. Build a separate diagnostic initramfs/boot image that does not wait for
+   postmarketOS root discovery, so kernel entry and early userspace can be
+   isolated from the loop-root design. Any further phone test requires a new
+   explicit approval after the diagnostic image and recovery plan are reviewed.
+4. Only after these tests, consider another controlled physical boot attempt.
