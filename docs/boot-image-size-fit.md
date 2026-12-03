@@ -83,10 +83,10 @@ The extracted postmarketOS initramfs has three useful hook points:
 - /hooks-cleanup runs after root is mounted and before switch_root.
 
 The root discovery code accepts pmos.root=<device path> or a filesystem label pmOS_root. A proposed design is:
-1. A pre-root hook mounts the Android USERDATA ext4 partition at /data.
-2. The hook attaches /data/local/tmp/pmos-rootfs.img using losetup.
+1. A pre-root hook mounts Android USERDATA via the observed by-name path /dev/block/platform/dw_mmc.0/by-name/USERDATA at /data.
+2. The hook attaches /data/local/tmp/pmos-rootfs.img using losetup. This is a candidate ADB-staging location; confirm its permissions and encryption behavior before relying on it.
 3. The ext4 image has filesystem label pmOS_root, allowing the existing blkid label lookup to discover the loop device.
-4. A cleanup hook bind-mounts the backing /data filesystem at /sysroot/data before switch_root, so the loop-backed rootfs file remains reachable after leaving the initramfs.
+4. A cleanup hook bind-mounts only /data/local/tmp at /sysroot/data/local/tmp before switch_root, keeping the backing file reachable without exposing all Android user data to the postmarketOS root.
 
 Kernel loop and ext4 support are built in, and losetup/blkid are already present. However, this proposed flow has not been implemented or tested. The actual USERDATA filesystem encryption/metadata, stable block path, mount options, hook packaging, switch_root mount lifetime and clean shutdown behavior still need verification.
 
