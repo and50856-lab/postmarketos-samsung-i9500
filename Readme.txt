@@ -1108,3 +1108,15 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   not have a full rollback copy.
 - No postmarketOS physical boot test has occurred. BUILD #91 remains a
   packaging/host-validation success only.
+
+## 30. BUILD #91 rootfs размещён на USERDATA для тестовой загрузки (2026-12-03)
+
+Пользователь подтвердил копирование rootfs из артефакта BUILD #91 в USERDATA устройства Samsung GT-I9500. В TWRP Terminal файл успешно обнаружен по пути `/data/pmos-root.ext4`:
+
+- Размер: `1.0G`
+- Владелец/права: `media_rw:media_rw`, `-rw-rw-r--`
+- `blkid`: `LABEL="pmOS_root"`, `UUID="ee0e2b10-b6ec-4b53-b403-0aa0fb85c8d2"`, `TYPE="ext4"`
+
+Это подтверждает наличие файла и распознавание ext4-образа по метке. Отдельная проверка SHA256 после перемещения в `/data` ещё не выполнялась; ранее SHA256 файла в `/sdcard` был сообщён как `7aa200f83b91672d96841ca8c4c229d0dd8524c5f2b25fb7422ed99d36870291`.
+
+Следующий этап — тестовая загрузка с `boot/boot-loop-test.img`, которая включает kernel cmdline `pmos.rootfs=userdata` и ожидает rootfs по указанному пути. До отдельного явного разрешения пользователя BOOT-раздел не прошивать. Перед тестовой загрузкой проверить размонтирование USERDATA в TWRP; не выполнять wipe/format. Наличие rootfs на USERDATA не означает, что postmarketOS уже загружалась на физическом устройстве.
