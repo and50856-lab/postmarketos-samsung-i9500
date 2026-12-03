@@ -1,92 +1,74 @@
 # CI build and artifact inventory — GT-I9500
 
-Last checked: 2026-12-02  
+Last checked: 2026-12-03  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500  
 Default branch: `main`  
-Inspected commit: `aefa3b70628bc6bf11238a9e44d720364de91cad`
+GitHub Actions API reported 164 workflow runs at the time of this review.
 
-## Actions history
+## Current pmbootstrap validation
 
-GitHub reports 104 workflow runs. All 104 were inspected across the two API pages.
+| Run | Result | What it proves |
+|---|---|---|
+| [#42](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46918468521) | Success | ARMv7 device/kernel package validation, kernel build, genuine postmarketOS rootfs installation, mkinitfs initramfs generation and artifact upload |
+| [#44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) | Success | Repeated successful kernel/rootfs/initramfs build and artifact upload |
+| [#45](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46924234745) | Cancelled | Kernel preparation failed before rootfs stage: ccache temporary-file permission denied |
+| [#46](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46924241964) | Cancelled | Same ccache permission issue; no new kernel/rootfs artifact |
 
-| Workflow | Runs | Successful | Failed | Latest run |
-|---|---:|---:|---:|---|
-| Kernel source audit | 38 | 33 | 5 | #38 — success |
-| Experimental GT-I9500 kernel build | 18 | 6 | 12 | #18 — success |
-| Validate kernel APKBUILD sources | 11 | 6 | 5 | #11 — success |
-| Build GT-I9500 kernel APK package | 20 | 3 | 17 | #20 — success |
-| Verify pinned kernel source archive checksum | 2 | 2 | 0 | #2 — success |
-| Build early-userspace diagnostic initramfs | 15 | 3 | 12 | #15 — success |
-| **Total** | **104** | **53** | **51** | |
+The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fetched and unpacked successfully. The failure occurred while the host Kconfig tool was being compiled: ccache could not create `/home/pmos/.ccache/tmp/cpp_stdout.tmp.*`. This is a native-chroot cache ownership/permissions issue, not evidence of a broken kernel source or ARMv7 compiler.
 
-The failed runs are earlier development iterations. The latest run of each workflow listed above completed successfully. A successful workflow means its own CI checks passed; it does not mean the phone booted.
+## Successful pmbootstrap artifacts
 
-## Latest successful artifacts
+### BUILD #44 — latest complete successful pmbootstrap artifact
 
-### 1. Diagnostic early-userspace bundle
+- Workflow run: [#44 / 46922217136](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136)
+- Artifact: `gt-i9500-postmarketos-initramfs`
+- Artifact ID: `15630510823`
+- ZIP size: 33,783,866 bytes
+- SHA-256 (GitHub artifact digest): `cec068d1ed37c5ffa4b6747a459e2a121f59bfd3a9c4545835986ff294e0f84d`
+- Exports: kernel zImage, resolved kernel config, kernel release, System.map, installed modules tree, generated postmarketOS initramfs, extracted initramfs tree, SHA256SUMS and build manifest.
+- Does **not** export the complete installed rootfs as a tar archive. The rootfs was created in the temporary CI workspace and used by mkinitfs.
 
-- Workflow run: [#15 / 46862559139](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46862559139)
-- Artifact: `gt-i9500-early-userspace-diagnostic`
-- Artifact ID: `15592424875`
-- ZIP size: 10,834,957 bytes
-- Contents:
-  - `zImage` — 4,141,072 bytes
-  - `initramfs.cpio.gz` — 1,279,594 bytes
-  - `gt-i9500-early-userspace.tar.gz` — 5,416,093 bytes
-  - `README.txt`, `SHA256SUMS`
-- zImage SHA-256: `3c2b9c15fa7ef44c55b5e4124cf10be6c17c8fa9cc9c3baedc5b97f5c3340207`
-- initramfs SHA-256: `0e8abdfa1a252e8dc105a1ff40aafb5cf519c46aba4ff425fa492f7aa5bc7610`
-- The workflow uses Alpine v3.23 ARMHF repository signing keys from pinned aports revision `ca300c84a591f8d66fcc58f99b6d72beb42b04c7`. Signature verification is enabled; the old `--allow-untrusted` workaround is no longer used in the latest run.
+### BUILD #42
 
-This is a diagnostic Alpine initramfs, not a postmarketOS rootfs, not a pmbootstrap/mkinitfs output, and not boot-tested.
+- Workflow run: [#42 / 46918468521](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46918468521)
+- Artifact: `gt-i9500-postmarketos-initramfs`
+- Artifact ID: `15625697456`
+- ZIP size: 29,602,486 bytes
+- SHA-256 (GitHub artifact digest): `c9016fbeaaca0ca622ed56755dc65417258d299ec2c6dcdeff07eb293419577f`
+- Genuine postmarketOS rootfs installation and mkinitfs generation succeeded.
+- The artifact export predates the expanded kernel metadata/rootfs export and does not contain a complete rootfs tar.
 
-### 2. Kernel APK package
+The artifact links are temporary GitHub Actions artifacts and expire according to their retention policy. Download and preserve useful successful artifacts locally.
 
-- Workflow run: [#20 / 46859063138](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46859063138)
-- Artifact: `gt-i9500-kernel-apk`
-- Artifact ID: `15593048130`
-- Artifact ZIP size: 4,697,318 bytes
-- APK filename: `linux-postmarketos-samsung-i9500-3.4.113-r0.apk`
-- APK size: 4,696,238 bytes
-- APK SHA-256: `a9d2dc2542f4f49fe9a372621862ca218d3a355fc8a7aaebae8b9a20570a683a`
-- Verified metadata: `.PKGINFO` reports `arch = armhf`.
-- Verified payload: ARM zImage, System.map, `/usr/lib/modules/3.4.113`, `modules.dep`, kernel config and kernel release metadata.
-- Kernel config SHA-256: `68eb90ee882a0cc89cbfc30451c4c21742c79c3458300d0dc3af64af49436efa`.
+## Other earlier artifacts and workflows
 
-This is a valid Alpine ARMHF kernel package. It has not been installed by pmbootstrap or boot-tested on the handset.
+Earlier successful workflows produced:
+- a minimal Alpine ARMHF diagnostic early-userspace bundle;
+- an earlier standalone kernel APK and direct kernel-build bundle;
+- pinned source/toolchain checksum records.
 
-### 3. Direct kernel build artifact
+Those are useful historical development artifacts, but the Alpine diagnostic bundle is not a postmarketOS rootfs and is not the current ARMv7 pmbootstrap boot asset set. Older standalone APK workflows also predate the current pmbootstrap package validation; use the current successful #42/#44 outputs as the relevant milestones.
 
-- Workflow run: [#18 / 46849685934](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46849685934)
-- Artifact: `gt-i9500-kernel-build`
-- Artifact ID: `15587894735`
-- ZIP size: 4,719,780 bytes
-- Contains zImage, embedded and resolved kernel configs, System.map, module archive, release and build manifest.
-- Direct-build zImage SHA-256: `8288f2bc131efcdc929c24ae6f96a2b5585c7af52bb5adb214c530dcb11c7fc5`.
-- Config SHA-256: `68eb90ee882a0cc89cbfc30451c4c21742c79c3458300d0dc3af64af49436efa`.
-- Exactly one loadable module was produced: `scsi_wait_scan.ko`; most selected drivers are built into the kernel.
+## Current workflow export plan
 
-The direct-build zImage differs byte-for-byte from the APK's zImage, but the saved resolved configuration hashes match. The APK is the package artifact used by the diagnostic-initramfs workflow.
+The current `.github/workflows/pmbootstrap-validation.yml` contains steps to export:
+- `kernel/vmlinuz`
+- `kernel/kernel.config`
+- `kernel/kernel.release`
+- `kernel/System.map`
+- `kernel/modules/`
+- `boot/initramfs`
+- `rootfs/rootfs.tar.gz`
+- `SHA256SUMS` and `BUILD-MANIFEST.txt`
 
-### 4. Pinned source/toolchain checksum artifact
+The complete rootfs export is **implemented but not yet validated by a successful run**. The next CI run must first repair ccache directory ownership in the native chroot, then finish kernel packaging, rootfs installation, mkinitfs, archive validation and artifact upload.
 
-- Workflow run: [#2 / 46850817043](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46850817043)
-- Artifact ID: `15589111183`
-- Contains SHA-512/SHA-256 checksum files for the pinned kernel source archive and legacy Linaro GCC 5.5 toolchain.
+## What remains unverified
 
-## What is not built yet
+- Complete downloadable rootfs archive from the current workflow.
+- Android boot-image assembly and validation.
+- Actual bootloader ATAG/DT handoff and runtime command line.
+- Initramfs handoff and eMMC discovery on the handset.
+- Any successful boot or working hardware feature.
 
-- No genuine postmarketOS rootfs.
-- No postmarketOS `mkinitfs` image.
-- No boot.img assembled for the GT-I9500.
-- No Plasma Desktop session or graphics stack.
-- No hardware boot test; no phone partitions have been modified.
-
-## Next CI milestone
-
-Validate `device/testing/device-samsung-i9500` and
-`device/testing/linux-postmarketos-samsung-i9500` using current
-pmbootstrap/pmaports tooling. Once the device package and kernel-selection
-relationship are accepted, build a real ARMHF postmarketOS rootfs and
-postmarketOS-generated initramfs. Keep all resulting images offline until
-bootloader handoff and recovery safety are established.
+A green CI run means its listed build checks passed. It does not mean the phone has booted postmarketOS.
