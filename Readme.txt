@@ -504,3 +504,75 @@ NEXT TECHNICAL MILESTONES AFTER BUILD #67
   tar in CI, validate its contents and loop-mount lifecycle on the host, then
   add and test the two initramfs hooks in CI only. Do not write the image to
   the phone or flash the packaging-test boot.img.
+
+
+15. BUILD #69 — FIRST GREEN CI BUILD WITH GENERATED ANDROID boot.img (2026-12-03)
+- Workflow run #69:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47078066638
+  Run ID: 47078066638
+  Branch: experiment/boot-image-size-fit
+  Commit: ddf26acdc1c2bd82dee796467c127ff5b02cac8e
+  Result: completed / success. All 13 primary workflow steps passed, including
+  ARMv7 device package build, Linux 3.4.113 kernel build, genuine rootfs and
+  mkinitfs generation, initramfs pruning, Android legacy boot.img assembly,
+  rootfs export, checksum generation and artifact upload.
+- BUILD #68 was cancelled because a newer push triggered BUILD #69 while the
+  workflow uses cancel-in-progress. It was not a packaging failure. BUILD #69
+  is the first run that actually reached and passed the boot image packer.
+- CI pruning output:
+  original initramfs 5,712,536 bytes; pruned LZMA-alone initramfs 3,614,520
+  bytes; CPIO entries 194 -> 171 (script count). Kernel zImage 4,139,112 bytes.
+- Android boot image:
+  legacy Android header v0; page size 2,048 bytes; kernel size 4,139,112;
+  ramdisk size 3,614,520; total image size 7,757,824 bytes.
+  BOOT partition capacity 8,388,608 bytes; static remaining margin 630,784
+  bytes. CI successfully generated boot/boot.img and its JSON manifest.
+- boot-image-manifest.json reports:
+  kernel address 0x10008000; ramdisk address 0x11000000; tags address
+  0x10000100; second-stage size 0; board name GT-I9500; cmdline
+  buildvariant=userdebug; ramdisk LZMA-alone containing newc CPIO.
+  Legacy header SHA-1 ID:
+  ec80d45c13848a9082e67f772c8b4598e8d4af9a
+  Kernel SHA256:
+  2a4347a8afa3d2528b22d9ba578c96bdb92ff83cf1e2a7ed568d5b8477f68ac0
+  Ramdisk SHA256:
+  924460bdecfb3cef974cf9bad68e16ac93ce67b6ab9628faf39e5031b6da358a
+  boot.img SHA256:
+  7aea75f510d8d9d7c3b062f5cd9f4914b14e746f472eeb70196329793aa8c57b
+- Artifact:
+  name gt-i9500-postmarketos-boot-assets
+  ID 15704754642
+  URL:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47078066638/artifacts/15704754642
+  GitHub ZIP size: 251,281,555 bytes; ZIP SHA256:
+  e70154d1c2d66ba86a0838c4ed98c472ea4be11bee9325c029bfdc197752a2bc
+  Expiry shown by GitHub: 2027-01-02 09:44 UTC.
+- Artifact was downloaded to the assistant's temporary working environment and
+  inspected independently. It contains 24 files: kernel/vmlinuz, kernel config,
+  release, System.map, module files, boot/initramfs, boot/boot.img,
+  boot/boot-image-manifest.json, rootfs/rootfs.tar.gz, BUILD-MANIFEST.txt and
+  SHA256SUMS. All eight entries in SHA256SUMS were recomputed from the ZIP and
+  matched exactly. The boot image starts with ANDROID!; parsed header reports
+  version 0, kernel size 4,139,112, ramdisk size 3,614,520 and page size 2,048.
+- Rootfs archive size: 235,224,744 bytes. gzip/tar integrity and the manifest
+  checks were run by CI before upload.
+- IMPORTANT LIMIT: this is the first complete CI-generated and independently
+  checksum-verified Android boot container. It remains packaging-only:
+  no bootloader handoff, machine ID/ATAG/DT, actual kernel decompression on
+  device, panel/touch/USB/Wi-Fi/audio/battery support, rootfs location or
+  switch_root has been validated on the phone. The image manifest explicitly
+  says PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING. Do not flash it.
+  No phone partition was modified and no device boot test was performed.
+
+NEXT SAFE MILESTONE AFTER BUILD #69
+1) Keep #69 artifact and hashes as the new reproducible baseline.
+2) Continue offline analysis of the bootloader handoff: compare stock boot
+   header fields and kernel load assumptions, investigate machine ID/ATAG/DT
+   and the actual Samsung boot protocol. Do not infer compatibility from the
+   valid Android header alone.
+3) Build and validate a labeled ext4 rootfs image and the proposed USERDATA
+   loop-mount hooks in CI/host simulation only. Preserve Android /data; no
+   writes to the phone until a complete backup and tested recovery strategy.
+4) Review kernel hardware support and required drivers for the GT-I9500.
+5) Only after all static checks and recovery planning are complete should a
+   controlled boot test be considered, with the user's explicit approval.
