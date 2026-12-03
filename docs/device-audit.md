@@ -23,7 +23,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\collect-device-info.ps1
 
 The script writes `device-audit.txt` in the current folder. Review it, then send that text back or attach the file.
 
-The script only runs read commands through ADB. It does not require root, unlock the bootloader, reboot the phone, read raw partition contents, or write to the phone.
+The script only runs read commands through ADB. It does not require root, unlock the bootloader, reboot the phone, read raw partition contents, or write to the phone. ADB serial numbers are redacted in the saved report; the script also records boot-mode/console properties and CPU information.
 
 ## What the output tells us
 
