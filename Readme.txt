@@ -31,18 +31,22 @@ CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
   Runs #88–#90 were cancelled as newer commits superseded them. It must prove ext4 feature
   compatibility, exact 1 GiB capacity, both hooks in initramfs, both boot
   images within the 8 MiB BOOT limit, and matching artifact checksums.
-- No successful boot on the physical GT-I9500 has been demonstrated.
-  No phone partition has been flashed or modified. Do not flash BUILD #87.
+- No successful postmarketOS boot on the physical GT-I9500 has been demonstrated.
+  BUILD #91's boot-loop-test.img WAS written to BOOT p9; the device then
+  entered a reboot loop and was returned to TWRP by removing the battery.
+  Original BOOT restoration is pending explicit user approval. RECOVERY p10
+  was not written. Do not flash BUILD #87.
 - For current status, use this block and the latest numbered BUILD result,
-  currently section 23. Older sections preserve historical state at the time.
+  currently section 35. Older sections preserve historical state at the time.
 
 
 PURPOSE
 This file is a compact handoff for continuing the project in a new ChatGPT chat.
 Read this file and inspect the repository and GitHub Actions history before making
 technical changes. This repository is an experimental development workspace,
-NOT a flashable release. No postmarketOS boot test has been performed and no
-phone partition has been modified.
+NOT a flashable release. A physical postmarketOS boot test was attempted with
+BUILD #91 and resulted in a reboot loop. BOOT p9 was modified for that test;
+RECOVERY p10 and USERDATA p21 were not intentionally modified by the boot-image write.
 
 1. DEVICE IDENTITY AND CURRENT PHONE STATE
 - Device: Samsung Galaxy S4 GT-I9500 (ja3g / ja3gxx), Exynos 5410 (universal5410).
@@ -1198,6 +1202,123 @@ Next operation (not yet confirmed executed at the time of this entry):
 ```sh
 dd if=/data/media/0/boot-loop-test.img of=/dev/block/mmcblk0p9 bs=4096
 sync
-dd if=/dev/block/mmcblk0p9 bs=2048 count=3792 2>/dev/null | sha256sum
+dd if=/dev/block/mmcblk0p9 bs=2048 count=3789 2>/dev/null | sha256sum
 ```
 Expected read-back SHA-256: `f43154f0509e858752e23874693ca8fdf8ed4bed1bea30c58e7c35d9867aa7cf`. This hashes exactly 7,759,872 bytes from BOOT. Until the write and read-back result are reported, do not claim the image has been flashed or the physical device has booted postmarketOS.
+
+
+## 35. BUILD #91: первая физическая попытка загрузки завершилась reboot loop (2026-12-03)
+
+Этот раздел фиксирует фактические действия после preflight из раздела 34. Он
+заменяет прежнее ожидание тестовой записи: тестовый образ уже был записан в
+BOOT, но postmarketOS не загрузилась.
+
+### Запись BOOT
+
+Пользователь выполнил в TWRP Terminal:
+
+```sh
+dd if=/data/media/0/boot-loop-test.img of=/dev/block/mmcblk0p9 bs=4096
+sync
+```
+
+Фактический вывод dd:
+
+- `1894+1 records in`
+- `1894+1 records out`
+- `7759872 bytes (7.4 M) copied`
+- время копирования: `0.229868 s`
+- скорость: `32 M/s`
+
+Это подтверждает, что команда dd записала 7,759,872 байта тестового образа
+в BOOT p9; затем пользователь выполнил `sync`. Это не подтверждает
+побайтную корректность записи, поскольку корректное сравнение SHA-256
+read-back ещё не получено.
+
+### Ошибка в первой команде read-back SHA-256
+
+Пользователь выполнил:
+
+```sh
+dd if=/dev/block/mmcblk0p9 bs=2048 count=3792 2>/dev/null | sha256sum
+```
+
+Полученный SHA-256:
+
+`dda30b04578aeca038a15da9d3e61f8fa827f2fef1383eed3023b9bb9246b295`
+
+В предыдущих инструкциях было ошибочно указано `count=3792`. Это число
+неверно для образа размером 7,759,872 байта:
+
+- точный размер образа: 7,759,872 байта;
+- размер блока: 2,048 байта;
+- точное число блоков: **3,789**;
+- `3792 × 2048 = 7,766,016` байт, то есть на 6,144 байта (3 блока)
+  больше тестового образа.
+
+Следовательно, SHA-256 `dda30...` включает дополнительные байты после
+конца записанного образа и НЕ является корректным сравнением с SHA-256
+исходного файла. Не использовать его как доказательство повреждения или
+успешной записи. Правильная команда для точного read-back:
+
+```sh
+dd if=/dev/block/mmcblk0p9 bs=2048 count=3789 2>/dev/null | sha256sum
+```
+
+Ожидаемый SHA-256 ровно 7,759,872 байт:
+`f43154f0509e858752e23874693ca8fdf8ed4bed1bea30c58e7c35d9867aa7cf`.
+
+**Результат правильной команды с `count=3789` пока не предоставлен.**
+Read-back совпадение не подтверждено.
+
+### Фактический результат запуска
+
+- После записи BUILD #91 `boot-loop-test.img` телефон не загрузился в
+  postmarketOS: вместо этого устройство циклически перезагружалось
+  (reboot loop / bootloop).
+- Пользователь извлёк аккумулятор, затем успешно вернулся в TWRP Recovery.
+  Значит, доступ к TWRP recovery сохранился.
+- Это первая физическая попытка загрузки postmarketOS на GT-I9500 и она
+  **НЕУСПЕШНА**. Успешная загрузка ядра до userspace, монтирование rootfs,
+  запуск OpenRC и работа оборудования не подтверждены.
+- Причина bootloop пока НЕ УСТАНОВЛЕНА. Возможные области диагностики:
+  Android boot-image header / параметры handoff, запуск ядра, ранний
+  initramfs, монтирование USERDATA и loop-rootfs. Пока нет логов,
+  позволяющих выбрать конкретную причину; ни одну из гипотез не записывать
+  как установленный факт.
+
+### Состояние разделов и восстановление
+
+- BOOT p9 (8,388,608 байт) был перезаписан тестовым образом размером
+  7,759,872 байта.
+- Ранее созданная копия исходного BOOT на microSD остаётся:
+  `/external_sd/I9500_BACKUP/BOOT.img`, SHA-256
+  `e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45`.
+- Ранее созданная копия RECOVERY на microSD остаётся:
+  `/external_sd/I9500_BACKUP/RECOVERY.img`, SHA-256
+  `5b369d727fac00848b0d500bfb9d912726dd3b304f1257c22a845ad32cce361d`.
+- Эти исходные backup SHA-256 были проверены ранее против исходных разделов.
+  Их текущее содержимое на microSD повторно не проверялось после bootloop.
+- RECOVERY p10 не прошивался. USERDATA p21 не форматировался и не очищался;
+  файл `/data/pmos-root.ext4` остаётся подготовленным для теста. Отдельная
+  проверка целостности USERDATA после неудачной загрузки не проводилась.
+- Восстановление исходного BOOT из microSD ещё НЕ выполнено. Перед
+  восстановлением требуется явное подтверждение пользователя; до этого
+  никаких новых записей в разделы не выполнять.
+
+### Следующие действия (статус на момент записи)
+
+1. Сначала восстановить исходный BOOT p9 из уже проверенной microSD-копии
+   после явного подтверждения пользователя.
+2. Проверить SHA-256 восстановленного BOOT на соответствие
+   `e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45`.
+3. Убедиться, что Android снова загружается, прежде чем продолжать
+   диагностику postmarketOS.
+4. Отдельно исследовать причину bootloop, начиная с сравнения заголовка
+   тестового boot image с оригинальным BOOT и проверки точного read-back
+   результата. Не повторять прошивку до установления безопасного плана.
+
+**Текущий статус: BUILD #91 CI/артефакт — успешно; BOOT image записан;
+первая физическая попытка — bootloop; возврат в TWRP — успешно;
+восстановление исходного BOOT — ожидает разрешения; postmarketOS boot —
+неуспешен.**
