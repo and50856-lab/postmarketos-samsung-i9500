@@ -327,3 +327,104 @@ IMPORTANT STORAGE CONCLUSIONS
   to verify rootfs archive export, checksum generation and artifact upload.
 - No Android boot.img was assembled, no phone partition was written, and no
   postmarketOS boot test has occurred.
+
+
+13. BUILD #67 — FIRST COMPLETE GREEN PIPELINE AND VERIFIED ARTIFACT (2026-12-03)
+- Workflow run #67:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47074477221
+  Run ID: 47074477221
+  Branch: experiment/boot-image-size-fit
+  Tested commit: 611c13e5c8566d6f218857908dcae96d8c4b0837
+  Result: completed / success. All 13 workflow steps completed successfully,
+  including pmbootstrap init, ARMv7 cross-compiler generation, APKBUILD parsing,
+  device package build, kernel build, rootfs+mkinitfs, export and artifact upload.
+- The sudo-mv correction fixed the BUILD #66 permission error. Rootfs /boot is
+  root-owned; pruning writes its temporary file under rootfs /tmp, then sudo mv
+  replaces /boot/initramfs. This path is now CI-verified.
+- The fstab package ownership conflict from BUILD #62 is also now past the
+  actual rootfs package installation: device-samsung-i9500 and its downstream
+  kernel subpackage installed successfully. The exported rootfs contains the
+  device-specific /etc/fstab (276 bytes), with the intended tmpfs /tmp entry.
+
+BUILD #67 — EXACT OUTPUTS FROM LOG AND DOWNLOADED ARTIFACT
+- Kernel release: 3.4.113.
+- Kernel zImage: 4,141,304 bytes.
+- Original mkinitfs archive: 5,712,536 bytes.
+- Pruned LZMA-alone initramfs: 3,614,520 bytes.
+- Pruning report: CPIO entries 194 -> 171 (script's count); 23 optional
+  entries removed. The decompressed CPIO was independently parsed locally:
+  172 records including TRAILER!!!. Core init/init-functions, blkid, losetup,
+  e2fsck, switch_root and udevadm are present. Btrfs and parted tools are absent.
+- Removed files listed by CI: btrfs, fsck.f2fs, fsck.xfs, parted, resize.f2fs,
+  xfs_growfs, xfs_repair; libf2fs, libfts, libncursesw, libparted, libpcre2-8,
+  libreadline, libselinux, liburcu and 64-btrfs udev rules.
+- Current Android legacy boot image size estimate, page size 2048:
+  header 2048 + aligned kernel 4,143,104 + aligned initramfs 3,614,720
+  = 7,759,872 bytes. BOOT partition = 8,388,608 bytes. Static remaining
+  margin = 628,736 bytes. This is a fit calculation, not an assembled boot.img.
+- Rootfs archive rootfs/rootfs.tar.gz: 235,229,659 bytes; gzip integrity passed;
+  tar contains 2,448 entries. The archive includes /etc/os-release symlink,
+  /usr/lib/os-release, deviceinfo, /etc/fstab and modules.dep.
+- Important distro identity nuance: /usr/lib/os-release in this artifact says
+  PRETTY_NAME="Nura edge", ID=nura, ID_LIKE=alpine. Workflow obtains
+  pmbootstrap and pmaports from gitlab.nura.eco/nura. Therefore this is a
+  Nura edge / postmarketOS-derived build environment, not evidence of a
+  vanilla upstream postmarketOS image. Preserve this distinction in future
+  descriptions until the upstream repos are selected and tested.
+- Kernel module export contains one .ko file:
+  kernel/drivers/scsi/scsi_wait_scan.ko. kernel.config has CONFIG_MODULES=y
+  and only CONFIG_SCSI_WAIT_SCAN=m; other configured drivers are built-in or
+  not enabled as modules. This is an observation of the produced artifact,
+  not proof that every hardware subsystem is functional.
+
+ARTIFACT #67 — DOWNLOADED AND LOCALLY VERIFIED
+- Artifact name: gt-i9500-postmarketos-boot-assets
+- Artifact ID: 15704326654
+- Download URL:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47074477221/artifacts/15704326654
+- ZIP size: 243,538,615 bytes (22 files; uncompressed file payload total
+  245,068,806 bytes). Retention expiry shown by GitHub: 2027-01-02 09:24 UTC.
+- GitHub artifact ZIP SHA256:
+  cc0c86c743472b6c782ac34b896cfa9ea45f55b3a999f3e93f97509e5bdbbed4
+- Internal SHA256SUMS verified locally; all six files passed:
+  kernel/vmlinuz:
+  bcff7d2e063922da11383bd10dbb8bd82d0b57d433bdb0a41e80b53e3406025c
+  kernel/kernel.config:
+  68eb90ee882a0cc89cbfc30451c4c21742c79c3458300d0dc3af64af49436efa
+  kernel/kernel.release:
+  2975e1bc4028c08a546541214f27bcf3ed5db6b0d85a8fe2ffc077da9a4e2e04
+  kernel/System.map:
+  c96755af7428c5d7a8b7cf334d9475c49bfa7a43da69f3c13899c8828c880523
+  boot/initramfs:
+  924460bdecfb3cef974cf9bad68e16ac93ce67b6ab9628faf39e5031b6da358a
+  rootfs/rootfs.tar.gz:
+  9d3b2716b6860bb2a780bd4bbc71f26744439788ed36e5db7d5c679c39458023
+- Additional local checks: LZMA-alone decompression succeeded; newc CPIO parsed
+  through TRAILER!!!; rootfs gzip test passed; rootfs tar entry count and key
+  paths were verified. The artifact contains kernel image, config, release,
+  System.map, module directory, initramfs, rootfs tar, manifest and checksums.
+- Artifact is a collection of boot assets, NOT a flashable Android boot.img.
+  Workflow explicitly does not generate boot.img, a partition image, or flash
+  the phone. No postmarketOS/Nura boot test has happened on the GT-I9500.
+- The ZIP was downloaded to the assistant's temporary working environment for
+  verification; it was not uploaded back to the repository or installed on the
+  phone. The GitHub Actions artifact is available until its expiry date above.
+
+NEXT TECHNICAL MILESTONES AFTER BUILD #67
+1) Preserve the successful artifact and inspect kernel config/device support
+   against the GT-I9500 hardware, especially display, touch, storage, USB,
+   Wi-Fi, audio, battery/charging and Exynos peripherals.
+2) Resolve rootfs placement and root discovery safely. The artifact's manifest
+   describes extraction onto a separate Linux root partition, but the phone
+   audit found no clearly unused partition and no microSD was inserted.
+   /data-backed loop rootfs remains a proposal only; no writes to phone.
+3) Inspect the actual legacy boot header parameters and bootloader handoff,
+   memory addresses, ATAG/DT behavior and LZMA initramfs decompression on this
+   Samsung bootloader. Static size fit alone does not prove boot compatibility.
+4) Consider generating a reproducible Android legacy boot.img in CI only,
+   validate header/page geometry and image size, then create a recovery plan.
+   Do not flash until all static checks and recovery planning are complete and
+   user explicitly decides to proceed.
+5) Keep the current successful artifact and hashes as baseline for future
+   changes. Later CI runs should be compared against BUILD #67, not merely
+   judged by a green checkmark.
