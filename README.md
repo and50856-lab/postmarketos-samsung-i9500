@@ -63,7 +63,7 @@ The experimental kernel APKBUILD merges `kernel/config-postmarketos.fragment`, b
 - [BUILD #42](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46918468521) — kernel package, genuine postmarketOS rootfs, mkinitfs initramfs and artifact upload succeeded.
 - [BUILD #44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) — repeated successful kernel/rootfs/initramfs build; its ZIP predates the full export.
 - [BUILD #51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) — full boot-assets artifact, including a 228 MiB rootfs tarball, kernel metadata, initramfs, checksums and manifest. See [direct artifact inspection](docs/build-51-artifact-analysis.md).
-- The #42 and #44 workflow revisions did not export the complete rootfs as a tar archive. A later workflow revision added that export, but its first attempts (#45 and #46) stopped during kernel preparation because the native chroot's ccache temporary directory was not writable by user `pmos`.
+- The #42 and #44 workflow revisions did not export the complete rootfs as a tar archive. Later attempts fixed the ccache permissions, then fixed root-only tar permissions and excluded pmbootstrap's private signing-key mount. BUILD #51 successfully exported and checksum-verified the full rootfs; the remaining issue is the rootfs fstab fallback to a separate `pmOS_boot` partition, which runs #52/#53 are addressing.
 
 See [CI artifact inventory](docs/ci-artifact-inventory.md) for artifact IDs, sizes and checksums.
 
