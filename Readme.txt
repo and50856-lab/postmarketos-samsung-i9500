@@ -300,3 +300,30 @@ IMPORTANT STORAGE CONCLUSIONS
   the missing kernel subpackage registration. The fstab ownership conflict
   from #62 remains untested after the replaces declaration until CI gets
   past init and package installation.
+
+
+12. BUILD #66: ROOTFS + KERNEL SUCCESS, INITRAMFS FILE REPLACEMENT PERMISSION (2026-12-03)
+- BUILD #66 run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47073139048
+- The missing downstream kernel subpackage registration is fixed: pmbootstrap init
+  completed successfully. Device metadata package build succeeded; Linux 3.4.113
+  ARMv7 kernel package build succeeded; pmbootstrap installed the genuine ARMv7
+  postmarketOS rootfs and generated mkinitfs initramfs successfully.
+- The initramfs pruning script ran successfully and produced an LZMA archive:
+  original initramfs 5,712,536 bytes; pruned initramfs 3,614,520 bytes;
+  CPIO entries 194 -> 171. Removed optional Btrfs/F2FS/XFS/parted tools and
+  associated libraries/rules. This confirms the script works on this CI output.
+- Actual CI size calculation for this run:
+  kernel zImage 4,140,744 bytes; Android boot image estimate 7,757,824 bytes
+  with 2,048-byte pages; BOOT partition 8,388,608 bytes; remaining margin
+  630,784 bytes. This is a size estimate only, not an assembled boot.img.
+- BUILD #66 failed immediately after pruning at:
+  mv "$ROOTFS/tmp/initramfs-pruned" "$INITRAMFS"
+  with Permission denied. The rootfs /boot directory is root-owned; the runner
+  user can create the pruned file in /tmp but cannot rename it into /boot.
+  This is a CI filesystem-permission issue, not a kernel, rootfs, or compression
+  failure. Artifact upload was skipped because the export step did not finish.
+- Fixed in workflow commit 611c13e5c8566d6f218857908dcae96d8c4b0837:
+  use sudo mv for the rename into root-owned /boot. Await the next workflow run
+  to verify rootfs archive export, checksum generation and artifact upload.
+- No Android boot.img was assembled, no phone partition was written, and no
+  postmarketOS boot test has occurred.
