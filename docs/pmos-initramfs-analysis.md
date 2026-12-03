@@ -72,15 +72,15 @@ The initramfs root-partition lookup uses this precedence:
 2. `pmos.root=` / `pmos_root=` path parameter;
 3. filesystem label `pmOS_root`.
 
-If the root filesystem's `/etc/fstab` has no non-comment entries, the second-stage script also waits for a boot partition, whose default label is `pmOS_boot`. The actual rootfs archive is not present in #44, so its `/etc/fstab` could not be inspected here.
+If the root filesystem's `/etc/fstab` has no non-comment entries, the second-stage script also waits for a boot partition, whose default label is `pmOS_boot`. BUILD #44 did not include a rootfs archive, so its fstab could not be inspected at that stage. The full BUILD #51 artifact later allowed direct inspection: its `/etc/fstab` contains only comments, which means the current generated initramfs would wait for `pmOS_boot`. The device package now adds a tmpfs `/tmp` entry to avoid that fallback for a kernel/initramfs loaded from Android `boot.img`; runs #52/#53 are validating the updated package.
 
 This gives us a concrete candidate root-partition discovery mechanism, but it does **not** establish the handset's actual partition layout or bootloader command line. The Android boot header's `buildvariant=userdebug` field is not the runtime Linux command line.
 
 ## Next steps
 
-1. Complete and inspect the new full-rootfs artifact export.
-2. Run the read-only PowerShell/ADB audit to capture the actual `/proc/cmdline`, CPU/board information and eMMC partition map. The script redacts the ADB serial.
-3. Decide whether the test rootfs will be identified by a verified partition label, UUID or explicit kernel command line.
+1. Verify the tmpfs `/tmp` fstab entry prevents the separate `pmOS_boot` wait (runs #52/#53); see [BUILD #51 artifact inspection](build-51-artifact-analysis.md).
+2. Run the read-only PowerShell/ADB audit to capture the actual `/proc/cmdline`, CPU/board information and eMMC partition map. The script redacts device serial values and can find the user's known ADB path.
+3. Decide whether the test rootfs will be identified by a verified `pmOS_root` label, UUID or explicit kernel command line.
 4. Establish the actual ATAG/DT and console handoff before attempting Android boot-image assembly.
 
 **Safety:** this artifact is not a bootable Android `boot.img`. Do not flash the kernel, initramfs or any partition image. Keep the existing LineageOS/TWRP installation untouched.
