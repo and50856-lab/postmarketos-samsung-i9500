@@ -1076,3 +1076,35 @@ NEXT SAFE MILESTONE AFTER BUILD #69
 - These dd operations read BOOT/RECOVERY and write only to the microSD.
   No phone partition was modified, flashed or erased. No postmarketOS boot
   test has occurred.
+
+29. MICROSD BOOT/RECOVERY BACKUPS CRYPTOGRAPHICALLY VERIFIED; USERDATA BACKUP WAIVED (2026-12-03)
+- The device owner ran SHA-256 on each live source partition and its microSD
+  copy. Both pairs match exactly:
+  BOOT /dev/block/mmcblk0p9 and
+  /external_sd/I9500_BACKUP/BOOT.img:
+  e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45
+  RECOVERY /dev/block/mmcblk0p10 and
+  /external_sd/I9500_BACKUP/RECOVERY.img:
+  5b369d727fac00848b0d500bfb9d912726dd3b304f1257c22a845ad32cce361d
+- These SHA-256 matches verify that the two 8 MiB microSD images are
+  byte-for-byte identical to their corresponding live eMMC partitions.
+- The device owner explicitly declined a USERDATA backup because there is no
+  personal data or installed content they need to preserve. No USERDATA image
+  or file-level backup will be made. This is a deliberate user decision, not
+  an assertion that USERDATA is backed up or disposable to the operating
+  system.
+- The owner temporarily re-enabled Data in TWRP to access internal storage,
+  then was advised to unmount it again before any raw USERDATA inspection.
+  Merely mounting/unmounting Data does not format or erase the partition.
+- The current BUILD #91 loop-root test image expects a 1 GiB file at
+  /data/pmos-root.ext4 on USERDATA p21. The hook mounts USERDATA read-write
+  and attaches that file as a loop device; it does not format USERDATA.
+  Copying this file would nevertheless write to the phone's USERDATA
+  filesystem and consume about 1 GiB. No such copy has yet been authorized
+  or performed. No boot image has been flashed.
+- Before any phone write or flash, explicitly confirm the exact action with
+  the device owner. The verified BOOT and RECOVERY copies are on microSD;
+  the absence of a USERDATA backup means existing USERDATA contents would
+  not have a full rollback copy.
+- No postmarketOS physical boot test has occurred. BUILD #91 remains a
+  packaging/host-validation success only.
