@@ -1163,3 +1163,19 @@ The user ran SHA-256 checks in TWRP after copying the files:
 - Both backup files are present in `/external_sd/I9500_BACKUP/`, each 8.0 MiB. The attempted `I9501_BACKUP` path was a typo and did not modify anything.
 
 This verifies the copied rootfs and test boot image bytes against the successful BUILD #91 artifact, and confirms both recovery images remain present. It does NOT establish that the device will boot postmarketOS. Before writing BOOT, perform a final TWRP preflight: confirm BOOT symlink resolves to `/dev/block/mmcblk0p9`, confirm BOOT partition capacity is 8,388,608 bytes, confirm the source image is 7,759,872 bytes, and confirm the microSD backup files remain readable. Keep USERDATA mounted read-write while reading the source image from `/data/media/0`; do not unmount it before the write. Only write to BOOT; preserve USERDATA and RECOVERY. First boot remains untested.
+
+
+## 33. Final pre-flash checks in TWRP (2026-12-03)
+
+Before writing the BUILD #91 test boot image, the user rebooted into TWRP and independently ran the final preflight. Results:
+
+- BOOT by-name symlink resolved to `/dev/block/mmcblk0p9`.
+- `blockdev --getsize64 /dev/block/mmcblk0p9` returned `8388608` bytes (8 MiB).
+- `wc -c < /data/media/0/boot-loop-test.img` returned `7759872` bytes.
+- Backup directory `/external_sd/I9500_BACKUP/` contained `BOOT.img` and `RECOVERY.img`, each 8.0 MiB.
+- `/dev/block/mmcblk0p21` was mounted on `/data` as ext4, read-write.
+- `/dev/block/mmcblk1p1` was mounted on `/external_sd` as vfat, read-write.
+
+The test image is 628736 bytes smaller than the BOOT partition. These checks confirm the intended target, image size, source accessibility, and presence of the existing BOOT/RECOVERY backups. They do not by themselves prove a successful device boot.
+
+Planned operation: write only `/data/media/0/boot-loop-test.img` to `/dev/block/mmcblk0p9`, then run `sync` and verify the BOOT read-back SHA256 against `f43154f0509e858752e23874693ca8fdf8ed4bed1bea30c58e7c35d9867aa7cf`. Do not modify USERDATA or RECOVERY. Physical boot test remains pending until performed and observed.
