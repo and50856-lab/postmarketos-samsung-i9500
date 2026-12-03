@@ -2,7 +2,7 @@
 
 Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **KDE Plasma Desktop**, subject to ARMv7 package availability and the legacy PowerVR SGX544MP3 graphics stack.
 
-**This repository is a development workspace, not a flashable release.** BUILD #91 was physically tested once and caused a reboot loop. The original BOOT partition was restored from the verified microSD backup and its SHA-256 matched. Android normal boot after restoration has not yet been explicitly confirmed.
+**This repository is a development workspace, not a flashable release.** BUILD #91 was physically tested once and caused a reboot loop. The original BOOT partition was restored from the verified microSD backup, its SHA-256 matched, and the user confirmed Android/LineageOS boots normally again.
 
 ## Device target
 
@@ -40,8 +40,8 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] BUILD #91 test image was written to BOOT p9 for one controlled test.
 - [x] The attempt resulted in a reboot loop; no successful postmarketOS boot occurred.
 - [x] Original BOOT p9 was restored from the microSD backup and SHA-256 verified against the original.
-- [ ] Confirm normal Android boot after restoration.
-- [ ] Diagnose the failure. The current loop-root hook silently returns success on setup failures, and CI has not functionally exercised the loop-root path. See sections 35–36 of [Readme.txt](Readme.txt).
+- [x] Confirm normal Android boot after restoration; user reports LineageOS starts normally.
+- [ ] Diagnose the failure. The current loop-root hook silently returns success on setup failures, and CI has not functionally exercised the loop-root path. See sections 35–37 of [Readme.txt](Readme.txt).
 
 ### Still outstanding
 
@@ -51,7 +51,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [ ] Determine and validate the Android boot-image repacking parameters.
 - [x] Build and statically validate a test `boot.img` (BUILD #91); one physical attempt resulted in a reboot loop, and the original BOOT was restored.
 - [ ] Functionally test the USERDATA loop-root hook and root discovery in CI before any further phone test.
-- [ ] Establish the exact cause of the reboot loop and a reviewed diagnostic/recovery procedure before another controlled boot test.
+- [ ] Establish the exact cause of the reboot loop and a reviewed diagnostic/recovery procedure before another controlled boot test. Official-source review narrows the investigation to runtime ARM handoff/early kernel panic and the untested USERDATA loop-root path; no root cause is confirmed yet.
 - [ ] Validate display, touch, USB, Wi-Fi, Bluetooth, audio, power management and GPU.
 - [ ] Investigate a usable KDE Plasma Desktop stack after a minimal boot works.
 
