@@ -16,7 +16,7 @@ The kernel has already been compiled successfully as an ARM zImage and packaged 
 
 The kernel is therefore **not the current project blocker**. Do not start another kernel-only build just to repeat a completed milestone.
 
-The later full-artifact workflow revision (#45/#46) currently fails before compilation completes because ccache cannot write to `/home/pmos/.ccache/tmp` inside the native chroot. Fix the ownership of that directory in CI before retrying the combined kernel/rootfs workflow.
+The ccache issue from #45/#46 was fixed by directing ccache to a package-owned directory under `$srcdir`. Runs #47/#48 confirm that the ARMv7 kernel build, rootfs installation and mkinitfs generation now complete. Their remaining failure is rootfs archive export: the runner lacked permission to read root-owned files, and the rootfs chroot contained a private signing-key mount under `/mnt/pmbootstrap`. The current workflow uses `sudo tar`, excludes `/mnt`, generates a random one-time CI password and validates the archive before upload; run #51 is testing this fix.
 
 ## Important limits
 
