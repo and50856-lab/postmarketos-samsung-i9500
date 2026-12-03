@@ -25,7 +25,7 @@ The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fe
 - Artifact ID: `15630510823`
 - ZIP size: 33,783,866 bytes
 - SHA-256 (GitHub artifact digest): `cec068d1ed37c5ffa4b6747a459e2a121f59bfd3a9c4545835986ff294e0f84d`
-- Exports: kernel zImage, resolved kernel config, kernel release, System.map, installed modules tree, generated postmarketOS initramfs, extracted initramfs tree, SHA256SUMS and build manifest.
+- Actual ZIP contents: kernel zImage, resolved kernel config, installed modules tree, generated postmarketOS initramfs and extracted initramfs tree. It does not contain kernel.release, System.map, rootfs tarball, SHA256SUMS or build manifest. See [direct ZIP inspection](pmos-initramfs-analysis.md).
 - Does **not** export the complete installed rootfs as a tar archive. The rootfs was created in the temporary CI workspace and used by mkinitfs.
 
 ### BUILD #42
