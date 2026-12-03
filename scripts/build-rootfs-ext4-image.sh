@@ -8,16 +8,17 @@ output=$(realpath -m "$2")
 for tool in mkfs.ext4 e2fsck dumpe2fs; do command -v "$tool" >/dev/null; done
 work=$(mktemp -d); rootfs="$work/rootfs"; mnt="$work/mnt"
 mkdir -p "$rootfs" "$mnt"
-cleanup() { if mountpoint -q "$mnt"; then sudo umount "$mnt" || true; fi; rm -rf "$work"; }
+cleanup() { if mountpoint -q "$mnt"; then sudo umount "$mnt" || true; fi; sudo rm -rf "$work"; }
 trap cleanup EXIT
 echo "Extracting rootfs into disposable staging directory"
 sudo tar --numeric-owner --xattrs --acls -xzf "$archive" -C "$rootfs"
 used=$(sudo du -sx --block-size=1 "$rootfs" | awk '{print $1}')
-# 35% growth reserve + 256 MiB, rounded to 64 MiB; never exceed 4 GiB.
-required=$((used + used * 35 / 100 + 268435456))
+echo "Extracted rootfs allocated bytes: $used"
+# 50% growth reserve + 512 MiB, rounded to 64 MiB; minimum 1 GiB.
+required=$((used + used / 2 + 536870912))
 align=67108864
 bytes=$(((required + align - 1) / align * align))
-(( bytes < 536870912 )) && bytes=536870912
+(( bytes < 1073741824 )) && bytes=1073741824
 (( bytes <= 4294967296 )) || { echo "ERROR: ext4 image would exceed conservative 4 GiB /data budget" >&2; exit 1; }
 blocks=$((bytes / 4096))
 mkdir -p "$(dirname "$output")"; rm -f "$output"; truncate -s "$bytes" "$output"
