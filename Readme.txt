@@ -270,3 +270,33 @@ IMPORTANT STORAGE CONCLUSIONS
   init is fixed. Await the next CI run before proceeding.
 - Important: #63 is a failure before the previous fstab conflict could be
   retested. Keep this distinction in all progress reporting.
+
+
+11. BUILD #65 FAILURE: KERNEL SUBPACKAGE NOT REGISTERED (2026-12-03)
+- BUILD #65 failed during pmbootstrap init, before package parsing/building.
+  Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47072525772
+- The attached complete log gives the Python traceback:
+  pmb/config/init.py, print_systemd_warning(), line 885:
+  kernel_subpkg = next(...)
+  StopIteration
+- Root cause confirmed by the current device APKBUILD: it defines the
+  kernel_downstream() function but omits the APKBUILD subpackages declaration
+  that maps the generated package name to that function. Thus pmbootstrap's
+  kernel discovery finds no registered downstream kernel subpackage even
+  though pmbootstrap config selects kernel=downstream.
+- Cross-checked against the official postmarketOS Device specific package
+  documentation. Its "Multiple kernels" section explicitly requires a
+  subpackages entry such as
+  $pkgname-kernel-downstream:kernel_downstream
+  plus the kernel_downstream() function. Reference:
+  https://wiki.postmarketos.org/wiki/Device_specific_package
+- Fixed APKBUILD on experiment/boot-image-size-fit:
+  pkgrel bumped 3 -> 4; added
+  subpackages="$pkgname-kernel-downstream:kernel_downstream"
+  This should allow pmbootstrap init to discover the selectable downstream
+  kernel. It is not yet verified until the next CI run passes init.
+- The previous BUILD #63 and #65 failures are separate: #63 also failed in
+  pmbootstrap init with StopIteration; #65 now exposes the traceback proving
+  the missing kernel subpackage registration. The fstab ownership conflict
+  from #62 remains untested after the replaces declaration until CI gets
+  past init and package installation.
