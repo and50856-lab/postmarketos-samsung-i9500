@@ -1,7 +1,7 @@
 # Maintainer: and50856-lab <and50856@gmail.com>
 pkgname=device-samsung-i9500
 pkgver=0.1
-pkgrel=0
+pkgrel=1
 pkgdesc="Samsung Galaxy S4 GT-I9500 device package (experimental)"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="all"
@@ -9,7 +9,7 @@ license="MIT"
 depends="postmarketos-base devicepkg-utils"
 makedepends="devicepkg-dev"
 subpackages="$pkgname-kernel-downstream:kernel_downstream"
-source="deviceinfo machine-info"
+source="deviceinfo machine-info fstab"
 options="!check !archcheck"
 
 build() {
@@ -18,6 +18,9 @@ build() {
 
 package() {
 	devicepkg_package "$startdir" "$pkgname"
+	# The kernel/initramfs are loaded by Android boot.img. Avoid the
+	# initramfs fallback that waits for a separate pmOS_boot partition.
+	install -Dm644 "$srcdir/fstab" "$pkgdir/etc/fstab"
 }
 
 # Expose the experimental downstream kernel as a selectable device kernel.
@@ -31,4 +34,5 @@ kernel_downstream() {
 sha512sums="
 e6b8ee487a5b3449f8a742b8ef4a228252ae2595c4afd4a3b642e67e076133a97cd847f99944e7e31e08fd01e92eb24a238a071a39c607a15000aeeba2e72f7b  deviceinfo
 9f93b264ab0f5ad1a66037d80bae2826dd21a0c01bb9cf0429db3442d9d7191f696f159559249dbee313d66881b676c51a1e4aa82f0ebba122e93d1272d87421  machine-info
+cc5cbfffb7eafa0b7de6d55004f06a59cff8a8b3ed9603d1b7222f8fa8871b188c6b32ca8f591120b58487987b762b7ca19909b5ab3bd5dbc9723d6928041703  fstab
 "
