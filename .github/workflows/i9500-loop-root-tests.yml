@@ -42,10 +42,11 @@ jobs:
       - name: Check ext4 support in the exact pinned GT-I9500 kernel source
         run: |
           set -euo pipefail
-          git clone --filter=blob:none --no-checkout https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410.git "$RUNNER_TEMP/i9500-kernel-source"
-          git -C "$RUNNER_TEMP/i9500-kernel-source" fetch --depth=1 origin aa57b6327ea617be33c9f14007fa6acde2a53469
-          git -C "$RUNNER_TEMP/i9500-kernel-source" checkout --detach FETCH_HEAD
-          python3 scripts/tests/check-i9500-ext4-compat.py "$RUNNER_TEMP/i9500-kernel-source"
+          KERNEL_REV=aa57b6327ea617be33c9f14007fa6acde2a53469
+          mkdir -p "$RUNNER_TEMP/i9500-kernel-source"
+          curl -fsSL "https://raw.githubusercontent.com/david921518/exynos5410_android_kernel_samsung_exynos5410/$KERNEL_REV/fs/ext4/ext4.h" -o "$RUNNER_TEMP/i9500-kernel-source/ext4.h"
+          curl -fsSL "https://raw.githubusercontent.com/david921518/exynos5410_android_kernel_samsung_exynos5410/$KERNEL_REV/arch/arm/configs/lineageos_ja3gxx_defconfig" -o "$RUNNER_TEMP/i9500-kernel-source/lineageos_ja3gxx_defconfig"
+          python3 scripts/tests/check-i9500-ext4-compat.py "$KERNEL_REV" "$RUNNER_TEMP/i9500-kernel-source/ext4.h" "$RUNNER_TEMP/i9500-kernel-source/lineageos_ja3gxx_defconfig"
 
       - name: Exercise real USERDATA ext4 and nested rootfs loop devices
         run: sudo bash scripts/tests/test-i9500-loop-root.sh
