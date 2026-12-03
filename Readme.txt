@@ -3,29 +3,37 @@ Last updated: 2026-12-03
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
 CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
-- Android boot.img: BUILT. First generated successfully in BUILD #69 and
-  rebuilt successfully in BUILD #71. It is present in the BUILD #71 artifact.
-- BUILD #81: completed successfully. Downloaded artifact ID 15709148851,
-  ZIP size 76,566,699 bytes, GitHub SHA-256
-  acc19ed34cc0f13c5c249cc226636be233cec90e3b37ed27715345b616486357.
-  All 25 ZIP entries extracted; all nine SHA256SUMS entries independently match.
-- BUILD #81 ext4 image: exactly 1 GiB both as a file and as an ext4 filesystem:
-  262,144 blocks x 4,096 bytes, label pmOS_root. The BUILD #80 256 MiB sizing
-  defect is fixed.
-- BUILD #81 boot.img: 7,759,872 bytes; BOOT capacity: 8,388,608 bytes;
-  static margin: 628,736 bytes. This is static packaging validation only.
-- An opt-in USERDATA loop-root hook and switch_root cleanup hook have now been
-  added to the device package. The hook requires pmos.rootfs=userdata and is
-  disabled by default. The next CI build must prove both hooks are included
-  in the single initramfs and pass syntax/package validation.
+- BUILD #87 completed successfully:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47088291211
+  Run ID 47088291211, commit 7e897bbe68ff76d3a40d5c25aece8fc8a6cb344d.
+- BUILD #87 artifact ID 15710313159, ZIP size 76,569,062 bytes, SHA-256:
+  ca6c352100712c8d49986928278a1cdb5bfcf24749f9db4653f9ad04131b8a32.
+  All 25 entries extracted; all nine SHA256SUMS entries independently matched.
+- BUILD #87 contains boot.img (7,759,872 bytes), kernel (4,141,680 bytes),
+  initramfs (3,614,007 bytes), rootfs archive and 1 GiB ext4 image.
+  The ext4 superblock is 262,144 x 4,096 bytes and label pmOS_root.
+- Both hooks are present in the generated initramfs:
+  hooks-extra/00-i9500-userdata-loop-root.sh and
+  hooks-cleanup/99-i9500-userdata-loop-root.sh.
+- CRITICAL: BUILD #87 ext4 image is NOT compatible with the target kernel for
+  read-write mounting. The image has RO_COMPAT metadata_csum (feature bit
+  0x400). In the exact pinned vendor kernel commit
+  aa57b6327ea617be33c9f14007fa6acde2a53469, fs/ext4/ext4.h defines
+  EXT4_FEATURE_RO_COMPAT_METADATA_CSUM but omits it from
+  EXT4_FEATURE_RO_COMPAT_SUPP. ext4_feature_set_ok() therefore rejects a
+  read-write mount. Do not deploy BUILD #87 rootfs image.
+- Fixed the image builder to use -O ^metadata_csum and to fail if the feature
+  remains enabled. Added a separate boot-loop-test.img with kernel command line
+  "buildvariant=userdebug pmos.rootfs=userdata"; normal boot.img remains
+  opt-in-disabled. Added independent verification of the expected cmdline.
+- BUILD #88 is now the required validation run. It must prove ext4 feature
+  compatibility, exact 1 GiB capacity, both hooks in initramfs, both boot
+  images within the 8 MiB BOOT limit, and matching artifact checksums.
 - No successful boot on the physical GT-I9500 has been demonstrated.
-  No phone partition has been flashed or modified.
-- No successful boot on the physical GT-I9500 has been demonstrated.
-  No phone partition has been flashed or modified.
-- Historical sections below may describe the state at the time they were
-  written (including earlier "in progress" notes). For current status, use
-  this block and the latest numbered BUILD result, currently section 22.
-- For the latest documentation revision, use the current branch version of this file.
+  No phone partition has been flashed or modified. Do not flash BUILD #87.
+- For current status, use this block and the latest numbered BUILD result,
+  currently section 23. Older sections preserve historical state at the time.
+
 
 PURPOSE
 This file is a compact handoff for continuing the project in a new ChatGPT chat.
@@ -836,3 +844,59 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   untested on hardware. Do not add the opt-in kernel parameter or write an
   image to the phone until a full USERDATA backup and recovery plan exist.
 - No phone partition has been written or flashed.
+
+23. BUILD #87 ARTIFACT AUDIT, EXT4 KERNEL-COMPATIBILITY FIX AND LOOP-TEST IMAGE
+- BUILD #87 run:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47088291211
+  Run ID 47088291211, commit 7e897bbe68ff76d3a40d5c25aece8fc8a6cb344d,
+  conclusion success. All workflow steps completed successfully.
+- Artifact ID 15710313159, size 76,569,062 bytes, SHA-256:
+  ca6c352100712c8d49986928278a1cdb5bfcf24749f9db4653f9ad04131b8a32.
+  Downloaded to the working environment, extracted all 25 entries and verified
+  the archive digest plus all nine SHA256SUMS entries independently.
+- Initramfs decompressed successfully from LZMA-alone to newc CPIO. It contains
+  175 entries and both custom hooks at the expected paths:
+  hooks-extra/00-i9500-userdata-loop-root.sh (1,962 bytes) and
+  hooks-cleanup/99-i9500-userdata-loop-root.sh (1,017 bytes).
+  init_2nd.sh runs setup_udev, mount_subpartitions, hooks-extra, then
+  wait_root_partition. The cleanup hook runs before switch_root.
+- BUILD #87 ext4 image geometry is exactly 1 GiB: 262,144 blocks x 4,096 bytes,
+  label pmOS_root. However, its feature flags include RO_COMPAT metadata_csum
+  (0x400). Audit of the exact pinned vendor kernel source showed that the
+  feature is defined but missing from EXT4_FEATURE_RO_COMPAT_SUPP in
+  fs/ext4/ext4.h. ext4_feature_set_ok() rejects unknown RO_COMPAT flags for
+  read-write mounts. Therefore the BUILD #87 image cannot be used as the
+  read-write rootfs; do not copy/deploy it.
+- Kernel config includes CONFIG_BLK_DEV_LOOP=y, CONFIG_EXT4_FS=y,
+  CONFIG_MMC_BLOCK=y, CONFIG_EFI_PARTITION=y, CONFIG_CRYPTO_CRC32C=y,
+  CONFIG_LIBCRC32C=y and CONFIG_RD_LZMA=y. Kernel source includes loop driver
+  and ext4 metadata checksum code, but the supported feature mask is decisive:
+  metadata_csum is not accepted for read-write mounts in this kernel.
+- Corrected scripts/build-rootfs-ext4-image.sh to create the filesystem with
+  -O ^metadata_csum and to hard-fail if dumpe2fs still reports metadata_csum.
+  Retained explicit -b 4096 and the equality check between ext4 capacity and
+  image file size. Fix commit: 98188fef2a37e58f782136a64b96579067672a98.
+- Updated scripts/verify-gt-i9500-boot-handoff.py to accept an explicit expected
+  kernel command line. Updated scripts/build-android-boot-image.py so an image
+  requesting pmos.rootfs=userdata must contain both loop-root hooks.
+  Commits: dc571f161cccc4eac60d6063ff3d14954e619b7e and
+  650dc2f4ff7b2e54530d9dc9d56781abfc045bdf.
+- Workflow now creates two separate images:
+  boot/boot.img: default command line; loop-root hook remains disabled.
+  boot/boot-loop-test.img: explicit command line
+  "buildvariant=userdebug pmos.rootfs=userdata"; intended only for a controlled
+  first loop-root boot test after backup and artifact verification.
+  Both are independently checked against the 8 MiB BOOT partition and their
+  manifests are included in SHA256SUMS. Workflow change commit:
+  246d5072ad3cbc031cc668ec1cbb42eb452c60b4.
+- BUILD #88 must pass before the user is asked to copy the rootfs image or flash
+  the test boot image. Confirm ext4 features exclude metadata_csum and any
+  other unsupported read-write features, all hashes match, both boot images
+  fit, and the loop-test manifest contains the exact opt-in cmdline.
+- Before any phone write: back up the entire USERDATA contents and a verified
+  raw BOOT partition image; confirm the backup can be read back. Keep TWRP
+  recovery available. Do not format or repartition. The rootfs image is a
+  regular file at /data/pmos-root.ext4; the hook mounts USERDATA read-write and
+  expects /dev/mmcblk0p21, then /data/pmos-root.ext4.
+- No device writes, flashing, or physical boot test have occurred.
+
