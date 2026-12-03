@@ -2,7 +2,7 @@
 
 Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **KDE Plasma Desktop**, subject to ARMv7 package availability and the legacy PowerVR SGX544MP3 graphics stack.
 
-**This repository is a development workspace, not a flashable release.** No boot test has been performed and no phone partition has been modified.
+**This repository is a development workspace, not a flashable release.** BUILD #91 was physically tested once and caused a reboot loop. The original BOOT partition was restored from the verified microSD backup and its SHA-256 matched. Android normal boot after restoration has not yet been explicitly confirmed.
 
 ## Device target
 
@@ -35,14 +35,23 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Export the kernel zImage, resolved config, modules and postmarketOS initramfs in successful CI run #44.
 - [x] Export the complete rootfs tarball, kernel.release, System.map, SHA256SUMS and build manifest; verify all checksums and exclude the private signing-key mount in BUILD #51.
 
+### Physical test status
+
+- [x] BUILD #91 test image was written to BOOT p9 for one controlled test.
+- [x] The attempt resulted in a reboot loop; no successful postmarketOS boot occurred.
+- [x] Original BOOT p9 was restored from the microSD backup and SHA-256 verified against the original.
+- [ ] Confirm normal Android boot after restoration.
+- [ ] Diagnose the failure. The current loop-root hook silently returns success on setup failures, and CI has not functionally exercised the loop-root path. See sections 35–36 of [Readme.txt](Readme.txt).
+
 ### Still outstanding
 
 - [ ] Verify the device-package fstab fix: the initial BUILD #51 rootfs has a comment-only fstab, which makes initramfs wait for a separate `pmOS_boot` partition. Runs #52/#53 test a non-empty fstab entry for this Android-boot.img layout.
 - [ ] Confirm the live bootloader command line and ATAG/DT handoff from the actual phone.
 - [ ] Confirm the actual eMMC partition map and a safe rootfs placement strategy.
 - [ ] Determine and validate the Android boot-image repacking parameters.
-- [ ] Build and statically validate a test `boot.img`; do not flash it.
-- [ ] Establish a recovery/restore procedure and only then consider a controlled boot test.
+- [x] Build and statically validate a test `boot.img` (BUILD #91); one physical attempt resulted in a reboot loop, and the original BOOT was restored.
+- [ ] Functionally test the USERDATA loop-root hook and root discovery in CI before any further phone test.
+- [ ] Establish the exact cause of the reboot loop and a reviewed diagnostic/recovery procedure before another controlled boot test.
 - [ ] Validate display, touch, USB, Wi-Fi, Bluetooth, audio, power management and GPU.
 - [ ] Investigate a usable KDE Plasma Desktop stack after a minimal boot works.
 
@@ -75,7 +84,7 @@ The supplied images use the legacy Android boot header, 2048-byte pages, kernel 
 
 ## Safety
 
-**Do not flash anything from this repository yet.** Do not write boot, recovery, system, EFS or other partitions. The bootloader handoff, initramfs behavior, rootfs placement and restore procedure must be verified first.
+**Do not flash anything from this repository yet.** The BUILD #91 test boot image caused a reboot loop. Original BOOT p9 has been restored and verified against its microSD backup. Do not write BOOT, RECOVERY, SYSTEM, EFS or other partitions again until the loop-root path and boot handoff have been functionally tested and a diagnostic/recovery plan is reviewed.
 
 All current development is performed on CI and the PC. Preserve the phone's existing LineageOS and TWRP installation and original backups until a tested, non-destructive recovery path exists.
 
