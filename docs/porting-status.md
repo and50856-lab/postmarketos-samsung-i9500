@@ -3,11 +3,44 @@
 Last reviewed: 2026-12-03  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-## Latest milestone — BUILD #69 (2026-12-03)
+## Historical milestone — BUILD #69 (superseded by the 2026-12-03 #106 / #24 results)
 
 CI now generates a complete Android legacy boot.img from the built ARMv7 kernel and pruned LZMA initramfs. The 7,757,824-byte image fits the 8 MiB BOOT partition with 630,784 bytes of static margin. Header geometry, payload round-trip, legacy SHA-1 ID and artifact checksums pass. Static comparison against the supplied stock boot-image metadata confirms matching legacy header version, page size, kernel/ramdisk load addresses and second-stage size. The candidate kernel source's ATAG offset also matches the generated header tags address. This is packaging and static source/config compatibility only; the Samsung bootloader handoff and actual device boot remain unverified.
 
 Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47078066638
+
+## Current verified state — pmbootstrap #106 and diagnostic #24 (2026-12-03)
+
+- pmbootstrap validation run #106 passed the device and kernel APKBUILD parse,
+  metadata-only device package build, Linux 3.4.113 ARMv7 kernel compilation,
+  genuine postmarketOS ARMv7 rootfs installation, mkinitfs generation and
+  artifact upload. Artifact #15756587438:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47166151588
+- Diagnostic Android boot image workflow #24 passed and its artifact
+  #15756531882 was independently audited:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47167813367
+  The 5,423,104-byte image fits the 8 MiB BOOT partition. Its kernel is
+  byte-for-byte identical to the kernel from pmbootstrap run #106.
+- The diagnostic image uses a standalone Alpine ARMHF early-userspace shell.
+  It does not mount or write phone storage and does not invoke the USERDATA
+  loop-root hook. It has not been boot-tested on the physical handset.
+- USERDATA loop-root host integration tests passed (workflow #16), and the
+  exact pinned kernel source audit confirms ext4 64bit feature support while
+  excluding metadata_csum from the supported RW feature mask. See sections
+  44–45 of the repository's Readme.txt.
+- The GT-I9500 remains ARMv7 / 32-bit hard-float. ext4's on-disk 64bit feature
+  is not an ARM64 ABI or CPU mode. The rootfs image builder disables
+  metadata_csum but does not need to disable ext4 64bit.
+- BUILD #91's physical test caused a reboot loop. The original BOOT p9 image
+  was restored and SHA-256 verified; LineageOS boots normally again. The
+  cause of the reboot loop is unknown.
+- No physical boot test of diagnostic #24 is recorded, and no further phone
+  partition writes are authorized. Preserve LineageOS, TWRP, BOOT/RECOVERY
+  backups and USERDATA.
+
+The older BUILD #69 notes and checklists below are retained as historical
+engineering context; do not treat their "remaining work" list as the current
+project state without checking Readme.txt sections 42–45 and current Actions.
 
 ## Target
 
