@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Trim optional filesystems from the GT-I9500 initramfs and verify 8 MiB fit."""
+from __future__ import annotations
+
+import argparse
+import gzip
+import lzma
+import os
+from dataclasses import dataclass
+
+HEADER_SIZE = 110
+MAGIC = b"070701"
+
+# The initial GT-I9500 rootfs is ext4. Remove tools for unrelated filesystems
+# and partition editing to fit the legacy 8 MiB Android BOOT partition.
+REMOVE_FILES = {
+    "usr/bin/btrfs",
+    "usr/bin/fsck.f2fs",
+    "usr/bin/fsck.xfs",
+    "usr/bin/parted",
+    "usr/bin/resize.f2fs",
+    "usr/bin/xfs_growfs",
+    "usr/bin/xfs_repair",
+    "usr/lib/udev/rules.d/64-btrfs.rules",
+}
+REMOVE_LIBRARIES = {
+    "libf2fs.so.11",
+    "libfts.so.0",
+    "libncursesw.so.6",
+    "libparted.so.2",
+    "libpcre2-8.so.0",
+    "libreadline.so.8",
+    "libselinux.so.1",
+    "liburcu.so.8",
+}
+REQUIRED = {
+    "init",
+    "init_2nd.sh",
+    "init_functions.sh",
+    "init_functions_2nd.sh",
+    "usr/bin/busybox",
+    "usr/bin/blkid",
+    "usr/bin/losetup",
+    "usr/bin/udevd",
+    "usr/bin/udevadm",
+    "usr/bin/modprobe",
+    "usr/bin/e2fsck",
+    "usr/bin/resize2fs",
+    "usr/lib/libcrypto.so.3",
+    "usr/lib/libkmod.so.2",
+    "usr/lib/libblkid.so.1",
+    "usr/lib/libsmartcols.so.1",
+    "usr/lib/libc.musl-armv7.so.1",
+}
+
+
+@dataclass
+class Entry:
+    name: str
+    fields: list[int]
+    data: bytes
+
+
+def parse_newc(data: bytes) -> list[Entry]:
+    entries: list[Entry] = []
+    offset = 0
+    while offset + HEADER_SIZE <= len(data):
+        header = data[offset:offset + HEADER_SIZE]
+        if header[:6] != MAGIC:
+            raise ValueError(
+                f"unsupported CPIO header at byte {offset}: {header[:6]!r}"
+            )
+        fields = [
+            int(header[i:i + 8], 16)
+            for i in range(6, HEADER_SIZE, 8)
+        ]
+        file_size = fields[6]
+        name_size = fields[11]
+        offset += HEADER_SIZE
+        if name_size < 1 or offset + name_size > len(data):
+            raise ValueError("invalid CPIO filename size")
+        name = data[offset:offset + name_size - 1].decode("utf-8", "strict")
+        offset = (offset + name_size + 3) & ~3
+        if offset + file_size > len(data):
+            raise ValueError(f"truncated CPIO data for {name}")
+        payload = data[offset:offset + file_size]
+        offset = (offset + file_size + 3) & ~3
+        if name == "TRAILER!!!":
+            return entries
+        entries.append(Entry(name, fields, payload))
+    raise ValueError("CPIO trailer not found")
+
+
+def build_newc(entries: list[Entry]) -> bytes:
+    out = bytearray()
+    for entry in entries:
+        fields = entry.fields.copy()
+        fields[6] = len(entry.data)
+        fields[11] = len(entry.name.encode("utf-8")) + 1
+        fields[12] = 0
+        out.extend(MAGIC)
+        out.extend(
+            b"".join(f"{value:08x}".encode("ascii") for value in fields)
+        )
+        out.extend(entry.name.encode("utf-8") + b"\0")
+        out.extend(b"\0" * ((-len(out)) % 4))
+        out.extend(entry.data)
+        out.extend(b"\0" * ((-len(out)) % 4))
+
+    fields = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 11, 0]
+    out.extend(MAGIC)
+    out.extend(b"".join(f"{value:08x}".encode("ascii") for value in fields))
+    out.extend(b"TRAILER!!!\0")
+    out.extend(b"\0" * ((-len(out)) % 4))
+    return bytes(out)
+
+
+def should_remove(name: str) -> bool:
+    if name in REMOVE_FILES:
+        return True
+    base = name.rsplit("/", 1)[-1]
+    for soname in REMOVE_LIBRARIES:
+        stem = soname.split(".so.", 1)[0] + ".so."
+        if base == soname or base.startswith(stem):
+            return True
+    return False
+
+
+def align(value: int, page_size: int) -> int:
+    return (value + page_size - 1) // page_size * page_size
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", required=True)
+    parser.add_argument("--kernel", required=True)
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--partition-size", type=int, default=8 * 1024 * 1024)
+    parser.add_argument("--page-size", type=int, default=2048)
+    args = parser.parse_args()
+
+    with open(args.input, "rb") as stream:
+        compressed = stream.read()
+    if compressed.startswith(b"\x1f\x8b"):
+        cpio = gzip.decompress(compressed)
+    else:
+        cpio = lzma.decompress(compressed, format=lzma.FORMAT_AUTO)
+
+    entries = parse_newc(cpio)
+    names = {entry.name for entry in entries}
+    missing = sorted(REQUIRED - names)
+    if missing:
+        raise SystemExit(
+            "ERROR: required initramfs files missing: " + ", ".join(missing)
+        )
+
+    kept = [entry for entry in entries if not should_remove(entry.name)]
+    removed = sorted(
+        entry.name for entry in entries if should_remove(entry.name)
+    )
+    pruned_cpio = build_newc(kept)
+    output = lzma.compress(
+        pruned_cpio, format=lzma.FORMAT_ALONE, preset=6
+    )
+    with open(args.output, "wb") as stream:
+        stream.write(output)
+
+    verified = parse_newc(
+        lzma.decompress(output, format=lzma.FORMAT_ALONE)
+    )
+    verified_names = {entry.name for entry in verified}
+    missing = sorted(REQUIRED - verified_names)
+    if missing:
+        raise SystemExit(
+            "ERROR: output lost required files: " + ", ".join(missing)
+        )
+
+    kernel_size = os.path.getsize(args.kernel)
+    boot_size = (
+        args.page_size
+        + align(kernel_size, args.page_size)
+        + align(len(output), args.page_size)
+    )
+    print(f"Original initramfs: {len(compressed)} bytes")
+    print(f"Pruned initramfs (LZMA): {len(output)} bytes")
+    print(f"CPIO entries: {len(entries)} -> {len(verified)}")
+    print("Removed files: " + ", ".join(removed))
+    print(f"Kernel zImage: {kernel_size} bytes")
+    print(
+        "Android boot image size (header + aligned kernel + aligned ramdisk): "
+        f"{boot_size} bytes"
+    )
+    print(f"Target BOOT partition: {args.partition_size} bytes")
+    print(f"Remaining margin: {args.partition_size - boot_size} bytes")
+    if boot_size > args.partition_size:
+        raise SystemExit(
+            "ERROR: Android boot image does not fit target partition"
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
