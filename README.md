@@ -41,7 +41,9 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] The attempt resulted in a reboot loop; no successful postmarketOS boot occurred.
 - [x] Original BOOT p9 was restored from the microSD backup and SHA-256 verified against the original.
 - [x] Confirm normal Android boot after restoration; user reports LineageOS starts normally.
-- [ ] Diagnose the failure. The current loop-root hook silently returns success on setup failures, and CI has not functionally exercised the loop-root path. See sections 35–37 of [Readme.txt](Readme.txt).
+- [x] Correct the loop-root hook's fail-open error handling and add a fail-closed cleanup path.
+- [ ] Run the new real loop-device/ext4 integration tests and exact pinned-kernel compatibility check in CI; see section 38 of [Readme.txt](Readme.txt).
+- [ ] Diagnose the physical reboot loop. The root cause is still unknown.
 
 ### Still outstanding
 
@@ -50,7 +52,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [ ] Confirm the actual eMMC partition map and a safe rootfs placement strategy.
 - [ ] Determine and validate the Android boot-image repacking parameters.
 - [x] Build and statically validate a test `boot.img` (BUILD #91); one physical attempt resulted in a reboot loop, and the original BOOT was restored.
-- [ ] Functionally test the USERDATA loop-root hook and root discovery in CI before any further phone test.
+- [ ] Confirm the new USERDATA loop-root integration workflow passes, including nested loop devices, ext4 label discovery, cleanup mount move and failure cases.
 - [ ] Establish the exact cause of the reboot loop and a reviewed diagnostic/recovery procedure before another controlled boot test. Official-source review narrows the investigation to runtime ARM handoff/early kernel panic and the untested USERDATA loop-root path; no root cause is confirmed yet.
 - [ ] Validate display, touch, USB, Wi-Fi, Bluetooth, audio, power management and GPU.
 - [ ] Investigate a usable KDE Plasma Desktop stack after a minimal boot works.
