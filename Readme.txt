@@ -228,3 +228,37 @@ IMPORTANT STORAGE CONCLUSIONS
   check on 2026-12-03, kernel build had succeeded, but the genuine rootfs +
   mkinitfs step was still in progress; no artifact existed. Re-check before
   treating fstab as verified.
+
+
+11. EXTRA STATIC BOOT CHECKS AND ROOTFS STAGING IDEA
+- The supplied stock recovery.img is itself an 8 MiB Android legacy boot image
+  with an LZMA-alone ramdisk of 3,912,743 bytes. This is real format precedent
+  for LZMA on this device; the BUILD #51 custom kernel also has CONFIG_RD_LZMA=y.
+  It is not proof that the custom kernel boots.
+- BUILD #51 System.map: _text=0xc0008000, _end=0xc0c6d528. Linked kernel
+  footprint = 0x00c65528 = 12,997,928 bytes. Applying the stock physical
+  kernel load address 0x10008000 gives estimated end 0x10c6d528. Stock boot
+  ramdisk address is 0x11000000, leaving a static 3,746,520-byte gap. The
+  decompressor workspace, bootloader memory map and ATAG/DT handoff remain
+  unverified.
+- pmbootstrap's initfs extract helper has a documented issue: it assumes gzip
+  even when mkinitfs supports LZMA. The LZMA experiment branch skips this helper
+  and validates the CPIO directly in Python:
+  https://gitlab.com/postmarketOS/pmbootstrap/-/work_items/2218
+- The audit confirms the Android USERDATA symlink:
+  /dev/block/platform/dw_mmc.0/by-name/USERDATA -> /dev/block/mmcblk0p21
+  Current /data mount is ext4 rw with no dm-crypt block mapping visible.
+- Refined rootfs-on-/data candidate: stage the ext4 image at
+  /data/local/tmp/pmos-rootfs.img (ADB shell can usually write to
+  /data/local/tmp, but confirm permissions and crypto properties first).
+  Initramfs pre-root hook would mount USERDATA at /data and attach the image
+  with losetup; ext4 label pmOS_root lets existing blkid root discovery find
+  the loop device. Cleanup hook should bind only /data/local/tmp into
+  /sysroot/data/local/tmp before switch_root. This keeps the backing image
+  reachable without exposing all Android user data in the pmOS root.
+- Before implementing this path, obtain read-only output for:
+    adb shell getprop ro.crypto.state
+    adb shell getprop ro.crypto.type
+    adb shell ls -ld /data/local/tmp
+  These confirm encryption state/type and whether the staging directory exists.
+  Do not create or push files yet. The design remains unimplemented and untested.
