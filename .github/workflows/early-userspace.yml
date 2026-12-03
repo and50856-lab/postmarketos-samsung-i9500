@@ -7,6 +7,7 @@ on:
       - experiment/boot-image-size-fit
     paths:
       - "scripts/build-debug-initramfs.sh"
+      - "kernel/config-postmarketos.fragment"
       - "scripts/build-android-boot-image.py"
       - "scripts/verify-gt-i9500-boot-handoff.py"
       - ".github/workflows/early-userspace.yml"
