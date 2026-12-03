@@ -119,7 +119,7 @@ def main():
         "status":"PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING"
     }
     mf=Path(a.manifest); mf.parent.mkdir(parents=True,exist_ok=True)
-    mf.write_text(json.dumps(manifest,indent=2)+"\\n",encoding="utf-8")
+    mf.write_text(json.dumps(manifest,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(manifest,indent=2))
 
 if __name__ == "__main__":
