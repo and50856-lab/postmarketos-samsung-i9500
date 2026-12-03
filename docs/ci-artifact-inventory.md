@@ -3,7 +3,7 @@
 Last checked: 2026-12-03  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500  
 Default branch: `main`  
-GitHub Actions API reported 164 workflow runs at the time of this review.
+GitHub Actions API reported 185 workflow runs at the time of this review.
 
 ## Current pmbootstrap validation
 
@@ -11,10 +11,14 @@ GitHub Actions API reported 164 workflow runs at the time of this review.
 |---|---|---|
 | [#42](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46918468521) | Success | ARMv7 device/kernel package validation, kernel build, genuine postmarketOS rootfs installation, mkinitfs initramfs generation and artifact upload |
 | [#44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) | Success | Repeated successful kernel/rootfs/initramfs build and artifact upload |
-| [#45](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46924234745) | Cancelled | Kernel preparation failed before rootfs stage: ccache temporary-file permission denied |
-| [#46](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46924241964) | Cancelled | Same ccache permission issue; no new kernel/rootfs artifact |
+| [#45](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46924234745) | Cancelled | Kernel preparation stopped on ccache temporary-file permission denied |
+| [#46](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46924241964) | Cancelled | Same ccache permission issue |
+| [#47](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47058994065) | Failure | Kernel, rootfs install and mkinitfs succeeded; rootfs tar export failed on root-only file permissions |
+| [#48](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47059000926) | Failure | Same successful build stages; rootfs tar export failed on root-only file permissions |
+| #49 and #50 | Invalid workflow definition | No jobs were created; YAML cleanup followed |
+| [#51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) | In progress at review | Tests corrected rootfs export, private-key exclusion and archive checks |
 
-The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fetched and unpacked successfully. The failure occurred while the host Kconfig tool was being compiled: ccache could not create `/home/pmos/.ccache/tmp/cpp_stdout.tmp.*`. This is a native-chroot cache ownership/permissions issue, not evidence of a broken kernel source or ARMv7 compiler.
+The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fetched and unpacked successfully. The failure occurred while compiling the host Kconfig tool: ccache could not create `/home/pmos/.ccache/tmp/cpp_stdout.tmp.*`. The package-owned ccache fix was confirmed by #47/#48, where the kernel build completed. Those runs then installed rootfs and generated mkinitfs successfully, but rootfs archive export failed because the tar command ran without root permissions. The rootfs chroot also contained a mounted private signing-key directory under `/mnt/pmbootstrap`, so the export now runs tar with sudo and explicitly excludes `/mnt`.
 
 ## Successful pmbootstrap artifacts
 
@@ -61,7 +65,7 @@ The current `.github/workflows/pmbootstrap-validation.yml` contains steps to exp
 - `rootfs/rootfs.tar.gz`
 - `SHA256SUMS` and `BUILD-MANIFEST.txt`
 
-The complete rootfs export is **implemented but not yet validated by a successful run**. The next CI run must first repair ccache directory ownership in the native chroot, then finish kernel packaging, rootfs installation, mkinitfs, archive validation and artifact upload.
+The complete rootfs export is implemented but is not yet validated by a successful run. The ccache fix is now validated; the current remaining check is whether the corrected root-only tar export succeeds, excludes the private signing-key mount, passes archive/path checks and uploads the complete artifact. Run #51 is testing that revision.
 
 ## What remains unverified
 
