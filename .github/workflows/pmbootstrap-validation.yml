@@ -174,9 +174,9 @@ jobs:
           tail -n 500 "$RUNNER_TEMP/kernel-build.log" || true
           if [ "$status" -ne 0 ]; then
             echo "Kernel package build failed or timed out (status: $status)"
-            echo "=== pmbootstrap log ==="
-            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
-            echo "=== last 500 lines of work log ==="
+            # "pmbootstrap log" runs tail -F and does not terminate on its own.
+            # Read the already-written log directly so diagnostics below always run.
+            echo "=== last 500 lines of pmbootstrap work log ==="
             tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== kernel build outputs ==="
             find "$RUNNER_TEMP/pmb-work" -type f \( -name zImage -o -name vmlinux -o -name '*.apk' \) -printf '%p %s bytes\n' | tail -n 100 || true
