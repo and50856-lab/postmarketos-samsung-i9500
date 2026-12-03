@@ -33,7 +33,10 @@ for option in \
   CONFIG_EXT4_FS=y \
   CONFIG_BLK_DEV_LOOP=y \
   CONFIG_MMC_BLOCK=y \
-  CONFIG_MMC_DW=y; do
+  CONFIG_MMC_DW=y \
+  CONFIG_MMC_DW_PLTFM=y \
+  CONFIG_MSDOS_PARTITION=y \
+  CONFIG_VFAT_FS=y; do
   grep -Fqx "$option" "$KERNEL_ARTIFACT_DIR/kernel.config"
 done
 grep -Fq 'console=ttySAC2,115200n8' "$KERNEL_ARTIFACT_DIR/kernel.config"
@@ -155,6 +158,13 @@ information and /proc/partitions, then opens a BusyBox shell. It prefers the
 GT-I9500 virtual framebuffer terminal (/dev/tty0) and falls back to
 /dev/console. The diagnostic boot command line includes panic=0 so a kernel
 panic does not automatically restart after the normal five-second timeout.
+
+The production USERDATA loop-root hook also makes a best-effort attempt to
+append boot-stage/error snapshots to /pmOS-boot-log.txt on the FAT32 microSD.
+The merged kernel config must therefore include MMC block/host support,
+MS-DOS partition parsing and VFAT. This file can only be written after the
+kernel reaches the initramfs hook; it cannot report a bootloader rejection,
+pre-kernel failure, or reset before early userspace.
 
 Safety:
 - PACKAGING-ONLY diagnostic image; it has NOT been boot-tested on the handset.
