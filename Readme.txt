@@ -2420,3 +2420,12 @@ source, kernel configuration, checksum, device partitions, or phone data.
 - A new validation run is required to collect the exact full digest and
   in-chroot APKBUILD declaration.
 - No phone partition was accessed or modified.
+
+
+## 51. CI #118: checksum failure traced to stale distfile cache; cache purge added
+
+Validation run #118 (commit 72874c9) failed before kernel compilation at abuild checksum verification for config-postmarketos.fragment. The corrected failure handler exposed the exact mismatch: the file present in the native build chroot had SHA512 51d9841c7c6a4f58cc513cbddf577298e5a40d90017dc2e98168f92f7aad2fc06947762e70613072bd5d894c618ac231ce686f8092ff74fe59977d4ad1acd0df, while the APKBUILD expected bd58031954b1c3b86b89f0ebce44b490d1208ee02ecd92e463ba3cef95c1b6996b6c1d97cdce5c0fee769c86e8b3f8c96dbabcebf89a70f94f7e767762b9b811.
+
+The source URL is pinned to immutable commit 3de5da21232a12746cf0497b178ae2424502f1f1, and the fragment content in that repository revision matches the expected checksum. The workflow restores pmbootstrap cache directories using a broad restore-key, so an older rejected distfile could be reused even when the current cache key changes. This is the leading explanation for the mismatch; the evidence does not justify changing the expected checksum.
+
+Workflow commit 211fe34927efd5490bf176179d3146c3adb61f0a now deletes cached copies named config-postmarketos.fragment* from the pmbootstrap work tree immediately before the kernel build, forcing a fresh fetch of the pinned source. The next validation run must confirm the downloaded digest equals the declared checksum and then proceed to kernel compilation. No phone partitions or USERDATA were touched.
