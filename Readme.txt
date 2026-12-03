@@ -991,3 +991,30 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   writes, obtain and verify off-device backups of the complete USERDATA
   contents and raw BOOT partition, preserve TWRP, and prepare a restore plan.
   No phone partition has been written or flashed.
+
+26. GT-I9500 LIVE PARTITION MAP FROM TWRP
+- On 2026-12-03, TWRP terminal listed the by-name partition entries under
+  /dev/block/platform/*/by-name:
+  BOOT, BOTA0, BOTA1, CACHE, CARRIER, CDMA-RADIO, EFS, HIDDEN, OTA,
+  PARAM, PERSDATA, RADIO, RECOVERY, RESERVED2, SYSTEM, TDATA,
+  TOMBSTONES, USERDATA, m9kefs1, m9kefs2, m9kefs3.
+- /proc/partitions reports mmcblk0 as 15,388,672 KiB and the following
+  relevant partitions (the #blocks unit is 1024-byte blocks on this kernel):
+  mmcblk0p9 BOOT candidate: 8,192 blocks = 8 MiB;
+  mmcblk0p10 RECOVERY candidate: 8,192 blocks = 8 MiB;
+  mmcblk0p19: 2,121,728 blocks;
+  mmcblk0p20: 2,830,336 blocks;
+  mmcblk0p21 USERDATA: 9,379,840 blocks = 9,604,956,160 bytes
+  (about 8.94 GiB).
+- The USERDATA block count agrees exactly with the previously recorded
+  sysfs sector count (18,759,680 sectors x 512 bytes) and the tune2fs
+  filesystem block count (2,344,956 x 4096 bytes).
+- This output establishes the partition inventory and size correspondence,
+  but the numeric BOOT/RECOVERY mapping is still provisional until the
+  actual by-name symlinks are resolved. Do not assume p9/p10 solely from
+  ordering; collect ls -l of the BOOT, RECOVERY and USERDATA by-name
+  entries before any backup or write.
+- No partition backup has yet been made and no phone partition has been
+  written or flashed. The next step is read-only resolution of the by-name
+  symlinks, then design a verified off-device backup procedure. Never store
+  the only USERDATA backup inside USERDATA itself.
