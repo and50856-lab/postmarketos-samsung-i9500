@@ -616,3 +616,27 @@ NEXT SAFE MILESTONE AFTER BUILD #69
 - Next safe milestone: create and host-test an ext4 pmOS_root image and
   USERDATA loop-mount hook lifecycle in CI only; do not deploy the hook or
   rootfs image to the phone until a complete backup and recovery plan exists.
+
+
+17. INDEPENDENT BOOT-HANDOFF AUDIT ADDED TO CI (2026-12-03)
+- Added scripts/verify-gt-i9500-boot-handoff.py. It independently parses the
+  generated Android boot header and checks legacy v0, 2,048-byte pages,
+  kernel/ramdisk load addresses, tags address 0x10000100, board name,
+  command line, second-stage absence, payload alignment, 8 MiB partition fit,
+  manifest hashes, legacy SHA-1 ID, and required UNIVERSAL5410/JA kernel
+  configuration plus the compiled ttySAC2 serial console.
+- Added the script as a separate workflow step immediately after boot.img
+  assembly and added it to workflow path triggers.
+- Ran the same audit locally against the downloaded BUILD #69 artifact:
+  PASS. It independently reported 7,757,824 / 8,388,608 bytes and 630,784
+  bytes remaining. Payload SHA-256 and legacy header ID checks passed.
+- BUILD #70 (run 47080823176) was cancelled by the immediate follow-up push
+  that corrected doubled shell line-continuation characters in the new
+  workflow step. It was not a build failure.
+- BUILD #71 (run 47080852691), commit cf6c7f3e88efcc6bfb0116aeae144e4674e24805,
+  is the first run containing the corrected CI step. At the time of this
+  update it is in progress; do not mark the CI audit step verified until the
+  run completes and its logs show the independent audit passing.
+- This audit is static metadata/config validation only. It cannot establish
+  the Samsung bootloader's live machine ID, ATAG contents, memory reservations,
+  register state, or actual boot. It does not authorize flashing.
