@@ -33,10 +33,11 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Generate a postmarketOS initramfs with `postmarketos-mkinitfs`.
 - [x] Extract and inspect the generated initramfs in CI.
 - [x] Export the kernel zImage, resolved config, modules and postmarketOS initramfs in successful CI run #44.
+- [x] Export the complete rootfs tarball, kernel.release, System.map, SHA256SUMS and build manifest; verify all checksums and exclude the private signing-key mount in BUILD #51.
 
 ### Still outstanding
 
-- [ ] Export and validate a complete rootfs archive as a downloadable CI artifact. The current workflow contains this export step, but it has not yet completed successfully in a run.
+- [ ] Verify the device-package fstab fix: the initial BUILD #51 rootfs has a comment-only fstab, which makes initramfs wait for a separate `pmOS_boot` partition. Runs #52/#53 test a non-empty fstab entry for this Android-boot.img layout.
 - [ ] Confirm the live bootloader command line and ATAG/DT handoff from the actual phone.
 - [ ] Confirm the actual eMMC partition map and a safe rootfs placement strategy.
 - [ ] Determine and validate the Android boot-image repacking parameters.
@@ -60,7 +61,8 @@ The experimental kernel APKBUILD merges `kernel/config-postmarketos.fragment`, b
 ## Verified pmbootstrap builds
 
 - [BUILD #42](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46918468521) — kernel package, genuine postmarketOS rootfs, mkinitfs initramfs and artifact upload succeeded.
-- [BUILD #44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) — repeated successful kernel/rootfs/initramfs build. Its actual ZIP contains the kernel image, configuration, modules, generated initramfs and extracted initramfs tree. It does not contain the complete rootfs, System.map, kernel.release or build manifest.
+- [BUILD #44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) — repeated successful kernel/rootfs/initramfs build; its ZIP predates the full export.
+- [BUILD #51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) — full boot-assets artifact, including a 228 MiB rootfs tarball, kernel metadata, initramfs, checksums and manifest. See [direct artifact inspection](docs/build-51-artifact-analysis.md).
 - The #42 and #44 workflow revisions did not export the complete rootfs as a tar archive. A later workflow revision added that export, but its first attempts (#45 and #46) stopped during kernel preparation because the native chroot's ccache temporary directory was not writable by user `pmos`.
 
 See [CI artifact inventory](docs/ci-artifact-inventory.md) for artifact IDs, sizes and checksums.
