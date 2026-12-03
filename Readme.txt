@@ -2,44 +2,36 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-03
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
-- BUILD #87 completed successfully:
-  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47088291211
-  Run ID 47088291211, commit 7e897bbe68ff76d3a40d5c25aece8fc8a6cb344d.
-- BUILD #87 artifact ID 15710313159, ZIP size 76,569,062 bytes, SHA-256:
-  ca6c352100712c8d49986928278a1cdb5bfcf24749f9db4653f9ad04131b8a32.
-  All 25 entries extracted; all nine SHA256SUMS entries independently matched.
-- BUILD #87 contains boot.img (7,759,872 bytes), kernel (4,141,680 bytes),
-  initramfs (3,614,007 bytes), rootfs archive and 1 GiB ext4 image.
-  The ext4 superblock is 262,144 x 4,096 bytes and label pmOS_root.
-- Both hooks are present in the generated initramfs:
-  hooks-extra/00-i9500-userdata-loop-root.sh and
-  hooks-cleanup/99-i9500-userdata-loop-root.sh.
-- CRITICAL: BUILD #87 ext4 image is NOT compatible with the target kernel for
-  read-write mounting. The image has RO_COMPAT metadata_csum (feature bit
-  0x400). In the exact pinned vendor kernel commit
-  aa57b6327ea617be33c9f14007fa6acde2a53469, fs/ext4/ext4.h defines
-  EXT4_FEATURE_RO_COMPAT_METADATA_CSUM but omits it from
-  EXT4_FEATURE_RO_COMPAT_SUPP. ext4_feature_set_ok() therefore rejects a
-  read-write mount. Do not deploy BUILD #87 rootfs image.
-- Fixed the image builder to use -O ^metadata_csum and to fail if the feature
-  remains enabled. Added a separate boot-loop-test.img with kernel command line
-  "buildvariant=userdebug pmos.rootfs=userdata"; normal boot.img remains
-  opt-in-disabled. Added independent verification of the expected cmdline.
-- BUILD #91 is the active validation run:
-  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47089960037
-  Runs #88–#90 were cancelled as newer commits superseded them. It must prove ext4 feature
-  compatibility, exact 1 GiB capacity, both hooks in initramfs, both boot
-  images within the 8 MiB BOOT limit, and matching artifact checksums.
-- No successful postmarketOS boot on the physical GT-I9500 has been demonstrated.
-  BUILD #91's boot-loop-test.img WAS written to BOOT p9; the device then
-  entered a reboot loop. The original BOOT was subsequently restored from the
-  microSD backup and its live partition SHA-256 matched the verified original.
-  RECOVERY p10 was not written. Android normal boot after restoration has not
-  yet been explicitly confirmed. Do not flash BUILD #87.
-- For current status, use this block and the latest numbered BUILD result,
-  currently section 35. Older sections preserve historical state at the time.
-
+CURRENT VERIFIED STATUS (section 38 is the latest update)
+- Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
+  hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
+- BUILD #91 completed packaging/static validation and produced a test image,
+  but its first physical boot attempt caused a reboot loop. No successful
+  postmarketOS boot has been demonstrated.
+- The original BOOT p9 image was restored from the microSD backup. Its live
+  partition SHA-256 matched the original value:
+  e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45.
+  The user then confirmed LineageOS boots normally again. RECOVERY p10 was not
+  written; USERDATA p21 was not formatted or erased.
+- BUILD #91 rootfs ext4 image uses 64bit and does not use metadata_csum. The
+  exact pinned kernel source supports ext4 64bit, and its read-write supported
+  RO_COMPAT list excludes metadata_csum. The phone's ARMv7 CPU does not prevent
+  using ext4 64bit; this is a filesystem feature, not a 64-bit userspace ABI.
+- New fail-closed loop-root hook and cleanup hook are committed. Production
+  failure now records a diagnostic and halts inside the hook rather than
+  returning to root discovery without the requested root device.
+- New CI tests create a real ext4 USERDATA image and a nested ext4 pmOS_root
+  image, exercise loop setup, label discovery, mount preservation and failure
+  cases. A second check inspects the exact pinned GT-I9500 kernel commit and
+  its defconfig/ext4 feature masks.
+- CI execution of the new integration workflow is pending; the test has not
+  been run in this restricted local container because it lacks mkfs.ext4 and
+  usable loop-device support. Do not report these tests as passed until GitHub
+  Actions confirms success.
+- No further phone partition writes are authorized by this record. Keep
+  LineageOS, TWRP, original BOOT/RECOVERY backups and USERDATA intact.
+- Read section 38 for the latest code changes and CI status. Older sections
+  preserve historical observations and may contain superseded status.
 
 PURPOSE
 This file is a compact handoff for continuing the project in a new ChatGPT chat.
@@ -1584,3 +1576,96 @@ confirmed software defect is the USERDATA hook's fail-open handling; the
 highest-priority unknown is whether the kernel actually entered with the
 expected ARM machine/ATAG handoff. The physical reboot loop remains
 unexplained until diagnostic evidence distinguishes these paths.
+
+
+## 38. Fail-closed USERDATA loop-root and GT-I9500-specific CI tests (2026-12-03)
+
+### Code changes committed
+
+The original loop-root hook's failure branches logged an error and returned
+`exit 0`. This was unsafe because postmarketOS `run_hooks()` executes each
+hook in a child shell and does not propagate/check its exit status.
+
+The hook now:
+- remains completely inactive unless the kernel command line contains the
+  exact opt-in token `pmos.rootfs=userdata`;
+- uses the verified GT-I9500 USERDATA block path `/dev/mmcblk0p21` by default;
+- mounts USERDATA as ext4 and requires a regular, non-symlink
+  `/mnt/pmos-userdata/pmos-root.ext4` file;
+- attaches the image with `losetup --find --show` and verifies the
+  `pmOS_root` label with `blkid`;
+- writes a state file only after successful setup;
+- on production failure, writes an error marker, detaches any loop device,
+  unmounts USERDATA if necessary, prints a fatal diagnostic and stays halted
+  inside the hook. It does not return to the parent's generic root search;
+- has environment overrides solely for deterministic CI tests. The defaults
+  remain fixed to this phone's observed partition map.
+
+The cleanup hook now also fails closed if it cannot verify the mounted root
+or move the USERDATA mount under `/sysroot/.pmos-userdata`. It no longer
+silently continues toward switch_root while the backing filesystem might be
+lost.
+
+### Added functional CI coverage
+
+New files:
+- `scripts/tests/test-i9500-loop-root.sh`
+- `scripts/tests/check-i9500-ext4-compat.py`
+- `.github/workflows/i9500-loop-root-tests.yml`
+
+The integration test uses real Linux loop devices and ext4 filesystems on an
+Ubuntu GitHub Actions runner. It checks:
+1. normal boot remains inert without the opt-in kernel parameter;
+2. USERDATA ext4 mounts and exposes the nested rootfs image as a loop block
+   device discoverable through `blkid -L pmOS_root`;
+3. cleanup moves USERDATA beneath the mounted rootfs for switch_root;
+4. missing USERDATA device, invalid USERDATA filesystem, missing rootfs file,
+   wrong rootfs label, symlinked rootfs file and losetup failure are fatal and
+   clean up mounts/loop devices.
+
+The filesystem fixture mirrors the target feature constraints:
+- USERDATA fixture: ext4 without 64bit and without metadata_csum, matching the
+  observed handset USERDATA feature set;
+- rootfs fixture: ext4 with 64bit enabled but metadata_csum disabled, matching
+  the BUILD #91 rootfs feature policy and the pinned kernel's feature support.
+
+The separate compatibility check fetches exact kernel commit
+`aa57b6327ea617be33c9f14007fa6acde2a53469` from
+`david921518/exynos5410_android_kernel_samsung_exynos5410`. It asserts that
+`EXT4_FEATURE_INCOMPAT_64BIT` is in the kernel's supported incompat mask,
+that `EXT4_FEATURE_RO_COMPAT_METADATA_CSUM` is absent from the supported
+read-write RO_COMPAT mask, and that the exact `lineageos_ja3gxx_defconfig`
+enables `CONFIG_LBDAF`, ext4, loop, MMC block and DesignWare MMC.
+
+### Validation boundary
+
+- Shell syntax checks passed locally for both hooks and the integration test.
+- Python syntax compilation passed locally for the pinned-kernel compatibility
+  checker.
+- The local execution container does not provide `mkfs.ext4` and does not
+  expose usable loop devices; therefore the actual mount/loop integration test
+  has **not** been run locally.
+- The GitHub Actions integration workflow has been added and triggered by the
+  repository updates. Its result must be inspected before calling the
+  integration tests successful.
+- These CI tests validate the loop-root mechanism and filesystem feature
+  assumptions. They do not emulate the Exynos 5410 bootloader handoff, prove
+  that the kernel boots on the handset, or identify the root cause of the
+  previous physical reboot loop.
+
+### Current next steps
+
+1. Wait for and inspect the new `GT-I9500 USERDATA loop-root integration tests`
+   workflow. Fix any failures before using its result as evidence.
+2. Add a diagnostic kernel/initramfs mode that proves whether the handset
+   reaches kernel entry and early userspace without mounting USERDATA or
+   searching for rootfs. The repository already has an early-userspace
+   diagnostic initramfs builder; it must be reviewed against the actual
+   GT-I9500 boot protocol and console before use.
+3. Compare the raw original BOOT header bytes with the generated image if the
+   original backup can be made available on the PC.
+4. Do not flash another image until the CI tests pass, diagnostic image and
+   recovery plan are reviewed, and the user gives fresh explicit approval.
+
+**Status:** hook fail-open defect corrected in source; CI integration and
+exact-kernel feature tests added but pending execution. No new phone writes.
