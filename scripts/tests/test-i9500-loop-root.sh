@@ -14,9 +14,11 @@ cleanup() {
   set +e
   if [[ -n "$INNER_LOOP" ]]; then losetup --detach "$INNER_LOOP" 2>/dev/null; fi
   if [[ -n "$BAD_LOOP" ]]; then losetup --detach "$BAD_LOOP" 2>/dev/null; fi
-  if [[ -n "$MOUNTED" ]] && findmnt -rn -M "$MOUNTED" >/dev/null 2>&1; then umount "$MOUNTED" || umount -l "$MOUNTED"; fi
-  if findmnt -rn -M "$WORK/mnt-hook" >/dev/null 2>&1; then umount "$WORK/mnt-hook" || umount -l "$WORK/mnt-hook"; fi
-  if findmnt -rn -M "$WORK/mnt-seed" >/dev/null 2>&1; then umount "$WORK/mnt-seed" || umount -l "$WORK/mnt-seed"; fi
+  for mount_path in "$WORK/sysroot/.pmos-userdata" "$WORK/mnt-hook" "$WORK/mnt-seed"; do
+    if findmnt -rn -M "$mount_path" >/dev/null 2>&1; then
+      umount "$mount_path" 2>/dev/null || umount -l "$mount_path" 2>/dev/null
+    fi
+  done
   if [[ -n "$OUTER_LOOP" ]]; then losetup --detach "$OUTER_LOOP" 2>/dev/null; fi
   rm -rf "$WORK"
 }
@@ -91,10 +93,14 @@ printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
 seed_userdata "$WORK/rootfs.img" no
 run_hook "$OUTER_LOOP" 0
 read -r recorded_mount INNER_LOOP < "$WORK/state"
+echo "Loop-root state: $recorded_mount $INNER_LOOP"
+loop_label="$(blkid -s LABEL -o value "$INNER_LOOP")"
+resolved_root="$(blkid -L pmOS_root)"
+echo "Loop block label: $loop_label; blkid -L pmOS_root: $resolved_root"
 [[ "$recorded_mount" == "$WORK/mnt-hook" ]]
 [[ -b "$INNER_LOOP" ]]
-[[ "$(blkid -s LABEL -o value "$INNER_LOOP")" == pmOS_root ]]
-[[ "$(blkid -L pmOS_root)" == "$INNER_LOOP" ]]
+[[ "$loop_label" == pmOS_root ]]
+[[ "$resolved_root" == "$INNER_LOOP" ]]
 echo "PASS: USERDATA -> loop device -> blkid pmOS_root discovery"
 
 # Cleanup: preserve the filesystem containing the backing image across switch_root.
