@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+HOOK="$REPO_ROOT/device/testing/device-samsung-i9500/pmos-root-loop.sh"
+CLEANUP="$REPO_ROOT/device/testing/device-samsung-i9500/pmos-root-loop-cleanup.sh"
+WORK="$(mktemp -d)"
+OUTER_LOOP=""
+INNER_LOOP=""
+MOUNTED=""
+
+cleanup() {
+  set +e
+  if [[ -n "$INNER_LOOP" ]]; then losetup --detach "$INNER_LOOP" 2>/dev/null; fi
+  if [[ -n "$MOUNTED" ]] && mountpoint -q "$MOUNTED"; then umount "$MOUNTED"; fi
+  if [[ -n "$OUTER_LOOP" ]]; then losetup --detach "$OUTER_LOOP" 2>/dev/null; fi
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+for command in losetup mount umount mountpoint blkid mkfs.ext4 truncate; do
+  command -v "$command" >/dev/null || { echo "Missing required command: $command" >&2; exit 1; }
+done
+[[ $EUID -eq 0 ]] || { echo "Run this integration test as root (CI uses sudo)." >&2; exit 1; }
+
+mkdir -p "$WORK/mnt-seed" "$WORK/mnt-hook" "$WORK/sysroot/usr/lib" "$WORK/fakebin"
+printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
+printf 'NAME=postmarketOS-test\n' > "$WORK/sysroot/usr/lib/os-release"
+
+# Match the handset's USERDATA ext4 feature policy (no 64bit, no metadata_csum).
+truncate -s 128M "$WORK/userdata.img"
+mkfs.ext4 -q -F -L I9500_USERDATA -O ^64bit,^metadata_csum "$WORK/userdata.img"
+OUTER_LOOP="$(losetup --find --show "$WORK/userdata.img")"
+
+# The pinned GT-I9500 3.4.113 kernel supports ext4 64bit, but not metadata_csum.
+truncate -s 32M "$WORK/rootfs.img"
+mkfs.ext4 -q -F -L pmOS_root -O 64bit,^metadata_csum "$WORK/rootfs.img"
+
+seed_userdata() {
+  mount -t ext4 "$OUTER_LOOP" "$WORK/mnt-seed"
+  rm -f "$WORK/mnt-seed/pmos-root.ext4"
+  if [[ "$2" == symlink ]]; then
+    ln -s "$1" "$WORK/mnt-seed/pmos-root.ext4"
+  elif [[ -f "$1" ]]; then
+    cp "$1" "$WORK/mnt-seed/pmos-root.ext4"
+  fi
+  sync
+  umount "$WORK/mnt-seed"
+}
+
+run_hook() {
+  local userdata_dev="$1"
+  local expected_status="$2"
+  local extra_path="${3:-}"
+  local status=0
+  env \
+    PATH="${extra_path:+$extra_path:}$PATH" \
+    PMOS_LOOPROOT_TEST_MODE=1 \
+    PMOS_LOOPROOT_CMDLINE_FILE="$WORK/cmdline" \
+    PMOS_LOOPROOT_USERDATA_DEV="$userdata_dev" \
+    PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \
+    PMOS_LOOPROOT_STATE_FILE="$WORK/state" \
+    PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \
+    PMOS_LOOPROOT_WAIT_SECONDS=0 \
+    "$HOOK" || status=$?
+  [[ "$status" -eq "$expected_status" ]] || {
+    echo "Hook returned $status; expected $expected_status" >&2
+    return 1
+  }
+}
+
+# Success: mount USERDATA, attach its rootfs file, and expose pmOS_root by label.
+seed_userdata "$WORK/rootfs.img" no
+run_hook "$OUTER_LOOP" 0
+read -r recorded_mount INNER_LOOP < "$WORK/state"
+[[ "$recorded_mount" == "$WORK/mnt-hook" ]]
+[[ -b "$INNER_LOOP" ]]
+[[ "$(blkid -s LABEL -o value "$INNER_LOOP")" == pmOS_root ]]
+[[ "$(blkid -L pmOS_root)" == "$INNER_LOOP" ]]
+echo "PASS: USERDATA -> loop device -> blkid pmOS_root discovery"
+
+# Cleanup: preserve the filesystem containing the backing image across switch_root.
+env \
+  PMOS_LOOPROOT_TEST_MODE=1 \
+  PMOS_LOOPROOT_STATE_FILE="$WORK/state" \
+  PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \
+  PMOS_LOOPROOT_SYSROOT="$WORK/sysroot" \
+  PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \
+  "$CLEANUP"
+[[ ! -e "$WORK/state" ]]
+mountpoint -q "$WORK/sysroot/.pmos-userdata"
+MOUNTED="$WORK/sysroot/.pmos-userdata"
+echo "PASS: cleanup moves USERDATA mount under sysroot"
+losetup --detach "$INNER_LOOP"
+INNER_LOOP=""
+umount "$MOUNTED"
+MOUNTED=""
+
+# Missing USERDATA block device must fail closed and leave a diagnostic marker.
+run_hook "$WORK/not-a-block-device" 1
+[[ -s "$WORK/error" ]]
+echo "PASS: missing USERDATA block device is fatal"
+
+# A mounted USERDATA volume without the expected rootfs file must fail closed.
+seed_userdata "" no
+run_hook "$OUTER_LOOP" 1
+[[ -s "$WORK/error" ]]
+! mountpoint -q "$WORK/mnt-hook"
+echo "PASS: missing rootfs image is fatal and USERDATA is unmounted"
+
+# Wrong ext4 label must detach the loop device and unmount USERDATA.
+truncate -s 32M "$WORK/wrong-label.img"
+mkfs.ext4 -q -F -L NOT_PMOS_ROOT -O 64bit,^metadata_csum "$WORK/wrong-label.img"
+seed_userdata "$WORK/wrong-label.img" no
+run_hook "$OUTER_LOOP" 1
+[[ -s "$WORK/error" ]]
+! mountpoint -q "$WORK/mnt-hook"
+echo "PASS: wrong rootfs label is fatal and resources are cleaned"
+
+# Symlinked rootfs images are rejected.
+seed_userdata "$WORK/rootfs.img" symlink
+run_hook "$OUTER_LOOP" 1
+[[ -s "$WORK/error" ]]
+! mountpoint -q "$WORK/mnt-hook"
+echo "PASS: symlinked rootfs image is rejected"
+
+# Simulate losetup failure while retaining a real USERDATA mount.
+seed_userdata "$WORK/rootfs.img" no
+cat > "$WORK/fakebin/losetup" <<'SH'
+#!/bin/sh
+exit 1
+SH
+chmod +x "$WORK/fakebin/losetup"
+run_hook "$OUTER_LOOP" 1 "$WORK/fakebin"
+[[ -s "$WORK/error" ]]
+! mountpoint -q "$WORK/mnt-hook"
+echo "PASS: losetup failure is fatal and USERDATA is unmounted"
+
+echo "All GT-I9500 USERDATA loop-root integration tests passed."
