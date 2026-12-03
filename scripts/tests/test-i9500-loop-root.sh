@@ -74,6 +74,7 @@ run_hook() {
     PMOS_LOOPROOT_STATE_FILE="$WORK/state" \
     PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \
     PMOS_LOOPROOT_WAIT_SECONDS=0 \
+    PMOS_BOOTLOG_TEST_DIR="$WORK/bootlog" \
     sh "$HOOK" || status=$?
   [[ "$status" -eq "$expected_status" ]] || {
     echo "Hook returned $status; expected $expected_status" >&2
@@ -85,6 +86,7 @@ run_hook() {
 printf 'buildvariant=userdebug\n' > "$WORK/cmdline"
 run_hook "$OUTER_LOOP" 0
 [[ ! -e "$WORK/state" && ! -e "$WORK/error" ]]
+[[ ! -e "$WORK/bootlog/pmOS-boot-log.txt" ]]
 ! findmnt -rn -M "$WORK/mnt-hook" >/dev/null 2>&1
 echo "PASS: hook is inert without pmos.rootfs=userdata"
 printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
@@ -133,7 +135,10 @@ MOUNTED=""
 # Missing USERDATA block device must fail closed and leave a diagnostic marker.
 run_hook "$WORK/not-a-block-device" 1
 [[ -s "$WORK/error" ]]
-echo "PASS: missing USERDATA block device is fatal"
+grep -Fq "Event: FATAL: USERDATA block device did not appear" "$WORK/bootlog/pmOS-boot-log.txt"
+grep -Fq "Kernel command line:" "$WORK/bootlog/pmOS-boot-log.txt"
+grep -Fq "Block partitions:" "$WORK/bootlog/pmOS-boot-log.txt"
+echo "PASS: missing USERDATA block device is fatal and boot error is persisted"
 
 # A block device with no ext4 filesystem must fail at the USERDATA mount step.
 truncate -s 16M "$WORK/invalid-userdata.img"
