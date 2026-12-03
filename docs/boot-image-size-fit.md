@@ -101,3 +101,10 @@ A removable microSD with an ext4 pmOS_root filesystem would be a simpler and saf
 7. Establish backups and a tested restore method before any device-side test.
 
 No phone partitions have been written. No boot test has been performed.
+
+
+## Status correction after BUILD #69 (2026-12-03)
+
+The earlier sections describe the BUILD #51 proof of concept and are historical. The pruning and packaging path is now reproducible in CI: BUILD #69 generated boot/boot.img (7,757,824 bytes) and verified it against the 8,388,608-byte BOOT partition limit, leaving 630,784 bytes. The image uses the recorded stock legacy geometry and has a verified payload round-trip and legacy header ID. See section 15 of Readme.txt for the complete artifact hashes and independent ZIP verification.
+
+The rootfs placement section remains a proposal, not an implementation. No USERDATA loop-image hooks have been added, no ext4 rootfs image is included, and no phone partition has been written.
