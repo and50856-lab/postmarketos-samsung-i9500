@@ -46,8 +46,9 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 - [BUILD #42](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46918468521) — successful package/kernel/rootfs/initramfs build. Artifact ID `15625697456`, 29,602,486 bytes, SHA-256 `c9016fbeaaca0ca622ed56755dc65417258d299ec2c6dcdeff07eb293419577f`.
 - [BUILD #44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) — successful repeat. Artifact ID `15630510823`, 33,783,866 bytes, SHA-256 `cec068d1ed37c5ffa4b6747a459e2a121f59bfd3a9c4545835986ff294e0f84d`.
 - [BUILD #51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) — full rootfs/kernel/initramfs artifact. Artifact ID `15696249173`, 272,438,760 bytes, SHA-256 `0dd239da875c6e599b861a0d68a64cc53a4a2c7f630081794353d6af34b074cd`.
+- [BUILD #69](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47078066638) — first complete CI-generated Android legacy boot.img. Artifact ID `15704754642`, ZIP 251,281,555 bytes, SHA-256 `e70154d1c2d66ba86a0838c4ed98c472ea4be11bee9325c029bfdc197752a2bc`; all eight internal checksums independently verified.
 - The successful #42/#44 workflow versions exported the kernel zImage, config, modules and initramfs, but not the complete rootfs tar archive, System.map or kernel.release. The rootfs existed in the ephemeral CI workspace and was used to generate initramfs. The #44 ZIP was downloaded and inspected directly; see [pmos-initramfs-analysis.md](pmos-initramfs-analysis.md).
-- The ccache issue from #45/#46 was fixed by assigning a package-owned cache directory in the kernel APKBUILD. Runs #47/#48 then completed the kernel build, rootfs install and mkinitfs generation, but their tar export failed on root-only permissions and exposed a private signing-key mount under `/mnt/pmbootstrap`. After fixing the workflow YAML and exporting with `sudo tar` while excluding `/mnt`, BUILD #51 completed successfully. Its 272,438,760-byte ZIP contains the full 238,146,107-byte rootfs tarball, kernel zImage/config/release/System.map/modules, initramfs, checksums and manifest. All six checksums pass; the private key is absent. See [BUILD #51 artifact inspection](build-51-artifact-analysis.md). The first rootfs's comment-only fstab would still make initramfs wait for a separate `pmOS_boot` partition; runs #52/#53 test the device-package fstab fix.
+- The ccache issue from #45/#46 was fixed by assigning a package-owned cache directory in the kernel APKBUILD. Runs #47/#48 then completed the kernel build, rootfs install and mkinitfs generation, but their tar export failed on root-only permissions and exposed a private signing-key mount under `/mnt/pmbootstrap`. After fixing the workflow YAML and exporting with `sudo tar` while excluding `/mnt`, BUILD #51 completed successfully. Its 272,438,760-byte ZIP contains the full 238,146,107-byte rootfs tarball, kernel zImage/config/release/System.map/modules, initramfs, checksums and manifest. All six checksums pass; the private key is absent. See [BUILD #51 artifact inspection](build-51-artifact-analysis.md). The first rootfs's comment-only fstab would have made initramfs wait for a separate `pmOS_boot` partition. BUILD #69 supersedes this: the final rootfs artifact contains the device-specific tmpfs /tmp fstab entry, and the generated initramfs/boot image build succeeds.
 
 ## Remaining engineering work
 
@@ -65,14 +66,14 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 
 ### 3. Boot protocol and first-boot preparation
 - [ ] Establish whether the bootloader passes the expected legacy machine ID and ATAGs (or another handoff); source/header addresses now match statically, but runtime values remain unknown.
-- [ ] Establish the actual kernel command line and serial console path.
+- [x] Confirm the generated kernel config contains the built-in ttySAC2 serial console and CONFIG_CMDLINE_EXTEND=y; runtime command line and console output still need device validation.
 - [ ] Validate kernel/initramfs compatibility and rootfs discovery.
 - [x] Generate and statically validate the Android legacy boot-image container and its 8 MiB size fit in BUILD #69.
 - [ ] Determine safe rootfs placement and verify root discovery before any device boot test.
 - [x] Verify the fstab APKBUILD fix in the complete BUILD #69 rootfs artifact.
 - [x] Implement reproducible LZMA + ext4-focused initramfs pruning and CI size assertion; BUILD #69 generates a size-fitting boot.img. The current prune list removes optional filesystem tools but still needs a functional rootfs boot test.
 - [ ] Validate a loop-backed rootfs file on Android USERDATA or prefer a removable microSD rootfs; neither boot flow has been implemented or tested.
-- [ ] Build and statically inspect a test boot image, then establish a tested recovery route before considering a controlled boot.
+- [x] Build and statically inspect the test Android legacy boot.img in BUILD #69 and independently verify it again with the new audit script. [ ] Establish a tested recovery route before considering a controlled boot.
 
 ### 4. Hardware and desktop
 - [ ] Verify minimal boot, initramfs, devtmpfs and internal eMMC first.
