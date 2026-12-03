@@ -33,9 +33,12 @@ CURRENT VERIFIED STATUS (section 39 is the latest update)
   verified in workflow run #23. Artifact #15756637057 was downloaded and all
   entries in SHA256SUMS were independently verified. The image is 5,425,152
   bytes, fitting the 8 MiB BOOT partition with 2,963,456 bytes spare. It uses
-  the same branch's kernel artifact, a standalone Alpine ARMHF initramfs,
-  framebuffer terminal output and `panic=0`; it never mounts or writes phone
-  storage. The image remains unboot-tested and must not be flashed.
+  the same branch's kernel artifact, a standalone Alpine ARMHF initramfs and
+  `panic=0`; it never mounts or writes phone storage. A source review found
+  that checking the pre-created `/dev/tty0` node did not prove a framebuffer
+  existed. The diagnostic builder now selects tty0 only when devtmpfs exposes
+  `/dev/fb0`, otherwise retaining the kernel console/UART. This refinement
+  is awaiting a fresh CI build and static artifact audit.
 - No further phone partition writes are authorized by this record. Keep
   LineageOS, TWRP, original BOOT/RECOVERY backups and USERDATA intact.
 - Read section 39 for the latest loop-root validation and diagnostic plan.
@@ -1938,3 +1941,40 @@ storage-inert and is intended to separate that question from the more complex
 postmarketOS rootfs path. Before any physical test, independently review the
 diagnostic artifact and the exact recovery procedure, then obtain fresh,
 explicit user approval. Do not flash or write a partition as part of CI work.
+
+
+## 43. Diagnostic console selection hardened after artifact review (2026-12-03)
+
+### Issue found
+
+Review of the downloaded diagnostic artifact and its builder showed that the
+initramfs itself creates `/dev/tty0` before selecting the shell terminal.
+Consequently, testing only `[ -c /dev/tty0 ]` could never reliably prove that
+the Exynos framebuffer had registered; the code could select a blank virtual
+terminal and hide the diagnostic shell even when the UART console remained
+available.
+
+### Source correction
+
+The diagnostic initramfs now selects the framebuffer terminal only when
+devtmpfs exposes both `/dev/fb0` and `/dev/tty0`. Otherwise it leaves the
+shell on `/dev/console`, which is tied to the kernel's configured Samsung
+UART console (`ttySAC2,115200n8`). The choice is also recorded in the kernel
+log.
+
+This is a conservative fallback for the GT-I9500's actual kernel config:
+VT, framebuffer console, Exynos FIMD and the S6E8FA0 panel driver are enabled,
+but only runtime device registration can establish that the framebuffer is
+available on the handset.
+
+### Validation status
+
+- Source change committed as `aa43b89824f91885888ac624e51139948cad2933`.
+- A new diagnostic workflow run is expected from this source change.
+- The previously audited artifact #15756637057 remains unchanged and is not
+  promoted as the revised image.
+- No phone partition has been written. No physical boot is authorized.
+
+The revised diagnostic image must pass CI, then its new artifact and checksums
+must be independently reviewed before deciding whether a physical test is
+worth attempting.
