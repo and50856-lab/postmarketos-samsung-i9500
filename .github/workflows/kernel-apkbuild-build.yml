@@ -1,11 +1,9 @@
-name: Build GT-I9500 kernel APK package
+name: Legacy ARMHF kernel APK experiment (historical)
 
 on:
+  # Historical ARMHF experiment only. The active target is postmarketOS armv7
+  # and is built/validated by pmbootstrap-validation.yml.
   workflow_dispatch:
-  push:
-    paths:
-      - "device/testing/linux-postmarketos-samsung-i9500/**"
-      - ".github/workflows/kernel-apkbuild-build.yml"
 
 permissions:
   contents: read
