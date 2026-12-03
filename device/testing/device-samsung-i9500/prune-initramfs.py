@@ -46,6 +46,8 @@ REQUIRED = {
     "usr/bin/modprobe",
     "usr/bin/e2fsck",
     "usr/bin/resize2fs",
+    "hooks-extra/00-i9500-userdata-loop-root.sh",
+    "hooks-cleanup/99-i9500-userdata-loop-root.sh",
     "usr/lib/libcrypto.so.3",
     "usr/lib/libkmod.so.2",
     "usr/lib/libblkid.so.1",
