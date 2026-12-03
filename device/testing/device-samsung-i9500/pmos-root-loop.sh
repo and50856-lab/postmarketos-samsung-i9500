@@ -14,7 +14,7 @@ wait_seconds=${PMOS_LOOPROOT_WAIT_SECONDS:-20}
 test_mode=${PMOS_LOOPROOT_TEST_MODE:-0}
 bootlog_dev=${PMOS_BOOTLOG_SD_DEV:-/dev/mmcblk1p1}
 bootlog_mount=${PMOS_BOOTLOG_MOUNT:-/run/i9500-bootlog}
-bootlog_wait=${PMOS_BOOTLOG_WAIT_SECONDS:-8}
+bootlog_wait=${PMOS_BOOTLOG_WAIT_SECONDS:-3}
 bootlog_test_dir=${PMOS_BOOTLOG_TEST_DIR:-}
 
 # Persist a compact boot-stage snapshot to the microSD root. This is best
@@ -72,15 +72,19 @@ write_boot_log() {
 }
 
 cmdline=$(cat "$cmdline_file" 2>/dev/null || true)
+write_boot_log "INITRAMFS_HOOK_ENTERED" || true
 case " $cmdline " in
 	*" pmos.rootfs=userdata "*) ;;
-	*) exit 0 ;;
+	*)
+		write_boot_log "USERDATA loop-root mode not requested; hook remains inert" || true
+		exit 0
+		;;
 esac
 
 loopdev=""
 userdata_mounted=0
 
-write_boot_log "USERDATA loop-root hook entered"
+write_boot_log "USERDATA_LOOPROOT_REQUESTED" || true
 
 fail() {
 	message=$1
