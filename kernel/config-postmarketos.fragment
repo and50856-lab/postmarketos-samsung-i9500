@@ -12,6 +12,10 @@ CONFIG_IKCONFIG_PROC=y
 # Keep the storage and initramfs features required by the first boot attempt.
 CONFIG_BLK_DEV_INITRD=y
 CONFIG_EXT4_FS=y
+
+# The boot diagnostic hook writes pmOS-boot-log.txt to the FAT32 microSD.
+# The base LineageOS defconfig has VFAT disabled; enable it in the merged config.
+CONFIG_VFAT_FS=y
 CONFIG_PROC_FS=y
 CONFIG_SYSFS=y
 CONFIG_TMPFS=y
