@@ -177,15 +177,22 @@ final.
 5. The pinned public source reports Linux 3.4.113 and is a strong match for the
    installed kernel fingerprint. The postmarketOS-configured ARMv7 kernel package has since been built successfully through pmbootstrap in runs #42 and #44, installed into a genuine postmarketOS rootfs, and used to generate a mkinitfs initramfs. This validates the CI build pipeline, not runtime bootability on the handset. The current boot/recovery backups remain untouched.
 
-## Next audit steps
+## Remaining bring-up work
 
+The postmarketOS-configured kernel package, rootfs installation and mkinitfs
+initramfs generation have already succeeded in CI runs #42 and #44. The next
+work is to validate the actual handset boot path, not to repeat the initial
+kernel compile.
+
+- Collect the live kernel command line, boot properties and eMMC partition
+  map from the phone using the read-only ADB/PowerShell audit.
+- Establish whether the bootloader passes legacy ATAGs, a device tree, or a
+  vendor-specific handoff, and verify the actual machine ID/console path.
 - Trace the exact panel, Synaptics touchscreen, Cypress touchkey, and BCM4335
-  Wi-Fi/BT paths into their driver implementations and firmware dependencies.
+  Wi-Fi/BT paths into their driver implementations and firmware dependencies
+  when beginning hardware bring-up.
 - Trace the board's regulators, GPIOs, and clock dependencies for eMMC,
   display, and touch.
-- Establish whether the bootloader passes legacy ATAGs, a device tree, or a
-  vendor-specific handoff to the currently installed kernel.
-- Find the exact 3.4.113 kernel source/revision matching the installed ROM, or
-  document the delta from the public 3.4.67 tree.
-- Only then create a clearly marked experimental postmarketOS config and attempt
-  a compile in CI. Do not flash an unverified build.
+- Validate the initramfs handoff and rootfs discovery strategy on the PC/CI
+  before creating an Android boot image.
+- Do not flash an unverified build.
