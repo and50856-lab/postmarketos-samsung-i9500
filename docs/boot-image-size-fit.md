@@ -84,7 +84,7 @@ The extracted postmarketOS initramfs has three useful hook points:
 
 The root discovery code accepts pmos.root=<device path> or a filesystem label pmOS_root. A proposed design is:
 1. A pre-root hook mounts the Android USERDATA ext4 partition at /data.
-2. The hook attaches /data/postmarketos/rootfs.img using losetup.
+2. The hook attaches /data/local/tmp/pmos-rootfs.img using losetup.
 3. The ext4 image has filesystem label pmOS_root, allowing the existing blkid label lookup to discover the loop device.
 4. A cleanup hook bind-mounts the backing /data filesystem at /sysroot/data before switch_root, so the loop-backed rootfs file remains reachable after leaving the initramfs.
 
