@@ -244,3 +244,29 @@ IMPORTANT STORAGE CONCLUSIONS
   device-specific fstab can intentionally replace the generic one. This fix
   is not yet CI-verified; wait for the next build and inspect its APK install
   output. The LZMA pruning/initramfs path also remains unverified end-to-end.
+
+
+10. BUILD #63 FAILURE AND NEXT CI DIAGNOSTIC (2026-12-03)
+- BUILD #63:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47071906774
+  failed during "Initialize pmbootstrap for the GT-I9500 target". It did not
+  reach APKBUILD parsing, device package build, kernel build, rootfs install,
+  initramfs pruning or artifact upload. Therefore it does NOT test whether the
+  new APKBUILD replaces="postmarketos-baselayout" resolves the fstab ownership
+  conflict from #62.
+- The log showed pmbootstrap 3.13.0 enumerating vendors/devices/providers/UIs,
+  then emitting a blank "ERROR:" before init completed. The step did not print
+  pmbootstrap's internal work log, so the root cause is not yet known. Do not
+  attribute #63 to the fstab change.
+- The use of APKBUILD replaces is consistent with postmarketOS's own historical
+  package split for /etc/fstab and other config overrides:
+  https://gitlab.com/postmarketOS/pmaports/-/blob/0803bb4804a5bb2ec26581ab207aaa57f5c7702a/main/postmarketos-base/rootfs-etc-sudoers
+  The postmarketOS release-upgrade issue also documents replaces as the correct
+  mechanism when one package takes ownership of a file from another:
+  https://gitlab.com/postmarketOS/postmarketos-release-upgrade/-/issues/5
+- CI workflow was updated to provide a bounded set of blank default answers,
+  capture pmbootstrap init stdout/stderr, and print its internal log/workdir
+  diagnostics on failure. This is diagnostic instrumentation, not proof that
+  init is fixed. Await the next CI run before proceeding.
+- Important: #63 is a failure before the previous fstab conflict could be
+  retested. Keep this distinction in all progress reporting.
