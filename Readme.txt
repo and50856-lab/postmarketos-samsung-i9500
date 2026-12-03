@@ -10,9 +10,11 @@ CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
 - boot.img size in BUILD #71: 7,755,776 bytes; BOOT capacity: 8,388,608
   bytes; static margin: 632,832 bytes.
 - Rootfs: built and exported as rootfs/rootfs.tar.gz in the same artifact.
-  The ext4 image builder and host-validation step have now been added to CI;
-  BUILD #78 is running. No ext4 image artifact is verified yet, and initramfs
-  loop-mount integration remains unimplemented.
+  The ext4 image builder and host-validation step have been added to CI.
+  BUILD #78 reached image creation but failed because the image was undersized;
+  BUILD #80 is running with larger sizing reserve and build-cache exclusions.
+  No ext4 image artifact is verified yet; initramfs loop-mount integration
+  remains unimplemented.
 - No successful boot on the physical GT-I9500 has been demonstrated.
   No phone partition has been flashed or modified.
 - Historical sections below may describe the state at the time they were
@@ -747,3 +749,27 @@ NEXT SAFE MILESTONE AFTER BUILD #69
 - Earlier runs #75–#77 failed before creating a job because intermediate
   workflow edits accidentally split escaped newline format strings. Those
   mistakes were corrected; #78 is the first run against the repaired workflow.
+
+
+20. EXT4 IMAGE SIZING / ROOTFS CACHE FIX — BUILD #80 RUNNING (2026-12-03)
+- Excluded /var/cache/distfiles/* from rootfs.tar.gz. These are build-time
+  source archives and package downloads, not required runtime rootfs content.
+- Increased ext4 sizing reserve to 50% over allocated rootfs usage plus 512 MiB,
+  rounded to 64 MiB, with a 1 GiB minimum and 4 GiB hard ceiling. The builder
+  now prints the measured staging-tree allocation.
+- Fixed cleanup to remove the root-owned staging tree with sudo, so cleanup
+  cannot turn an otherwise successful build into a false failure.
+- BUILD #78 confirmed:
+  * kernel package build passed;
+  * genuine postmarketOS rootfs and initramfs build passed;
+  * Android boot.img packaging passed (7,757,824 bytes; 630,784 bytes
+    static margin in this run);
+  * independent boot-handoff static audit passed;
+  * ext4 image population failed because 640 MiB was insufficient.
+- BUILD #79 was superseded/cancelled when the next workflow update arrived.
+- BUILD #80:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47084539892
+  Commit: 2a15323eac35f5a46d52634212427d08e422f929.
+  At the time of this note it is running. Wait for the ext4 builder and inspect
+  the uploaded artifact before marking the image validated.
+- None of these CI changes writes to or flashes the phone.
