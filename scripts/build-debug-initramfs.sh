@@ -2,44 +2,53 @@
 set -eux
 
 if [ "$#" -ne 3 ]; then
-  echo "Usage: $0 <kernel.apk> <work-dir> <output-dir>" >&2
+  echo "Usage: $0 <kernel-artifact-dir> <work-dir> <output-dir>" >&2
   exit 2
 fi
 
-KERNEL_APK="$1"
+KERNEL_ARTIFACT_DIR="$1"
 WORK_DIR="$2"
 OUTPUT_DIR="$3"
 ROOT="$WORK_DIR/initramfs-root"
-KERNEL_DIR="$WORK_DIR/kernel-package"
 FLAVOR="postmarketos-samsung-i9500"
 
-test -s "$KERNEL_APK"
-mkdir -p "$ROOT" "$KERNEL_DIR" "$OUTPUT_DIR"
+test -s "$KERNEL_ARTIFACT_DIR/vmlinuz"
+test -s "$KERNEL_ARTIFACT_DIR/kernel.config"
+test -s "$KERNEL_ARTIFACT_DIR/kernel.release"
+test -d "$KERNEL_ARTIFACT_DIR/modules/3.4.113"
+mkdir -p "$ROOT" "$OUTPUT_DIR"
 
-# The GT-I9500 is ARMv7 and the kernel package is built as Alpine armhf.
-# Alpine v3.23 still publishes armhf packages; edge has moved to armv7.
+# This is the kernel exported by the same branch's successful pmbootstrap
+# validation artifact, not a historical APK from another branch.
+for option in \
+  CONFIG_MACH_UNIVERSAL5410=y \
+  CONFIG_MACH_JA=y \
+  CONFIG_BLK_DEV_INITRD=y \
+  CONFIG_RD_GZIP=y \
+  CONFIG_DEVTMPFS=y \
+  CONFIG_VT_CONSOLE=y \
+  CONFIG_FRAMEBUFFER_CONSOLE=y \
+  CONFIG_EXT4_FS=y \
+  CONFIG_BLK_DEV_LOOP=y \
+  CONFIG_MMC_BLOCK=y \
+  CONFIG_MMC_DW=y; do
+  grep -Fqx "$option" "$KERNEL_ARTIFACT_DIR/kernel.config"
+done
+grep -Fq 'console=ttySAC2,115200n8' "$KERNEL_ARTIFACT_DIR/kernel.config"
+
+# Bootstrap the diagnostic userspace with official Alpine 3.23 ARMHF packages.
 mkdir -p "$ROOT/etc/apk/keys"
 cp /alpine-keys/*.rsa.pub "$ROOT/etc/apk/keys/"
 printf '%s\n' "https://dl-cdn.alpinelinux.org/alpine/v3.23/main" > "$ROOT/etc/apk/repositories"
-
-# Bootstrap with Alpine 3.23 signing keys from the pinned aports revision.
-# Keep repository signature verification enabled.
-# apk's explicit keys-dir is a host-container path; pass the actual mounted directory.
 test -n "$(find "$ROOT/etc/apk/keys" -maxdepth 1 -type f -name '*.rsa.pub' -print -quit)"
 apk --root "$ROOT" --arch armhf --initdb --keys-dir "$ROOT/etc/apk/keys" \
   --repositories-file "$ROOT/etc/apk/repositories" --no-scripts add busybox-static
 
-tar -xzf "$KERNEL_APK" -C "$KERNEL_DIR" \
-  "boot/vmlinuz-$FLAVOR" \
-  "usr/lib/modules/3.4.113" \
-  "usr/share/kernel/$FLAVOR/kernel.config" \
-  "usr/share/kernel/$FLAVOR/kernel.release"
-
-install -D -m 0644 "$KERNEL_DIR/boot/vmlinuz-$FLAVOR" "$OUTPUT_DIR/zImage"
+install -D -m 0644 "$KERNEL_ARTIFACT_DIR/vmlinuz" "$OUTPUT_DIR/zImage"
+install -D -m 0644 "$KERNEL_ARTIFACT_DIR/kernel.config" "$ROOT/etc/kernel.config"
+install -D -m 0644 "$KERNEL_ARTIFACT_DIR/kernel.release" "$ROOT/etc/kernel.release"
 mkdir -p "$ROOT/lib/modules"
-cp -a "$KERNEL_DIR/usr/lib/modules/3.4.113" "$ROOT/lib/modules/"
-install -D -m 0644 "$KERNEL_DIR/usr/share/kernel/$FLAVOR/kernel.config" "$ROOT/etc/kernel.config"
-install -D -m 0644 "$KERNEL_DIR/usr/share/kernel/$FLAVOR/kernel.release" "$ROOT/etc/kernel.release"
+cp -a "$KERNEL_ARTIFACT_DIR/modules/3.4.113" "$ROOT/lib/modules/"
 
 mkdir -p "$ROOT/dev" "$ROOT/proc" "$ROOT/sys" "$ROOT/run" "$ROOT/tmp" "$ROOT/etc"
 chmod 0755 "$ROOT" "$ROOT/dev" "$ROOT/proc" "$ROOT/sys" "$ROOT/run"
@@ -48,11 +57,12 @@ mknod -m 600 "$ROOT/dev/console" c 5 1
 mknod -m 666 "$ROOT/dev/null" c 1 3
 mknod -m 666 "$ROOT/dev/zero" c 1 5
 mknod -m 666 "$ROOT/dev/tty" c 5 0
+mknod -m 600 "$ROOT/dev/tty0" c 4 0
 
 cat > "$ROOT/init" <<'INIT'
 #!/bin/busybox.static sh
 
-# Diagnostic initramfs only: never mount or modify phone partitions.
+# Diagnostic initramfs only: never mount or modify phone storage partitions.
 mount -t devtmpfs devtmpfs /dev 2>/dev/null || echo "WARN: devtmpfs mount failed"
 mount -t proc proc /proc 2>/dev/null || echo "WARN: proc mount failed"
 mount -t sysfs sysfs /sys 2>/dev/null || echo "WARN: sysfs mount failed"
@@ -61,12 +71,24 @@ mount -t tmpfs tmpfs /run 2>/dev/null || echo "WARN: tmpfs mount failed"
 if [ ! -c /dev/console ]; then
     mknod -m 600 /dev/console c 5 1 2>/dev/null || true
 fi
-exec </dev/console >/dev/console 2>&1
+if [ ! -c /dev/tty0 ]; then
+    mknod -m 600 /dev/tty0 c 4 0 2>/dev/null || true
+fi
+
+echo "[i9500-diag] early userspace reached" > /dev/kmsg 2>/dev/null || true
+# The exact GT-I9500 kernel build enables VT and framebuffer console. Prefer
+# tty0 so the diagnostic shell can appear on the phone display; retain the
+# serial-backed /dev/console as a fallback.
+if [ -c /dev/tty0 ]; then
+    exec </dev/tty0 >/dev/tty0 2>&1
+else
+    exec </dev/console >/dev/console 2>&1
+fi
 
 echo
 echo "=============================================="
-echo " Samsung Galaxy S4 GT-I9500 early userspace"
-echo " Alpine ARMHF / static BusyBox diagnostic shell"
+echo " Samsung Galaxy S4 GT-I9500 diagnostic shell"
+echo " Alpine ARMHF / static BusyBox"
 echo "=============================================="
 echo "Kernel release:"
 cat /etc/kernel.release 2>/dev/null || echo "unknown"
@@ -83,7 +105,7 @@ echo
 echo "Block devices (read-only listing):"
 cat /proc/partitions 2>/dev/null || true
 echo
-echo "No partitions are mounted. No storage writes are performed."
+echo "No storage partitions are mounted. No storage writes are performed."
 echo "Type 'help' for BusyBox applets."
 echo
 
@@ -98,8 +120,7 @@ VERSION_ID=3.23-armhf
 PRETTY_NAME="Alpine Linux 3.23 ARMHF diagnostic initramfs"
 OS
 
-# Create a deterministic gzip-compressed newc archive supported by the
-# kernel's CONFIG_RD_GZIP initramfs path.
+# The exact GT-I9500 kernel has CONFIG_RD_GZIP=y.
 (
   cd "$ROOT"
   find . -print | LC_ALL=C sort | cpio -o -H newc 2>/dev/null | gzip -9n
@@ -107,9 +128,9 @@ OS
 
 gzip -t "$OUTPUT_DIR/initramfs.cpio.gz"
 gzip -dc "$OUTPUT_DIR/initramfs.cpio.gz" | cpio -it 2>/dev/null > "$WORK_DIR/initramfs-file-list.txt"
-grep -F "init" "$WORK_DIR/initramfs-file-list.txt"
-grep -F "busybox.static" "$WORK_DIR/initramfs-file-list.txt"
-grep -F "modules.dep" "$WORK_DIR/initramfs-file-list.txt"
+grep -F "./init" "$WORK_DIR/initramfs-file-list.txt"
+grep -F "./bin/busybox.static" "$WORK_DIR/initramfs-file-list.txt"
+grep -F "./lib/modules/3.4.113/modules.dep" "$WORK_DIR/initramfs-file-list.txt"
 file "$ROOT/bin/busybox.static" | grep -F "ARM"
 file "$OUTPUT_DIR/zImage" | grep -F "ARM boot executable zImage"
 
@@ -118,27 +139,25 @@ GT-I9500 early-userspace diagnostic bundle
 ==========================================
 
 Contents:
-- zImage: experimental Linux 3.4.113 ARM kernel
-- initramfs.cpio.gz: minimal Alpine v3.23 ARMHF static-BusyBox diagnostic initramfs
+- zImage: kernel from the same successful pmbootstrap validation artifact
+- initramfs.cpio.gz: Alpine v3.23 ARMHF static-BusyBox diagnostic initramfs
+- boot-diagnostic.img: Android legacy boot image assembled offline by CI
+- boot-diagnostic-manifest.json: exact header, payload hashes and safety status
 
 Purpose:
-This bundle is for offline inspection and later controlled bring-up planning.
-The initramfs prints the kernel command line, CPU/memory information and
-/proc/partitions, then opens a BusyBox shell if a usable console is supplied.
-
-Build provenance:
-The CI package bootstrap installs BusyBox from the official Alpine v3.23 ARMHF
-repository with signature verification enabled. Alpine signing keys are pinned
-to an immutable aports revision and copied into the temporary target keyring.
+The diagnostic initramfs prints the kernel command line, CPU/memory
+information and /proc/partitions, then opens a BusyBox shell. It prefers the
+GT-I9500 virtual framebuffer terminal (/dev/tty0) and falls back to
+/dev/console. The diagnostic boot command line includes panic=0 so a kernel
+panic does not automatically restart after the normal five-second timeout.
 
 Safety:
-- NOT a flashable image or a postmarketOS release.
-- It does not contain a validated Android boot image.
-- It does not mount or write phone partitions.
-- Do not flash or boot this bundle until the bootloader handoff, console
-  arguments, recovery procedure and image layout have been independently
-  established.
-- Existing TWRP and LineageOS installation must remain untouched.
+- PACKAGING-ONLY diagnostic image; it has NOT been boot-tested on the handset.
+- It does not mount, format, erase or write any phone storage partition.
+- It does not use the USERDATA loop-root hook and does not search for pmOS_root.
+- Do not flash or boot this image until its header, kernel provenance, console
+  path and recovery procedure have been independently reviewed.
+- Keep the original BOOT/RECOVERY backups, TWRP and LineageOS installation.
 README
 
 (
@@ -148,5 +167,5 @@ README
 )
 
 test -s "$WORK_DIR/gt-i9500-early-userspace.tar.gz"
-echo "Early-userspace bundle created:"
+echo "Early-userspace diagnostic components created:"
 ls -lh "$WORK_DIR/gt-i9500-early-userspace.tar.gz" "$OUTPUT_DIR/initramfs.cpio.gz" "$OUTPUT_DIR/zImage"
