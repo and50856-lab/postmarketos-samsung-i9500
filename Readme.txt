@@ -1335,10 +1335,11 @@ original BOOT SHA-256 exactly:
 
 `e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45`
 
-This confirms BOOT p9 is byte-for-byte restored to the original backup.
-It does not by itself confirm that Android was subsequently booted. RECOVERY
-p10 was not written. No further phone partition writes are authorized by this
-record.
+This confirms BOOT p9 is byte-for-byte restored to the original backup. The
+user subsequently confirmed that Android/LineageOS booted normally after
+selecting the LineageOS boot entry (after an initial pause while choosing the
+boot target). RECOVERY p10 was not written. No further phone partition writes
+are authorized by this record.
 
 ### Independent reinspection of BUILD #91 artifact
 
@@ -1427,3 +1428,159 @@ not an end-to-end boot-flow test.
    isolated from the loop-root design. Any further phone test requires a new
    explicit approval after the diagnostic image and recovery plan are reviewed.
 4. Only after these tests, consider another controlled physical boot attempt.
+
+
+## 37. Official-source investigation after BUILD #91 bootloop (2026-12-03)
+
+### Phone recovery status update
+
+The user confirmed that Android/LineageOS boots normally after restoring the
+original BOOT p9. The original BOOT SHA-256 remains verified as
+`e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45`.
+The phone is recoverable and its normal Android installation is working.
+This does not identify the cause of the BUILD #91 reboot loop.
+
+### Boot image format and board geometry
+
+Official AOSP documentation describes legacy Android boot header v0 as the
+format for devices launched before Android 9. The GT-I9500 reference image
+uses this legacy format. BUILD #91 also uses v0, 2048-byte pages, kernel
+address `0x10008000`, ramdisk address `0x11000000`, tags address
+`0x10000100`, and no second-stage payload.
+
+The upstream LineageOS GT-I9500 BoardConfig confirms the board identity
+(`universal5410`, Exynos5410, ARMv7), base address `0x10000000`,
+2048-byte page size, and 8 MiB BOOT partition. These values are consistent
+with the generated offsets and the inspected original image. This makes a
+simple page-size or load-address mismatch less likely, but it does not prove
+that the bootloader accepted the image or transferred control correctly.
+
+Sources:
+- AOSP boot image header:
+  https://source.android.com/docs/core/architecture/bootloader/boot-image-header
+- Upstream GT-I9500 BoardConfig:
+  https://github.com/LineageOS/android_device_samsung_i9500/blob/lineage-16.0/BoardConfig.mk
+
+### ARM kernel handoff remains a major unknown
+
+The pinned Samsung kernel source has:
+- `MACHINE_START(UNIVERSAL5410, ...)`
+- `.atag_offset = 0x100`
+- machine type `MACH_UNIVERSAL5410 = 9999`.
+
+The generated image's tags address `0x10000100` is consistent with the
+source's ATAG offset and base address. However, the actual bootloader handoff
+registers and ATAG contents from the handset have not been captured.
+
+The Linux ARM boot protocol requires the bootloader to enter the kernel with
+r0=0, r1 containing the machine type for legacy ATAG boot, and r2 pointing to
+the ATAG list (or DTB where applicable). It also requires valid RAM
+initialization and boot data. A static boot.img header cannot prove these
+runtime conditions. A wrong machine ID, invalid ATAG pointer/list, memory map
+or bootloader/kernel entry mismatch can prevent the kernel from reaching
+initramfs.
+
+Source:
+- Linux kernel ARM boot protocol:
+  https://www.kernel.org/doc/html/latest/arch/arm/booting.html
+
+### Confirmed initramfs hook error-handling weakness
+
+The upstream postmarketOS initramfs `run_hooks()` implementation invokes
+each hook with `sh "$hook"` and does not propagate/check the hook's exit
+status. BUILD #91's USERDATA loop-root hook also uses `exit 0` in every
+failure branch. Therefore, if USERDATA is not found/mounted, the rootfs file
+is absent, loop setup fails, or the label is wrong, the hook logs an error but
+the parent continues into normal root discovery without the loop root.
+
+This is a confirmed code defect and must be fixed before another test. Merely
+changing hook `exit 0` to `exit 1` is insufficient because the parent
+`run_hooks()` ignores the status. The hook must set a checked state/error
+marker or the parent initramfs must explicitly abort when the opt-in
+USERDATA-root mode was requested and setup did not complete.
+
+If no root device is found, postmarketOS initramfs loops while waiting for
+`pmOS_root`. This is a plausible failure path, but by itself it does not
+prove why the handset visibly rebooted.
+
+Sources:
+- postmarketOS initramfs functions:
+  https://gitlab.com/postmarketOS/pmaports/-/blob/sdm625-msm8953/main/postmarketos-initramfs/init_functions.sh
+- postmarketOS initramfs development and reboot troubleshooting:
+  https://yuvadm.github.io/pmosweb/wiki/Initramfs-development/
+
+### Filesystem compatibility check against the exact pinned kernel
+
+The pinned Samsung kernel's ext4 feature support includes the 64-bit ext4
+incompat feature, extents and flex_bg. Its supported read-write
+RO_COMPAT feature list does not include metadata_csum. BUILD #91's rootfs
+image was deliberately created without metadata_csum, and its recorded
+feature set is compatible with the supported list; the earlier BUILD #87
+metadata_csum failure should therefore not be assumed to explain BUILD #91.
+The USERDATA ext4 filesystem was also inspected in TWRP and reported without
+metadata_csum or 64bit.
+
+This lowers the likelihood of the previously identified ext4 metadata-checksum
+problem, but it does not prove that the kernel successfully mounted USERDATA
+or the loop-backed rootfs during the failed boot.
+
+### Why the device may have rebooted
+
+No single root cause is established. Current evidence ranks the investigation
+areas as follows:
+
+1. **Kernel/bootloader handoff or an early kernel panic.** The runtime machine
+   ID, ATAG list, RAM map and kernel entry state are unknown. The kernel is
+   configured with `CONFIG_PANIC_TIMEOUT=5`, so a kernel panic can trigger an
+   automatic reboot after five seconds. This is a plausible explanation for a
+   repeating reboot, not evidence that a panic actually occurred.
+2. **USERDATA loop-root setup/root discovery.** The hook has confirmed
+   fail-open behavior and no functional CI test exists for the complete
+   USERDATA -> loop device -> `pmOS_root` discovery chain. A failed hook
+   could leave initramfs with no root filesystem.
+3. **Other early initramfs or driver failure.** The current artifact passed
+   static packaging checks, but no physical kernel console or initramfs log
+   was captured. Storage enumeration and driver initialization remain
+   unobserved.
+4. **Basic Android boot-image geometry.** This is currently less suspicious:
+   the legacy header version, page size, payload offsets, tags offset and
+   total image size are consistent with the inspected GT-I9500 reference
+   image and upstream board configuration. Runtime handoff is still not
+   verified.
+
+The previous read-back hash command used `count=3792` instead of the exact
+`3789` blocks, so the reported hash cannot verify the test image byte-for-byte.
+The original BOOT has since been restored and independently verified. Do not
+infer a flash corruption cause from that invalid comparison.
+
+### Logging and next safe engineering steps
+
+postmarketOS documentation states that initramfs output is normally redirected
+to `/pmOS_init.log`; adding `PMOS_NO_OUTPUT_REDIRECT` to the kernel command
+line disables that redirection for serial debugging. The failed attempt's
+volatile logs were not preserved after battery removal, and the current
+kernel config has no confirmed persistent crash-log path enabled.
+
+PC/CI-only next steps:
+1. Add functional CI tests for the loop-root hook using a temporary USERDATA
+   filesystem and loop-backed ext4 image; test success and every failure
+   branch.
+2. Correct the fail-open hook behavior with an explicit parent-checked error
+   marker.
+3. Build a separate diagnostic initramfs that does not depend on rootfs
+   discovery and can clearly distinguish kernel entry from initramfs entry.
+4. Prepare a serial/debug logging path and avoid automatic panic reboot in a
+   diagnostic build so a failure can be observed rather than immediately
+   restarting.
+5. Compare the original BOOT backup's raw header bytes with BUILD #91's header
+   if the original backup can be copied to the PC.
+6. Do not write another image to the phone until these checks and a recovery
+   plan are complete, and obtain fresh explicit approval before any new
+   partition write.
+
+**Conclusion:** BUILD #91's basic legacy image geometry is reasonably
+corroborated by AOSP and upstream GT-I9500 configuration. The strongest
+confirmed software defect is the USERDATA hook's fail-open handling; the
+highest-priority unknown is whether the kernel actually entered with the
+expected ARM machine/ATAG handoff. The physical reboot loop remains
+unexplained until diagnostic evidence distinguishes these paths.
