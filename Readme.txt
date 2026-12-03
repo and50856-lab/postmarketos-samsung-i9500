@@ -730,6 +730,17 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   At the time of this note, the job has started; final result and artifact
   contents are not yet verified. Do not describe the ext4 image as built until
   the CI step passes and the artifact is inspected.
+- The read-only Android audit identifies USERDATA as
+  /dev/block/platform/dw_mmc.0/by-name/USERDATA -> /dev/block/mmcblk0p21.
+  Android currently mounts it as ext4 at /data, read-write; the audit reported
+  it unencrypted with about 6.3 GiB free. This is Android's by-name path and
+  must NOT be assumed to exist in postmarketOS initramfs; discovery of the
+  corresponding block node there still needs a safe verification.
+- The BUILD #71 rootfs archive contains 2,448 entries and 258,751,907 bytes
+  of uncompressed file payload. The new sizing formula therefore predicts
+  an ext4 image around 640 MiB (estimate only; CI must report actual size).
+  Recheck free space before any future deployment because the Android /data
+  contents may have changed since the audit.
 - This is only a host-side image construction/consistency test. It does NOT
   implement or validate initramfs discovery of a regular file on Android
   USERDATA, loop setup at boot, bind-mount cleanup, or physical-device boot.
