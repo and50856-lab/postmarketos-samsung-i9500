@@ -905,3 +905,47 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   expects /dev/mmcblk0p21, then /data/pmos-root.ext4.
 - No device writes, flashing, or physical boot test have occurred.
 
+24. BUILD #91 SUCCESS AND DOWNLOADED ARTIFACT AUDIT
+- BUILD #91 run:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47089960037
+  Run ID 47089960037, commit 246d5072ad3cbc031cc668ec1cbb42eb452c60b4,
+  conclusion success. The validate job completed successfully.
+- Artifact ID 15712075133, name gt-i9500-postmarketos-boot-assets,
+  uploaded size 84,295,202 bytes, GitHub SHA-256:
+  e5c3efeca1bd92819419143860787c8a66b8b4d0ba3e982010f9e6bc77bf89c6.
+  Downloaded as gt-i9500-build91.zip. The downloaded archive SHA-256
+  independently matches the GitHub artifact digest. All 11 entries listed in
+  SHA256SUMS were independently recomputed and match.
+- Artifact contains genuine postmarketOS ARMv7 rootfs archive (29,612,600
+  bytes), ext4 rootfs image (1,073,741,824 bytes), kernel 3.4.113, initramfs
+  (3,614,007 bytes), boot.img and boot-loop-test.img (each 7,759,872 bytes),
+  manifests, kernel config, System.map and module metadata.
+- Both Android legacy boot header v0 images fit the 8 MiB BOOT partition:
+  7,759,872 / 8,388,608 bytes, leaving 628,736 bytes. Static checks passed.
+  Default boot.img cmdline is buildvariant=userdebug. Separate
+  boot-loop-test.img cmdline is exactly
+  "buildvariant=userdebug pmos.rootfs=userdata". Both manifests explicitly
+  state PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING.
+- CI ext4 validation reports the exact target-kernel-compatible feature list:
+  has_journal ext_attr resize_inode dir_index filetype extent 64bit flex_bg
+  sparse_super large_file huge_file dir_nlink extra_isize. metadata_csum is
+  absent. Geometry is 262,144 x 4,096 = 1,073,741,824 bytes, label pmOS_root.
+  Read-only e2fsck completed all five passes and the CI host mounted the image
+  read-only successfully. This resolves the specific BUILD #87 metadata_csum
+  incompatibility at the filesystem-image level.
+- Initramfs independently decompressed from LZMA-alone to 7,896,656 bytes.
+  It contains 175 newc CPIO entries and both expected custom hook paths:
+  hooks-extra/00-i9500-userdata-loop-root.sh and
+  hooks-cleanup/99-i9500-userdata-loop-root.sh.
+- Scope and limitations: this is the first complete successful CI packaging
+  and host-validation run for the real kernel + initramfs + postmarketOS rootfs
+  + Android boot images. It is NOT evidence of a successful boot on GT-I9500.
+  Bootloader handoff, device tree/ATAG behavior, MMC enumeration, USERDATA
+  mounting, loop setup, root discovery, switch_root and hardware drivers remain
+  untested on the handset. No desktop environment is included (pmbootstrap
+  config still sets ui=none); this image is a minimal console-oriented base.
+- Do not flash or copy this image to the phone yet. Before any device write,
+  require a full verified USERDATA backup and verified raw BOOT backup stored
+  off-device, preserve TWRP recovery, and prepare tested restore instructions.
+  No phone partitions have been written and no physical boot test occurred.
+
