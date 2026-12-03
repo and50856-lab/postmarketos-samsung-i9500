@@ -134,6 +134,44 @@ configured in the board support. This is promising for early boot diagnostics,
 but the correct UART port, console arguments, and physical access path need
 verification before relying on it.
 
+## Android device-tree BoardConfig cross-check
+
+The public LineageOS 16.0 device-tree configuration provides a second,
+independent cross-check for the boot-image geometry:
+
+- Device tree: [exynos5410/android_device_samsung_ja3gxx](https://github.com/exynos5410/android_device_samsung_ja3gxx), branch `cm-14.1`, commit `9d226a1b7be20bc121c05a57b46cda39d8d16cbb`.
+- Common tree: [exynos5410/android_device_samsung_exynos5410-common](https://github.com/exynos5410/android_device_samsung_exynos5410-common), branch `cm-14.1`, commit `266d6146ea650967b9cc837328b5b5a5809ecfc0`.
+
+The device `BoardConfig.mk` selects SoC `exynos5410`, kernel config
+`lineageos_ja3gxx_defconfig`, and the universal5410 recovery fstab. Its
+included `BoardConfigCommon.mk` sets:
+
+| BoardConfig value | Configured value | Cross-check |
+|---|---:|---|
+| `TARGET_BOOTLOADER_BOARD_NAME` | `universal5410` | Matches the kernel machine descriptor name |
+| `TARGET_ARCH_VARIANT` | `armv7-a-neon` | ARMv7-A with NEON |
+| `TARGET_CPU_VARIANT` | `cortex-a15` | Exynos 5410 big-core target |
+| `BOARD_KERNEL_BASE` | `0x10000000` | Matches the base implied by the supplied boot header |
+| `BOARD_KERNEL_PAGESIZE` | `2048` | Matches both supplied Android images |
+| `BOARD_BOOTIMAGE_PARTITION_SIZE` | `8388608` | 8 MiB, same size as supplied boot.img |
+| `BOARD_RECOVERYIMAGE_PARTITION_SIZE` | `8388608` | 8 MiB, same size as supplied recovery.img |
+| `BOARD_FLASH_BLOCK_SIZE` | `4096` | Android flash block setting; distinct from boot page size |
+| `BOARD_SYSTEMIMAGE_PARTITION_SIZE` | `2898264064` | Expected build configuration only |
+| `BOARD_CACHEIMAGE_PARTITION_SIZE` | `2172649472` | Expected build configuration only |
+| `BOARD_USERDATAIMAGE_PARTITION_SIZE` | `9604939776` | Expected build configuration only |
+
+The base address and page size independently corroborate the values extracted
+from the two supplied boot images. The boot/recovery partition sizes also
+match the 8 MiB source files. The system/cache/userdata values are Android
+build-time expectations, **not verified live partition sizes**; the actual
+phone must still be queried read-only before choosing a rootfs location or
+writing anything.
+
+The two checked BoardConfig files do not define an explicit
+`BOARD_KERNEL_CMDLINE` or `BOARD_MKBOOTIMG_ARGS`. This does not prove that
+no vendor build layer adds them, but the runtime command line and complete
+bootloader handoff remain unverified.
+
 ## Kernel configuration gaps for a Linux userspace
 
 The candidate Android defconfig contains several notable omissions or Android
