@@ -2,7 +2,7 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-03
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 45 is the latest update)
+CURRENT VERIFIED STATUS (section 46 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
 - BUILD #91's first physical postmarketOS boot attempt caused a reboot loop.
@@ -34,15 +34,19 @@ CURRENT VERIFIED STATUS (section 45 is the latest update)
   identical to the successful #106 kernel artifact. The diagnostic initramfs
   only mounts devtmpfs/proc/sysfs/tmpfs, then opens BusyBox; it does not mount
   or write USERDATA or invoke the postmarketOS loop-root hook.
-- Diagnostic image #24 has not been boot-tested on the handset. Static CI
-  validation does not prove that Samsung's bootloader accepts the image or
-  that the kernel reaches early userspace. The cause of the earlier BUILD #91
-  reboot loop remains unknown.
-- No new phone partition writes are authorized. Preserve LineageOS, TWRP,
-  original BOOT/RECOVERY backups, USERDATA and the prepared rootfs file.
-- Read sections 42–45 for the latest build, diagnostic image and exact
-  kernel-filesystem compatibility findings. Older sections preserve history
-  and may contain superseded status.
+- Diagnostic image #24 was written by the user to BOOT p9 in TWRP after
+  explicit approval. The user verified the source image SHA-256 before the
+  write and verified the read-back BOOT contents against the same SHA-256.
+  The exact image hash is
+  751a0356961cb59f54d95ccd6d54bd75ef83911da3be5074a557f95023b76f30.
+  The original BOOT backup remains on microSD with its independently known
+  hash. The diagnostic image has NOT yet been boot-tested on the handset.
+- This controlled write touched BOOT p9 only. RECOVERY p10 and USERDATA p21
+  were not part of the operation. Do not infer a successful boot from the
+  successful write/read-back verification.
+- Read sections 42–46 for the latest build, diagnostic image, kernel/ext4
+  compatibility and physical write-verification findings. Older sections
+  preserve history and may contain superseded status.
 
 PURPOSE
 This file is a compact handoff for continuing the project in a new ChatGPT chat.
@@ -2119,3 +2123,57 @@ rootfs image are distinct filesystems with distinct feature sets.
 External reference for the Linux 3.4 ext4 feature definitions and supported
 feature masks:
 https://kernel.googlesource.com/pub/scm/linux/kernel/git/lizf/linux-3.4.y/+/7505ceaf863590b24a4c0c83b64817d26e0d51e3/fs/ext4/ext4.h
+
+
+## 46. Diagnostic image written to BOOT and read-back checksum verified (2026-12-03)
+
+### User-performed TWRP operation
+
+After the diagnostic artifact #24 was independently reviewed and the user
+explicitly approved a controlled BOOT-only test, the user copied
+`boot-diagnostic.img` to the microSD card and ran the following read-only
+preflight checks in TWRP:
+
+- `/external_sd/boot-diagnostic.img`: 5,423,104 bytes.
+- `/external_sd/I9500_BACKUP/BOOT.img`: 8,388,608 bytes.
+- Diagnostic image SHA-256:
+  `751a0356961cb59f54d95ccd6d54bd75ef83911da3be5074a557f95023b76f30`.
+- Original BOOT backup SHA-256:
+  `e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45`.
+- Live BOOT partition size from
+  `blockdev --getsize64 /dev/block/mmcblk0p9`: 8,388,608 bytes (8 MiB).
+
+The user then wrote only the diagnostic image to BOOT p9:
+
+```sh
+dd if=/external_sd/boot-diagnostic.img of=/dev/block/mmcblk0p9 bs=4096
+sync
+```
+
+The write reported `1324+0` blocks. The user independently read back
+exactly 1,324 blocks (5,423,104 bytes) from BOOT p9 and calculated SHA-256.
+The read-back hash matched the complete diagnostic image hash exactly:
+
+`751a0356961cb59f54d95ccd6d54bd75ef83911da3be5074a557f95023b76f30`.
+
+### What this establishes
+
+- The expected diagnostic image was present on the microSD card.
+- The original BOOT backup was present and its hash matched the previously
+  recorded original backup hash.
+- BOOT p9 has the expected 8 MiB capacity.
+- The diagnostic image write completed and its full-length read-back
+  checksum matched byte-for-byte.
+- The verified write target was BOOT p9 only; this operation did not write
+  RECOVERY p10 or USERDATA p21.
+
+### What remains unverified
+
+The phone has not yet been rebooted with this diagnostic image. Therefore
+there is no physical evidence yet that the Samsung bootloader accepts it,
+that the kernel reaches early userspace, or that the UART/framebuffer
+diagnostic shell appears. The earlier BUILD #91 reboot-loop cause remains
+unknown. Keep the original BOOT backup available for recovery.
+
+**Status:** diagnostic BOOT write and exact read-back SHA-256 verification
+PASS. Physical diagnostic boot: NOT YET TESTED.
