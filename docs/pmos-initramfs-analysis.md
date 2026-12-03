@@ -49,7 +49,7 @@ The following files are **not** in the #44 artifact:
 
 The CI log shows that the full postmarketOS rootfs existed in the temporary runner workspace and was used to generate the initramfs. However, the #44 workflow revision only exported the kernel image, config, modules, initramfs and extracted initramfs tree. It did not preserve the complete rootfs as a downloadable archive.
 
-A later workflow revision adds the missing exports, including System.map, kernel.release, rootfs tarball, checksums and a manifest. That revision still requires a successful run; runs #45 and #46 stopped during kernel preparation because of ccache permissions.
+A later workflow revision adds the missing exports, including System.map, kernel.release, rootfs tarball, checksums and a manifest. Runs #47 and #48 validated kernel compilation, rootfs installation and mkinitfs generation, but rootfs tar export failed because the runner could not read root-owned files. The rootfs chroot also exposed a private signing-key mount under `/mnt/pmbootstrap`, so the corrected workflow now archives as root while excluding `/mnt`, uses a random one-time CI password, and checks for private keys. Run #51 is validating that revision.
 
 ## What the actual initramfs does
 
