@@ -25,6 +25,13 @@ That exceeds the 8 MiB partition by 2,334,720 bytes. The current gzip initramfs 
 
 The original stock boot and recovery images were each 8 MiB and their payloads fit their containers. The stock boot image had a 4,391,792-byte kernel and a 1,716,684-byte ramdisk; the stock recovery image had a 3,773,688-byte kernel and a 3,912,743-byte ramdisk. This does not mean the postmarketOS assets fit.
 
+
+### Additional kernel-memory and stock-recovery checks
+
+The supplied stock recovery image is also an 8 MiB legacy Android boot image and carries a 3,912,743-byte LZMA-alone ramdisk. This confirms that an LZMA ramdisk is already used in the GT-I9500 recovery image format; the BUILD #51 custom kernel independently has CONFIG_RD_LZMA=y. The stock recovery kernel is not the same kernel as the postmarketOS build, so this is format precedent rather than proof of the custom image booting.
+
+BUILD #51 System.map reports _text at 0xc0008000 and _end at 0xc0c6d528, a final linked kernel footprint of 0x00c65528 (12,997,928 bytes). Applying the inspected physical kernel load address 0x10008000 gives an estimated end at 0x10c6d528. The stock boot header places the ramdisk at 0x11000000, leaving a calculated 3,746,520-byte gap between the final kernel image footprint and ramdisk start. This is a useful static overlap check, but the actual decompressor workspace, bootloader memory map and ATAG/DT handoff remain unverified.
+
 ## 2. LZMA + ext4-only initramfs proof of concept
 
 BUILD #51 kernel config confirms:
@@ -57,7 +64,9 @@ postmarketOS mkinitfs supports LZMA compression and configurable initramfs hooks
 - https://postmarketos.org/edge/2023/03/09/mkinitfs-2.0/
 - https://git.solarcene.community/smallsolar/postmarketos-mkinitfs/compare/recurse-hooks..2.2.2
 
-The next CI task is to set deviceinfo_initfs_compression to lzma, apply the same pruning in a reproducible script, and assert that the complete packed boot image remains below 8,388,608 bytes. Do not flash it.
+The next CI task is to set deviceinfo_initfs_compression to lzma, apply the same pruning in a reproducible script, and assert that the complete packed boot image remains below 8,388,608 bytes. The experiment branch is doing this. Do not flash it.
+
+Known tooling caveat: pmbootstrap initfs extract has a documented bug where it assumes gzip even though mkinitfs supports other formats (including LZMA). The experiment workflow therefore validates/decompresses the CPIO with its own Python script instead of calling that helper: https://gitlab.com/postmarketOS/pmbootstrap/-/work_items/2218.
 
 ## 3. Rootfs stored as a file on Android /data: plausible, not implemented
 
