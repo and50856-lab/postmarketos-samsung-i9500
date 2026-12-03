@@ -1179,3 +1179,25 @@ Before writing the BUILD #91 test boot image, the user rebooted into TWRP and in
 The test image is 628736 bytes smaller than the BOOT partition. These checks confirm the intended target, image size, source accessibility, and presence of the existing BOOT/RECOVERY backups. They do not by themselves prove a successful device boot.
 
 Planned operation: write only `/data/media/0/boot-loop-test.img` to `/dev/block/mmcblk0p9`, then run `sync` and verify the BOOT read-back SHA256 against `f43154f0509e858752e23874693ca8fdf8ed4bed1bea30c58e7c35d9867aa7cf`. Do not modify USERDATA or RECOVERY. Physical boot test remains pending until performed and observed.
+
+
+## 34. Final TWRP preflight passed; BOOT write authorized and next (2026-12-03)
+
+The user completed the final read-only checks in TWRP immediately before the controlled BOOT test:
+
+- BOOT by-name entry displayed/resolved as `/dev/block/platform/dw_mmc.0/by-name/BOOT -> /dev/block/mmcblk0p9`.
+- `ls -l /dev/block/mmcblk0p9` confirmed the block device exists.
+- `blockdev --getsize64 /dev/block/mmcblk0p9` returned `8388608` bytes (8 MiB).
+- `wc -c < /data/media/0/boot-loop-test.img` returned `7759872` bytes.
+- `/external_sd/I9500_BACKUP/` contains `BOOT.img` and `RECOVERY.img`, each shown as 8.0 MiB.
+- Mount output confirmed `/dev/block/mmcblk0p21` is mounted read-write on `/data` (ext4), and `/dev/block/mmcblk1p1` is mounted read-write on `/external_sd` (vfat).
+
+The image is 628,736 bytes smaller than BOOT. All final preflight values match the expected target and artifact. Keep Data mounted while reading the source file from `/data/media/0`. The user has authorized writing the BUILD #91 `boot-loop-test.img` to BOOT p9 only. RECOVERY p10 and USERDATA p21 must not be written, erased, formatted, or otherwise modified by the flashing operation.
+
+Next operation (not yet confirmed executed at the time of this entry):
+```sh
+dd if=/data/media/0/boot-loop-test.img of=/dev/block/mmcblk0p9 bs=4096
+sync
+dd if=/dev/block/mmcblk0p9 bs=2048 count=3792 2>/dev/null | sha256sum
+```
+Expected read-back SHA-256: `f43154f0509e858752e23874693ca8fdf8ed4bed1bea30c58e7c35d9867aa7cf`. This hashes exactly 7,759,872 bytes from BOOT. Until the write and read-back result are reported, do not claim the image has been flashed or the physical device has booted postmarketOS.
