@@ -1,80 +1,80 @@
-# Porting status — GT-I9500
+# Porting status — Samsung Galaxy S4 GT-I9500
 
-Last updated: 2026-12-02.
+Last reviewed: 2026-12-03  
+Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-## Confirmed target facts
+## Target
 
-- Long-term graphical desktop target: **KDE Plasma Desktop**. Plasma version and graphics backend remain to be determined; ARMv7 package availability and PowerVR SGX544MP3 acceleration are open constraints.
-- Exact target: Samsung Galaxy S4 **GT-I9500**, not GT-I9505.
-- Board identifiers: `ja3g` / `ja3gxx`.
-- SoC: Exynos 5410.
-- Architecture: 32-bit ARMv7 (Cortex-A15/A7); postmarketOS userspace architecture must be `armv7`, not `armhf` (which is ARMv6).
+- Device: Samsung Galaxy S4 **GT-I9500** (not GT-I9505).
+- Board aliases: `ja3g` / `ja3gxx`.
+- SoC: Samsung Exynos 5410.
+- Userspace architecture: postmarketOS `armv7` (32-bit hard-float ARM; distinct from the old ARMv6 `armhf` target name).
 - RAM: 2 GB.
 - GPU: PowerVR SGX544MP3.
-- Existing phone installation: TWRP 3.1.1-0 and LineageOS 16.0; preserve both during development.
+- Existing installation: LineageOS 16.0 and TWRP 3.1.1-0; preserve both.
+- Long-term desktop target: KDE Plasma Desktop. Version, graphics backend and ARMv7 package availability remain open questions.
 
-## Existing kernel reference
+## Kernel source and configuration
 
-Best matching source: https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410  
-Branch: `cm-14.1-phonas`  
-Pinned commit: `aa57b6327ea617be33c9f14007fa6acde2a53469`  
-Defconfig: `arch/arm/configs/lineageos_ja3gxx_defconfig`
+Best current source match: [david921518/exynos5410_android_kernel_samsung_exynos5410](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410), branch `cm-14.1-phonas`, commit `aa57b6327ea617be33c9f14007fa6acde2a53469`, defconfig `lineageos_ja3gxx_defconfig`.
 
-The phone reported `3.4.113-gaa57b6327ea`. The candidate source Makefile says 3.4.113, and its commit hash begins with `aa57b6327ea`. This is a strong source match, not yet a reproducible binary match. The generated defconfig header's 3.4.67 text is stale metadata.
+The phone reported `3.4.113-gaa57b6327ea`; the source Makefile reports 3.4.113 and the pinned commit begins with the same hash-like suffix. This is a strong source match, not a reproduced binary identity.
 
-The candidate defconfig selects Exynos5410, UNIVERSAL5410_3G_REV00 and MACH_JA. It already enables modules, swap, gzip/LZMA initramfs support, VT, Synaptics RMI touch, Cypress touchkeys, the S6E8FA0 panel path and BCM4335 Wi-Fi. Notable userspace gaps in the original defconfig are devtmpfs, VT console and framebuffer console; the experimental postmarketOS config fragment enables these and CI confirms that they resolve in the built kernel configuration.
+The package build merges `kernel/config-postmarketos.fragment`. CI verifies that the resolved kernel configuration includes devtmpfs, VT console, framebuffer console and embedded config support, alongside Exynos5410, MMC, ext4 and initramfs support.
 
-## Actual boot/recovery image analysis
+## Completed and verified
 
-The two supplied images were analyzed previously and the results are recorded in `docs/actual-boot-image-analysis.md`:
+- Repository/device scaffold and safety policy.
+- Pinned kernel source and source/configuration audits.
+- Analysis of the supplied Android `boot.img` and `recovery.img`; facts are recorded in [actual boot image analysis](actual-boot-image-analysis.md).
+- Board source audit covering legacy machine descriptor/ATAG path, eMMC/SD, display, touch, Wi-Fi/BT and serial console.
+- Device package metadata and selectable downstream kernel subpackage.
+- ARMv7 kernel APK built through current pmbootstrap in successful validation runs.
+- Kernel package installed into a genuine postmarketOS rootfs in CI.
+- Genuine postmarketOS rootfs installation completed in runs #42 and #44.
+- `postmarketos-mkinitfs` generated the initramfs in runs #42 and #44; CI also extracted and inspected it.
+- Kernel image, resolved config, release metadata, System.map, modules and initramfs exported in successful run #44.
 
-- Both are 8 MiB legacy Android boot images with 2048-byte pages.
-- Kernel address: `0x10008000`; ramdisk address: `0x11000000`.
-- Boot ramdisk: gzip; contains `init.universal5410.rc`, `ueventd.universal5410.rc`, and `fstab.universal5410`.
-- Recovery ramdisk: LZMA; contains `twrp.fstab` with partition labels.
-- The images do not declare a second-stage payload or DTB in the legacy header.
+## Build history and artifact boundary
 
-These facts do not establish the bootloader's actual runtime ATAG/DT handoff or the kernel command line.
+- [BUILD #42](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46918468521) — successful package/kernel/rootfs/initramfs build. Artifact ID `15625697456`, 29,602,486 bytes, SHA-256 `c9016fbeaaca0ca622ed56755dc65417258d299ec2c6dcdeff07eb293419577f`.
+- [BUILD #44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) — successful repeat. Artifact ID `15630510823`, 33,783,866 bytes, SHA-256 `cec068d1ed37c5ffa4b6747a459e2a121f59bfd3a9c4545835986ff294e0f84d`.
+- The successful #42/#44 workflow versions exported kernel-related files and initramfs, but did not export a complete rootfs tar archive. The rootfs existed in the ephemeral CI workspace and was used to generate initramfs.
+- The later workflow revision adds a complete `rootfs/rootfs.tar.gz`, checksums and a build manifest. Runs #45 and #46 did not reach rootfs installation: kernel preparation stopped because ccache could not create a temporary file under `/home/pmos/.ccache/tmp` (permission denied). This is a CI filesystem ownership issue, not a kernel compiler/source diagnostic.
 
-## Work completed in this repository
+## Remaining engineering work
 
-- Repository scaffold and safety policy.
-- Source audit pinned to the likely matching Linux 3.4.113 commit.
-- Read-only analysis of the supplied boot/recovery images and ramdisks.
-- Board bring-up audit for eMMC/SD, panel, touch, Wi-Fi/BT and legacy ARM machine descriptor.
-- Experimental kernel-build workflow using Linaro GCC 5.5. GitHub Actions successfully compiled the postmarketOS-configured ARM `zImage`; CI extracted the embedded config from the compressed image and verified it byte-for-byte against the resolved `.config`.
-- Initial device package metadata scaffold at `device/testing/device-samsung-i9500/`.
-- Proposed kernel config fragment at `kernel/config-postmarketos.fragment`.
-- A dedicated kernel APKBUILD successfully produced an Alpine `armhf` package in earlier Actions runs. This was a successful compiler/package milestone, but `armhf` is the wrong postmarketOS userspace architecture for this ARMv7 phone and must be rebuilt as `armv7` before it can be used in a current rootfs.
-- A minimal Alpine v3.23 ARMHF diagnostic initramfs was built and inspected in an earlier Actions run. It is Alpine early userspace only, not a postmarketOS rootfs, not generated by postmarketOS `mkinitfs`, and not a flashable Android boot image.
-- The full CI artifact/run inventory is maintained in [ci-artifact-inventory.md](ci-artifact-inventory.md).
+### 1. CI artifact completion
+- [ ] Repair native-chroot ccache ownership before kernel compilation.
+- [ ] Complete a successful run of the current workflow.
+- [ ] Validate and retain the complete rootfs tar archive with the kernel/initramfs files and SHA-256 manifest.
+- [ ] Inspect the archive layout and confirm that it can be extracted onto a Linux filesystem while preserving numeric ownership, symlinks and metadata.
 
-## Current rootfs blocker — architecture correction
+### 2. Read-only phone audit
+- [ ] Run `scripts/collect-device-info.ps1` from PowerShell with the phone booted normally into LineageOS and USB debugging authorized.
+- [ ] Review `/proc/cmdline`, product properties, eMMC partition names/sizes and current mounts.
+- [ ] Do not read raw EFS contents or write to any block device.
 
-The current CI log exposed the exact rootfs dependency failure: `postmarketos-base-openrc` requires `esystemd-sysusers`, `esystemd-sysusers-openrc`, `esystemd-tmpfiles`, and `esystemd-tmpfiles-openrc`, but these packages are not published for `armhf`.
+### 3. Boot protocol and first-boot preparation
+- [ ] Establish whether the bootloader passes legacy ATAGs, a DTB, or another handoff; the kernel source's machine type 9999 is not proof of the runtime value.
+- [ ] Establish the actual kernel command line and serial console path.
+- [ ] Validate kernel/initramfs compatibility and rootfs discovery.
+- [ ] Determine safe rootfs placement and Android boot-image repacking parameters.
+- [ ] Build and statically inspect a test boot image, then establish a tested recovery route before considering a controlled boot.
 
-This is not a random missing dependency. postmarketOS/Nura dropped its `armhf` package builds in June 2026 because that architecture targets ARMv6; ARMv7 devices must use the separate `armv7` architecture. The GT-I9500's Exynos 5410 is ARMv7. The device metadata and kernel package were incorrectly marked `armhf`.
+### 4. Hardware and desktop
+- [ ] Verify minimal boot, initramfs, devtmpfs and internal eMMC first.
+- [ ] Then investigate display/backlight, touch/keys, USB, Wi-Fi/BT, audio, sensors, charging/power and GPU.
+- [ ] Only after a minimal system works, investigate a compatible KDE Plasma Desktop and graphics stack.
 
-The port now switches its pmbootstrap userspace/package architecture to `armv7`, and CI generates `musl-armv7` / `gcc-armv7`. The kernel itself remains a 32-bit ARM `ARCH=arm` build using the pinned Linaro hard-float cross-toolchain. The next CI run must confirm that the new architecture passes package generation, kernel packaging and rootfs installation; this correction is not considered validated until those steps succeed.
+## Not yet achieved
 
-## Current limitations
-
-- The kernel has compiled in CI, but the previously produced `armhf` package is not the correct userspace target and the new `armv7` package build must be revalidated.
-- The postmarketOS rootfs and mkinitfs initramfs have not yet completed successfully.
-- The bootloader's actual ATAG/DT handoff, console arguments, initramfs handoff and eMMC behavior remain unverified.
+- No Android `boot.img` containing the postmarketOS kernel/initramfs has been generated.
 - No boot test has been performed.
-- No partition has been modified.
-- No hardware feature is claimed to work under postmarketOS.
-
-## Next engineering milestones
-
-1. Validate the corrected ARMv7 device and kernel packages against current pmbootstrap/pmaports tooling.
-2. Build a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs with verified package signatures; do not substitute the diagnostic Alpine initramfs.
-3. Establish the bootloader's actual ATAG/DT handoff and usable console arguments.
-4. Validate early init, devtmpfs and internal eMMC detection without writing to the phone.
-5. Only then design Android boot-image packaging and a controlled, recoverable test boot.
-6. After minimal boot is proven, work through display/touch/USB/Wi-Fi/audio/power and the KDE Plasma graphics stack.
+- No phone partition has been modified.
+- No hardware feature is yet claimed to work under postmarketOS.
+- No KDE Plasma session or working GPU acceleration exists.
 
 ## Safety
 
-Do not flash any kernel, boot image, recovery image or rootfs from this repository. Keep the existing LineageOS/TWRP installation and the original backups intact. A successful kernel compilation is not a bootable postmarketOS release.
+Do not flash any kernel, boot image, recovery image or rootfs from this repository. Preserve the current LineageOS/TWRP installation and original backups. A successful CI build is not proof of handset bootability.
