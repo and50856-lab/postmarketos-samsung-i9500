@@ -1,0 +1,4 @@
+# The Android boot image carries the kernel and initramfs. This device does
+# not use a separate postmarketOS boot partition for the initial boot flow.
+# Keep a regular non-root mount entry so initramfs does not wait for pmOS_boot.
+tmpfs /tmp tmpfs mode=1777,nosuid,nodev 0 0
