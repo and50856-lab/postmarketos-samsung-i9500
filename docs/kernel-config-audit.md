@@ -99,12 +99,15 @@ Other caveats:
 
 ## Engineering conclusion
 
-The likely matching 3.4.113 source has a much better starting configuration
-than the older 3.4.67-generated config audit implied. Modules, swap, gzip
-initramfs decompression, VT, and user namespaces are already enabled. The
-biggest immediate userspace gap is devtmpfs, followed by the disabled VT and
-framebuffer console paths.
+The original Android defconfig lacks devtmpfs, VT console, framebuffer console
+and embedded config support. The checked-in postmarketOS config fragment adds
+these options, and the resolved configuration was successfully built and
+packaged in pmbootstrap runs #42 and #44. The package was installed into a
+genuine postmarketOS rootfs and used to generate an initramfs.
 
-Do not blindly change the config and flash the result. First build the source
-reproducibly, preserve the original boot/recovery images, and validate image
-format and boot handoff without risking the installed system.
+The remaining problem is no longer resolving these Kconfig options or
+compiling the kernel. It is proving that the built kernel can be entered by the
+GT-I9500 bootloader, receives valid board data/ATAGs and command-line
+parameters, hands off to the generated initramfs, and discovers the intended
+root filesystem. Preserve the original boot/recovery images and do not flash
+an experimental image before those steps are verified.
