@@ -27,8 +27,21 @@ fail() {
 	echo "[i9500-loop-root] FATAL: $message" >&2
 	printf '%s\n' "$message" > "$error_file" 2>/dev/null || true
 	if [ -n "$loopdev" ]; then
-		losetup --detach "$loopdev" 2>/dev/null || true
-		loopdev=""
+		detach_dev=$loopdev
+		losetup --detach "$detach_dev" 2>/dev/null || true
+		attempt=0
+		while [ "$attempt" -lt 10 ]; do
+			if ! losetup "$detach_dev" >/dev/null 2>&1; then
+				loopdev=""
+				break
+			fi
+			sleep 1
+			attempt=$((attempt + 1))
+		done
+		if [ -n "$loopdev" ]; then
+			echo "[i9500-loop-root] WARNING: $detach_dev remains busy; preserving USERDATA mount" >&2
+			userdata_mounted=0
+		fi
 	fi
 	if [ "$userdata_mounted" -eq 1 ]; then
 		umount "$userdata_mount" 2>/dev/null || true
@@ -66,17 +79,25 @@ if [ ! -f "$rootfs_file" ] || [ -L "$rootfs_file" ]; then
 	fail "rootfs image missing or is a symlink: $rootfs_file"
 fi
 
+# Probe the regular image file before allocating a loop device. This avoids
+# opening a bad/mislabeled image as a loop backing file and makes cleanup safe.
+file_type=$(blkid -s TYPE -o value "$rootfs_file" 2>/dev/null || true)
+file_label=$(blkid -s LABEL -o value "$rootfs_file" 2>/dev/null || true)
+[ "$file_type" = "ext4" ] || fail "rootfs image is not ext4 (detected type: '${file_type:-<empty>}')"
+[ "$file_label" = "pmOS_root" ] || fail "rootfs image label mismatch: expected pmOS_root, got '${file_label:-<empty>}'"
+
 loopdev=$(losetup --find --show "$rootfs_file" 2>/dev/null) || loopdev=""
 case "$loopdev" in
 	/dev/loop[0-9]*) ;;
 	*) fail "losetup failed to expose rootfs image as a loop block device" ;;
 esac
 
-label=$(blkid -s LABEL -o value "$loopdev" 2>/dev/null || true)
-if [ "$label" != "pmOS_root" ]; then
-	fail "loop filesystem label mismatch: expected pmOS_root, got '${label:-<empty>}'"
+loop_type=$(blkid -s TYPE -o value "$loopdev" 2>/dev/null || true)
+loop_label=$(blkid -s LABEL -o value "$loopdev" 2>/dev/null || true)
+if [ "$loop_type" != "ext4" ] || [ "$loop_label" != "pmOS_root" ]; then
+	fail "loop filesystem verification failed (type='$loop_type', label='$loop_label')"
 fi
 
 printf '%s %s\n' "$userdata_mount" "$loopdev" > "$state_file" || fail "could not write loop-root state file: $state_file"
-echo "[i9500-loop-root] Root filesystem exposed as $loopdev (label pmOS_root)"
+echo "[i9500-loop-root] Root filesystem exposed as $loopdev (ext4 label pmOS_root)"
 echo "[i9500-loop-root] postmarketOS root discovery can now find this loop device"
