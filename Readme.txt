@@ -1152,3 +1152,14 @@ NEXT SAFE MILESTONE AFTER BUILD #69
 **Новые факты после BUILD #91:** пользователь скопировал rootfs на телефон. В TWRP Terminal подтверждены `/data/pmos-root.ext4`, размер 1.0G, владелец `media_rw:media_rw`, тип ext4 и метка `pmOS_root` (UUID `ee0e2b10-b6ec-4b53-b403-0aa0fb85c8d2`). Файл находится на USERDATA и виден по пути, который ожидает hook. SHA-256 ранее был сообщён для файла до перемещения в `/data`; после перемещения отдельная контрольная сумма не снималась. Rootfs ещё не запускался.
 
 **Непосредственно следующий этап:** завершить безопасную процедуру тестовой загрузки: подготовить и проверить контрольную сумму `boot-loop-test.img`, убедиться, что USERDATA размонтирован перед записью BOOT, подготовить команды возврата исходного BOOT из проверенной microSD-копии, затем отдельно подтвердить физическую загрузку. Не заявлять успешный запуск до появления фактических признаков работающей postmarketOS на телефоне.
+
+## 32. BUILD #91 phone-side checksum verification (2026-12-03)
+
+The user ran SHA-256 checks in TWRP after copying the files:
+- `/data/pmos-root.ext4`: `7aa200f83b91672d96841ca8c4c229d0dd8524c5f2b25fb7422ed99d36870291`; matches BUILD #91 `rootfs/pmos-root.ext4` in `SHA256SUMS`.
+- `/data/media/0/boot-loop-test.img`: `f43154f0509e858752e23874693ca8fdf8ed4bed1bea30c58e7c35d9867aa7cf`; matches BUILD #91 `boot/boot-loop-test.img` in `SHA256SUMS` exactly.
+- `/external_sd/I9500_BACKUP/BOOT.img`: `e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45`; matches previously verified raw BOOT partition backup.
+- `/external_sd/I9500_BACKUP/RECOVERY.img`: `5b369d727fac00848b0d500bfb9d912726dd3b304f1257c22a845ad32cce361d`; matches previously verified raw RECOVERY partition backup.
+- Both backup files are present in `/external_sd/I9500_BACKUP/`, each 8.0 MiB. The attempted `I9501_BACKUP` path was a typo and did not modify anything.
+
+This verifies the copied rootfs and test boot image bytes against the successful BUILD #91 artifact, and confirms both recovery images remain present. It does NOT establish that the device will boot postmarketOS. Before writing BOOT, perform a final TWRP preflight: confirm BOOT symlink resolves to `/dev/block/mmcblk0p9`, confirm BOOT partition capacity is 8,388,608 bytes, confirm the source image is 7,759,872 bytes, and confirm the microSD backup files remain readable. Only then write the image; preserve USERDATA and RECOVERY. First boot remains untested.
