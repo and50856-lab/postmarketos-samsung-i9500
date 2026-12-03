@@ -949,3 +949,45 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   off-device, preserve TWRP recovery, and prepare tested restore instructions.
   No phone partitions have been written and no physical boot test occurred.
 
+25. GT-I9500 LIVE TWRP USERDATA AUDIT AND LOOP-ROOT DISCOVERY REVIEW
+- Device owner inspected the live handset from TWRP's built-in terminal on
+  2026-12-03. TWRP shell identity: uid=0(root), gid=0(root),
+  context=u:r:recovery:s0. Android's regular ADB shell had no su binary;
+  Windows ADB did not expose adb shell in TWRP's normal MTP mode, but the
+  recovery terminal itself provided the required read-only root diagnostics.
+- Live USERDATA block device: /dev/block/mmcblk0p21. blkid identifies it as
+  ext4, UUID 57f8f4bc-abf4-655f-bf67-946fc0f9f25b, with no filesystem label.
+- tune2fs reports filesystem revision 1 (dynamic), state clean, 4096-byte
+  blocks, 2,344,956 total blocks and 1,676,607 free blocks. Feature flags:
+  has_journal ext_attr filetype needs_recovery extent flex_bg sparse_super
+  large_file uninit_bg. The live USERDATA feature list does not include
+  metadata_csum or 64bit. This is a promising compatibility match for the
+  downstream Linux 3.4.113 ext4 implementation, but it is not a successful
+  mount test using that kernel.
+- TWRP sysfs reports /sys/block/mmcblk0/mmcblk0p21/size = 18,759,680 sectors.
+  At 512 bytes per sector this is 9,604,956,160 bytes (about 8.94 GiB).
+  The whole eMMC reports /sys/block/mmcblk0/size = 30,777,344 sectors
+  (15,758,000,128 bytes, about 14.68 GiB). The nested sysfs path is the
+  recovery's layout; /sys/block/mmcblk0p21/size does not exist there.
+- Earlier Android read-only diagnostics reported /data unencrypted and
+  mounted rw. No device writes, formatting, or flashing were performed.
+- Static review of the BUILD #91 hook against postmarketOS initramfs root
+  discovery: the hook runs in hooks-extra before wait_root_partition, exposes
+  /data/pmos-root.ext4 as a loop block device with label pmOS_root, and the
+  generic find_root_partition implementation scans blkid output for
+  pmOS_root. Thus the intended label-based discovery path is consistent with
+  the upstream initramfs logic. The cleanup hook moves the backing USERDATA
+  mount under /sysroot before switch_root, preserving the loop backing file.
+- The generated rootfs fstab contains a tmpfs /tmp entry, avoiding the
+  empty-fstab compatibility fallback that would otherwise wait for a
+  separate pmOS_boot partition in relevant mkinitfs versions.
+- Remaining unverified items: actual USERDATA rw mount with the target kernel;
+  loop device creation/udev visibility on the handset; exact live MMC naming
+  under the new kernel; root mount and switch_root; bootloader handoff and
+  physical boot. The generic initramfs's root discovery is static evidence,
+  not a hardware test.
+- Next safe action is to collect the live by-name partition map and identify
+  the exact BOOT and USERDATA block-device aliases from TWRP. Before any
+  writes, obtain and verify off-device backups of the complete USERDATA
+  contents and raw BOOT partition, preserve TWRP, and prepare a restore plan.
+  No phone partition has been written or flashed.
