@@ -2,7 +2,7 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-03
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 48 is the latest update)
+CURRENT VERIFIED STATUS (section 49 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
 - BUILD #91 and diagnostic image #24 both produced physical reboot-loop
@@ -50,8 +50,8 @@ CURRENT VERIFIED STATUS (section 48 is the latest update)
 - No phone partition has been written since original BOOT p9 was restored.
   Do not flash the updated image until the new kernel build and all static
   checks have passed and a new physical test is separately approved.
-- Read sections 42–48 for the latest build, diagnostic image, boot-loop,
-  kernel/ext4 compatibility, persistent boot logging and checksum correction. Older
+- Read sections 42–49 for the latest build, diagnostic image, boot-loop,
+  kernel/ext4 compatibility, persistent boot logging and checksum investigation. Older
   sections preserve history and may contain superseded status.
 
 PURPOSE
@@ -2325,3 +2325,59 @@ The kernel APKBUILD checksum was updated in commit
 - No phone partition was accessed or modified for this correction.
 - Do not use an artifact from the failed run or an older kernel artifact as
   proof that the VFAT-enabled kernel is ready.
+
+
+## 49. Repeated config-fragment checksum rejection — exact-byte diagnostics added (2026-12-03)
+
+### Run #116 result
+
+Workflow run #116:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47175965104
+
+The run successfully completed:
+- pmbootstrap initialization;
+- ARMv7 cross-compiler aport generation;
+- device and kernel APKBUILD parsing;
+- metadata-only device package build.
+
+The kernel package then failed during source checksum validation, before
+kernel compilation. The downloaded file was renamed by abuild to
+`config-postmarketos.fragment.bd580319`.
+
+### Why this mismatch needs another measurement
+
+The APKBUILD at the exact run commit
+`65e42883e7fc15bb37afb2c83ce021ef99acacbd` declares this SHA-512 for
+`config-postmarketos.fragment`:
+
+`bd58031954b1c3b86b89f0ebce44b490d1208ee02ecd92e463ba3cef95c1b6996b6c1d97cdce5c0fee769c86e8b3f8c96dbabcebf89a70f94f7e767762b9b811`
+
+An independent SHA-512 calculation over the 665-byte text returned by the
+pinned raw GitHub URL produces the same full value. The abuild rename suffix
+also begins with `bd580319`, which is consistent with that value, yet abuild
+still reports a mismatch. The available log exposes only the eight-character
+rename suffix, not the complete digest or the exact APKBUILD checksum string
+loaded inside the chroot. Therefore the cause is unresolved; do not claim that
+the checksum is fixed or that kernel compilation has started.
+
+### Diagnostic instrumentation
+
+Commit `097f3c2cbffd82657c2b0932d67a6ce46e107b86` updates the pmbootstrap
+validation workflow's kernel-build failure handler to print:
+- the full SHA-512 of any downloaded/renamed
+  `config-postmarketos.fragment*` file in the native chroot;
+- the exact `sha512sums` declaration from the APKBUILD copied into the
+  native chroot.
+
+This will distinguish a wrong downloaded byte sequence from a stale or
+unexpected APKBUILD actually used by abuild. The next CI run must provide
+those two values before any further checksum edit is made.
+
+### Current status
+
+- Run #115: cancelled; checksum failure happened before compilation.
+- Run #116: kernel package checksum failure; no kernel compilation.
+- Device package build and APKBUILD parsing in #116: PASS.
+- USERDATA loop-root/FAT32 logger integration test #24: PASS.
+- New exact-byte failure diagnostics: committed; next CI run pending.
+- No phone partition was accessed or modified.
