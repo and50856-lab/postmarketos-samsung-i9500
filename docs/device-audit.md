@@ -1,6 +1,6 @@
 # GT-I9500 device audit (read-only)
 
-This is the next step before creating a device package or building any image.
+The experimental device/kernel packages and a genuine postmarketOS rootfs/initramfs have already been built in CI. This read-only audit is now the next step for learning the actual handset partition map and boot properties before preparing any boot image.
 
 ## Why we need data from the actual phone
 
