@@ -180,6 +180,10 @@ jobs:
             tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== kernel build outputs ==="
             find "$RUNNER_TEMP/pmb-work" -type f \( -name zImage -o -name vmlinux -o -name '*.apk' \) -printf '%p %s bytes\n' | tail -n 100 || true
+            echo "=== exact downloaded config fragment checksum ==="
+            sudo find "$RUNNER_TEMP/pmb-work/chroot_native" -type f -name 'config-postmarketos.fragment*' -exec sha512sum {} \; || true
+            echo "=== exact APKBUILD checksum declaration used inside chroot ==="
+            sudo grep -A5 '^sha512sums=' "$RUNNER_TEMP/pmb-work/chroot_native/home/pmos/build/APKBUILD" || true
             exit 1
           fi
           echo "GT-I9500 kernel package build completed successfully"
