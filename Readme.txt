@@ -24,7 +24,7 @@ CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
   No phone partition has been flashed or modified.
 - Historical sections below may describe the state at the time they were
   written (including earlier "in progress" notes). For current status, use
-  this block and the latest numbered BUILD result, currently section 21.
+  this block and the latest numbered BUILD result, currently section 22.
 - For the latest documentation revision, use the current branch version of this file.
 
 PURPOSE
@@ -827,8 +827,9 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   EFI partition parsing, CONFIG_CRYPTO_CRC32C and CONFIG_LIBCRC32C.
 - Kernel config in BUILD #81 confirms CONFIG_BLK_DEV_LOOP=y,
   CONFIG_EFI_PARTITION=y, CONFIG_CRYPTO_CRC32C=y and CONFIG_LIBCRC32C=y.
-  Linux 3.4 ext4 headers also define and accept the metadata_csum feature used
-  by the current image. These static checks do not prove runtime mounting.
+  The upstream Linux 3.4.y ext4 headers include metadata_csum support, and the
+  built kernel config includes CRC32C. Exact vendor-kernel runtime mounting is
+  still untested; these static checks do not prove runtime compatibility.
 - The next CI build must prove the hooks are packaged into the generated
   initramfs and the updated boot.img still fits the 8 MiB BOOT partition.
   Actual USERDATA mount, loop setup, root discovery and switch_root remain
