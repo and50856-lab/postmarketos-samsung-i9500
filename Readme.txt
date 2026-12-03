@@ -482,11 +482,13 @@ NEXT TECHNICAL MILESTONES AFTER BUILD #67
   filesystem labeled pmOS_root. It does not discover an arbitrary regular
   file on USERDATA by itself.
 - A future /data-backed rootfs image can potentially be exposed as a loop
-  device by a hook in /hooks-extra, which runs before wait_root_partition.
-  The hook would mount USERDATA, attach the ext4 image with losetup, and make
-  the loop device discoverable by the pmOS_root filesystem label. A
-  /hooks-cleanup script could bind-mount the USERDATA backing filesystem into
-  /sysroot/data before switch_root so the loop backing file remains reachable.
+  device by a hook in /hooks. In the inspected init_2nd.sh execution order,
+  /hooks runs before mount_subpartitions, so attaching the loop image there
+  lets the normal root discovery find its pmOS_root label without scanning
+  unrelated partitions. The hook would mount USERDATA and attach the ext4
+  image with losetup. A /hooks-cleanup script could bind-mount the USERDATA
+  backing filesystem into /sysroot/data before switch_root so the loop backing
+  file remains reachable.
   This is a design hypothesis, not yet implemented or tested.
 - The BUILD #67 initramfs contains usr/bin/blkid, usr/bin/losetup,
   usr/bin/e2fsck, usr/bin/resize2fs, usr/bin/switch_root and usr/bin/udevadm.
