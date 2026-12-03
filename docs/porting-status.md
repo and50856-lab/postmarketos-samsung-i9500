@@ -39,16 +39,17 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 
 - [BUILD #42](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46918468521) — successful package/kernel/rootfs/initramfs build. Artifact ID `15625697456`, 29,602,486 bytes, SHA-256 `c9016fbeaaca0ca622ed56755dc65417258d299ec2c6dcdeff07eb293419577f`.
 - [BUILD #44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) — successful repeat. Artifact ID `15630510823`, 33,783,866 bytes, SHA-256 `cec068d1ed37c5ffa4b6747a459e2a121f59bfd3a9c4545835986ff294e0f84d`.
+- [BUILD #51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) — full rootfs/kernel/initramfs artifact. Artifact ID `15696249173`, 272,438,760 bytes, SHA-256 `0dd239da875c6e599b861a0d68a64cc53a4a2c7f630081794353d6af34b074cd`.
 - The successful #42/#44 workflow versions exported the kernel zImage, config, modules and initramfs, but not the complete rootfs tar archive, System.map or kernel.release. The rootfs existed in the ephemeral CI workspace and was used to generate initramfs. The #44 ZIP was downloaded and inspected directly; see [pmos-initramfs-analysis.md](pmos-initramfs-analysis.md).
-- The later workflow revision adds a complete `rootfs/rootfs.tar.gz`, checksums and a build manifest. Runs #45 and #46 initially stopped during kernel preparation because ccache could not write to `/home/pmos/.ccache/tmp`. That issue was fixed by assigning a package-owned ccache directory in the kernel APKBUILD. Runs #47 and #48 then successfully built the ARMv7 kernel package, installed the genuine rootfs and generated/extracted mkinitfs initramfs. Their only failure was exporting the rootfs tar: the tar process ran without permission to read root-owned files, including `/etc/shadow`, `/root` and other protected paths. The logs also showed pmbootstrap's private abuild signing key mounted under `/mnt/pmbootstrap`; it must not be copied into a public artifact. Runs #49 and #50 were invalid workflow-definition attempts with no jobs. Run #51 tests the corrected YAML, root-only tar export, `/mnt` exclusion, random one-time CI password and archive safety checks; it has not yet completed.
+- The ccache issue from #45/#46 was fixed by assigning a package-owned cache directory in the kernel APKBUILD. Runs #47/#48 then completed the kernel build, rootfs install and mkinitfs generation, but their tar export failed on root-only permissions and exposed a private signing-key mount under `/mnt/pmbootstrap`. After fixing the workflow YAML and exporting with `sudo tar` while excluding `/mnt`, BUILD #51 completed successfully. Its 272,438,760-byte ZIP contains the full 238,146,107-byte rootfs tarball, kernel zImage/config/release/System.map/modules, initramfs, checksums and manifest. All six checksums pass; the private key is absent. See [BUILD #51 artifact inspection](build-51-artifact-analysis.md). The first rootfs's comment-only fstab would still make initramfs wait for a separate `pmOS_boot` partition; runs #52/#53 test the device-package fstab fix.
 
 ## Remaining engineering work
 
 ### 1. CI artifact completion
-- [ ] Repair native-chroot ccache ownership before kernel compilation.
-- [ ] Complete a successful run of the current workflow.
-- [ ] Validate and retain the complete rootfs tar archive with the kernel/initramfs files and SHA-256 manifest.
-- [ ] Inspect the archive layout and confirm that it can be extracted onto a Linux filesystem while preserving numeric ownership, symlinks and metadata.
+- [x] Repair the ccache permission issue and complete a successful full-artifact workflow run (#51).
+- [x] Export the complete rootfs tarball, kernel metadata, initramfs, checksums and manifest; all six checksums pass.
+- [x] Verify archive layout (2,448 rootfs entries), numeric ownership/ACL/xattr-preserving tar options, and absence of the private signing-key mount.
+- [ ] Verify the new device-package fstab entry avoids the `pmOS_boot` fallback (runs #52/#53).
 
 ### 2. Read-only phone audit
 - [ ] Run `scripts/collect-device-info.ps1` from PowerShell with the phone booted normally into LineageOS and USB debugging authorized.
