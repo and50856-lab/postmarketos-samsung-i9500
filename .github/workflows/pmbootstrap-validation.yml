@@ -14,7 +14,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Check out GT-I9500 port
         uses: actions/checkout@v4
@@ -246,7 +246,7 @@ jobs:
             sha256sum kernel/vmlinuz kernel/kernel.config kernel/kernel.release kernel/System.map boot/initramfs rootfs/rootfs.tar.gz > SHA256SUMS
             {
               echo "Target: Samsung Galaxy S4 GT-I9500 (ja3gxx)"
-              echo "Architecture: ARMv7 / armhf"
+              echo "Architecture: postmarketOS armv7 (32-bit hard-float ARM)"
               echo "Kernel release: $(cat "$KERNEL_RELEASE")"
               echo "Kernel image: kernel/vmlinuz"
               echo "Initramfs: boot/initramfs (gzip)"
@@ -265,4 +265,4 @@ jobs:
           name: gt-i9500-postmarketos-boot-assets
           path: ${{ runner.temp }}/pmos-initramfs-artifact/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
