@@ -234,3 +234,15 @@ kernel compile.
 - Validate the initramfs handoff and rootfs discovery strategy on the PC/CI
   before creating an Android boot image.
 - Do not flash an unverified build.
+
+
+## BUILD #69 static boot-handoff cross-check (2026-12-03)
+
+The CI-generated BUILD #69 Android legacy boot image has now been compared against the supplied stock boot-image metadata and the pinned kernel source.
+
+- Stock and generated images both use legacy Android header v0, 2,048-byte pages, kernel address 0x10008000, ramdisk address 0x11000000, and no second-stage payload.
+- The generated header sets tags address 0x10000100. The candidate kernel board descriptor sets .atag_offset = 0x100, consistent with base 0x10000000 plus that offset.
+- BUILD #69's resolved config enables MACH_UNIVERSAL5410, UNIVERSAL5410_3G_REV00 and MACH_JA, matching the target board path.
+- The config sets CONFIG_CMDLINE_EXTEND=y and a compiled command line with console=ttySAC2,115200n8, vmalloc=512M and universal5410 Android properties. The boot header's buildvariant=userdebug value is therefore only the bootloader-provided portion; the kernel appends its built-in string.
+
+This materially improves static confidence in the image geometry and board configuration, but does not prove that the Samsung bootloader passes machine type 9999, constructs valid ATAGs at the expected address, preserves required memory reservations, or transfers control in a compatible way. The actual runtime handoff remains unknown. The generated image has not been boot-tested.
