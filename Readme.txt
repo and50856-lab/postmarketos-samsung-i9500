@@ -640,3 +640,56 @@ NEXT SAFE MILESTONE AFTER BUILD #69
 - This audit is static metadata/config validation only. It cannot establish
   the Samsung bootloader's live machine ID, ATAG contents, memory reservations,
   register state, or actual boot. It does not authorize flashing.
+
+18. BUILD #71 — INDEPENDENT BOOT-HANDOFF AUDIT PASSED IN CI (2026-12-03)
+- Workflow run #71:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47080852691
+  Run ID: 47080852691
+  Branch: experiment/boot-image-size-fit
+  Commit: cf6c7f3e88efcc6bfb0116aeae144e4674e24805
+  Result: completed / success. The corrected workflow executed Android
+  legacy boot.img assembly, then the separate
+  scripts/verify-gt-i9500-boot-handoff.py audit, then rootfs export and
+  artifact upload. The independent audit step printed:
+  "Static GT-I9500 boot handoff checks: PASS".
+- BUILD #71 build output:
+  kernel zImage 4,138,688 bytes; pruned LZMA-alone initramfs 3,614,520
+  bytes; Android legacy boot.img 7,755,776 bytes. The 8,388,608-byte BOOT
+  partition leaves 632,832 bytes of static margin.
+- Parsed image metadata:
+  legacy header v0; page size 2,048; kernel address 0x10008000;
+  ramdisk address 0x11000000; tags address 0x10000100; second-stage
+  payload 0 bytes; board name GT-I9500; header command line
+  buildvariant=userdebug.
+- Independent CI audit passed:
+  header/version/page size; load addresses; ATAG address; board and
+  command-line fields; payload alignment; 8 MiB partition fit; manifest
+  payload and image SHA-256; legacy Android SHA-1 ID; kernel config
+  UNIVERSAL5410/UNIVERSAL5410_3G_REV00/JA/CMDLINE_EXTEND; compiled
+  ttySAC2 serial console and universal5410 board property.
+- Artifact:
+  name gt-i9500-postmarketos-boot-assets
+  ID 15705977766
+  URL:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47080852691/artifacts/15705977766
+  GitHub ZIP size 251,278,805 bytes; GitHub digest:
+  sha256:de3607540b303b2796729de1c10624206ef3b1619776ca3eb1a02a25240e60aa
+  Expiry: 2027-01-02 10:00:31 UTC.
+- Artifact independently downloaded and inspected: 24 entries; all eight
+  files listed in SHA256SUMS were recomputed and matched. boot.img SHA-256:
+  e88ea7a18dc0949bf778dfe411071fd4450999b6643b463b6d0876cc98da839a
+  Kernel SHA-256:
+  8446edc090c93d412e6c2756822e16737e9c0b44f39448f8ae7443332a90f37f
+  Ramdisk SHA-256:
+  924460bdecfb3cef974cf9bad68e16ac93ce67b6ab9628faf39e5031b6da358a
+  Rootfs archive size 235,225,255 bytes.
+- The independent script is a static consistency checker. It does not
+  establish the actual bootloader machine ID, runtime ATAG contents,
+  RAM reservations/register handoff, successful kernel startup or hardware
+  functionality. The manifest remains
+  PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING.
+  No phone partition was read for writing, modified, or flashed.
+- Next safe milestone: build a labeled ext4 pmOS_root filesystem image from
+  the exported rootfs in CI, verify its filesystem and contents, and
+  simulate loop-mount/cleanup behavior on the host. USERDATA deployment
+  remains prohibited until a full backup and tested recovery plan exist.
