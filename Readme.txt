@@ -2,7 +2,7 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-03
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 49 is the latest update)
+CURRENT VERIFIED STATUS (section 50 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
 - BUILD #91 and diagnostic image #24 both produced physical reboot-loop
@@ -2380,4 +2380,43 @@ those two values before any further checksum edit is made.
 - Device package build and APKBUILD parsing in #116: PASS.
 - USERDATA loop-root/FAT32 logger integration test #24: PASS.
 - New exact-byte failure diagnostics: committed; next CI run pending.
+- No phone partition was accessed or modified.
+
+
+## 50. Fix non-terminating pmbootstrap failure-log command (2026-12-03)
+
+### Run #117 result and diagnosis
+
+Validation run #117
+(https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47176710061)
+again stopped during verification of the downloaded
+`config-postmarketos.fragment`, before kernel compilation.
+
+The new checksum diagnostics did not appear because the failure handler
+called `pmbootstrap log`. In pmbootstrap 3.13.0 this command follows the
+work log using `tail -F`, so it does not return after printing the current
+lines. The handler therefore remained at that command and never reached
+the subsequent direct work-log tail, downloaded-file SHA-512, or APKBUILD
+checksum output.
+
+### Workflow correction
+
+Commit updating `.github/workflows/pmbootstrap-validation.yml` removes the
+interactive `pmbootstrap log` call from this failure path. It reads the
+already-existing `$RUNNER_TEMP/pmb-work/log.txt` directly with
+`tail -n 500`, then continues to print:
+- the full SHA-512 of the downloaded/renamed config fragment;
+- the exact `sha512sums` declaration copied into the native chroot.
+
+This is a CI diagnostic-flow correction only. It does not alter the kernel
+source, kernel configuration, checksum, device partitions, or phone data.
+
+### Current status
+
+- Run #117: checksum verification failed before kernel compilation; failure
+  handler was blocked by the non-terminating log-follow command.
+- The cause of the checksum mismatch remains unresolved; no checksum was
+  changed in this correction.
+- A new validation run is required to collect the exact full digest and
+  in-chroot APKBUILD declaration.
 - No phone partition was accessed or modified.
