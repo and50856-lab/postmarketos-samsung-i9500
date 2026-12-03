@@ -66,7 +66,7 @@ def main():
     if not k or not r:
         raise SystemExit("ERROR: kernel and ramdisk must be non-empty")
     try:
-        if r.startswith(b"\\x1f\\x8b"):
+        if r.startswith(b"\x1f\x8b"):
             cpio_data = gzip.decompress(r)
             ramdisk_compression = "gzip"
         else:
