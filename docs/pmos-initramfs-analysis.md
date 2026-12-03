@@ -84,3 +84,12 @@ This gives us a concrete candidate root-partition discovery mechanism, but it do
 4. Establish the actual ATAG/DT and console handoff before attempting Android boot-image assembly.
 
 **Safety:** this artifact is not a bootable Android `boot.img`. Do not flash the kernel, initramfs or any partition image. Keep the existing LineageOS/TWRP installation untouched.
+
+
+## Historical status correction after BUILD #69 (2026-12-03)
+
+This file describes the BUILD #44 artifact and its historical limitations. Its statements above that the Android boot image had not yet been assembled and that runs #52/#53 were still pending are superseded by later work.
+
+BUILD #69 now installs the device-specific fstab into the genuine rootfs, builds the pruned LZMA-alone initramfs, assembles and verifies boot/boot.img using the stock legacy geometry, and exports the full rootfs, kernel metadata, initramfs, boot image and checksums.
+
+The exact BUILD #69 results and artifact hashes are recorded in section 15 of the repository's Readme.txt. The current root-discovery analysis remains valid: the rootfs is found by pmos.root= or filesystem label pmOS_root; an arbitrary file on USERDATA is not found without a hook that exposes it as a loop device. The proposed USERDATA loop-root flow is still not implemented or tested.
