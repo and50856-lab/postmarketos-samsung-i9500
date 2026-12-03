@@ -174,3 +174,57 @@ IMPORTANT STORAGE CONCLUSIONS
   only the handful of runs listed above, and update this handoff file as facts
   are confirmed.
 - Keep responses direct and conversational in Russian.
+
+
+8. NEW FINDINGS — 8 MiB BOOT LIMIT AND INITRAMFS SIZE POC (2026-12-03)
+- Live eMMC audit shows BOOT p9 and RECOVERY p10 are each 16,384 × 512 =
+  8,388,608 bytes (8 MiB).
+- BUILD #51 kernel zImage is 4,139,232 bytes; gzip initramfs is 6,578,273
+  bytes. With 2,048-byte Android boot pages, the exact static size estimate is:
+  header 2,048 + aligned kernel 4,141,056 + aligned ramdisk 6,580,224 =
+  10,723,328 bytes. This exceeds 8 MiB by 2,334,720 bytes. Current gzip assets
+  cannot fit BOOT or RECOVERY.
+- BUILD #51 kernel config includes CONFIG_RD_LZMA=y, CONFIG_BLK_DEV_LOOP=y,
+  CONFIG_BLK_DEV_DM=y, CONFIG_EXT4_FS=y, CONFIG_MMC_BLOCK=y.
+- A local PC-only proof-of-concept parsed the actual BUILD #51 CPIO, removed
+  optional Btrfs/F2FS/XFS utilities and their libraries plus parted, and
+  repacked as LZMA-alone. Result: 3,614,480-byte initramfs.
+- With the same 4,139,232-byte kernel and 2,048-byte page geometry, estimated
+  Android boot image size is 7,757,824 bytes, leaving 630,784 bytes in BOOT.
+  This is only a static proof of concept; not yet a reproducible CI artifact,
+  assembled Android boot.img, or boot-tested image. It intentionally assumes
+  an ext4 rootfs and drops Btrfs/F2FS/XFS/parted utilities from early userspace.
+- postmarketOS mkinitfs supports LZMA compression and custom initramfs hooks:
+  https://postmarketos.org/edge/2023/03/09/mkinitfs-2.0/
+  https://git.solarcene.community/smallsolar/postmarketos-mkinitfs/compare/recurse-hooks..2.2.2
+- Detailed measurements and caveats: docs/boot-image-size-fit.md.
+
+9. ROOTFS FILE ON /data — PROPOSED, NOT IMPLEMENTED
+- BUILD #51 rootfs tar has 238,146,107 compressed bytes and 261,715,365 bytes
+  of regular-file payload after extraction (~249.5 MiB; 2,448 tar entries).
+- Phone /data is ext4 on mmcblk0p21 with 6.3 GiB free at audit time. Raw
+  capacity is sufficient for a rootfs image plus growth, but bootability is
+  not established.
+- The generated initramfs executes /hooks before root discovery and
+  /hooks-cleanup after mounting root, before switch_root. Root discovery
+  supports pmos.root=<device path> and the pmOS_root filesystem label.
+- Proposed flow: pre-root hook mounts Android USERDATA at /data, attaches
+  /data/postmarketos/rootfs.img with losetup; ext4 image labeled pmOS_root is
+  then found by existing blkid lookup. Cleanup hook bind-mounts /data into
+  /sysroot/data before switch_root so the loop backing file remains available.
+- Loop and ext4 support are built into the kernel; losetup and blkid are in
+  initramfs. This architecture is not implemented or tested.
+- Need confirm stable USERDATA path, encryption/metadata behavior, hook
+  packaging, mount lifetime through switch_root, and clean shutdown. Writing
+  to a loop-backed rootfs file on USERDATA risks Android /data if power is lost
+  or the filesystem is damaged. Full backup and tested recovery are mandatory.
+- Removable microSD with ext4 pmOS_root is a simpler/safer alternative, but no
+  microSD was inserted during the audit.
+
+10. UPDATED BUILD #52/#53 STATUS
+- BUILD #52 (47061701534) completed successfully. It validated the fstab source
+  file addition only; it did not yet install that file through the device APKBUILD.
+- BUILD #53 (47061707628) includes the APKBUILD install fix. At the last API
+  check on 2026-12-03, kernel build had succeeded, but the genuine rootfs +
+  mkinitfs step was still in progress; no artifact existed. Re-check before
+  treating fstab as verified.
