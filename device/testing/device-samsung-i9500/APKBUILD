@@ -1,7 +1,7 @@
 # Maintainer: and50856-lab <and50856@gmail.com>
 pkgname=device-samsung-i9500
 pkgver=0.1
-pkgrel=9
+pkgrel=10
 pkgdesc="Samsung Galaxy S4 GT-I9500 device package (experimental)"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="all"
@@ -50,6 +50,6 @@ sha512sums="
 fa6d533854a15f71123ce83b0169d12988e44692e3941d62e10519576e903bb7391355a328752da4b90ae527cb02aba20ddde6b2b75f4e81536ab5a83ec70be4  deviceinfo
 9f93b264ab0f5ad1a66037d80bae2826dd21a0c01bb9cf0429db3442d9d7191f696f159559249dbee313d66881b676c51a1e4aa82f0ebba122e93d1272d87421  machine-info
 cc5cbfffb7eafa0b7de6d55004f06a59cff8a8b3ed9603d1b7222f8fa8871b188c6b32ca8f591120b58487987b762b7ca19909b5ab3bd5dbc9723d6928041703  fstab
-0367b8c027b79169464049e66f3bbd0758b986fdb9b7499a04bf321278e186cafda25ee342ba1c5c188aaef8fca75367f32ded1a8dcdbee9e450add99bc87312  pmos-root-loop.sh
+ff8c5781fe7229dfbaa6a1af11243f36eec42056f8f9747cc363357c568a0d17e19ad63739e97cee8a0081ce885956c62e1cc7433de0970e7d37a97e007fddcc  pmos-root-loop.sh
 d4163ffc8a02c4a06b91eb65fa7c750754d97d1a4cd125087b2ec409e36ae2ad6a57ac148ce85afada41dde0d54375c0aa5289c142830a66030fdfa666ea215c  pmos-root-loop-cleanup.sh
 ";
