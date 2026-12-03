@@ -106,7 +106,6 @@ mountpoint -q "$WORK/sysroot/.pmos-userdata"
 MOUNTED="$WORK/sysroot/.pmos-userdata"
 echo "PASS: cleanup moves USERDATA mount under sysroot"
 losetup --detach "$INNER_LOOP"
-if command -v udevadm >/dev/null 2>&1; then udevadm settle; fi
 for attempt in $(seq 1 20); do
   if ! losetup "$INNER_LOOP" >/dev/null 2>&1; then break; fi
   sleep 0.1
