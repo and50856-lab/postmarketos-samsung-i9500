@@ -26,7 +26,8 @@ CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
   remains enabled. Added a separate boot-loop-test.img with kernel command line
   "buildvariant=userdebug pmos.rootfs=userdata"; normal boot.img remains
   opt-in-disabled. Added independent verification of the expected cmdline.
-- BUILD #88 is now the required validation run. It must prove ext4 feature
+- BUILD #91 is the active validation run (runs #88–#90 were cancelled as newer
+  commits superseded them). It must prove ext4 feature
   compatibility, exact 1 GiB capacity, both hooks in initramfs, both boot
   images within the 8 MiB BOOT limit, and matching artifact checksums.
 - No successful boot on the physical GT-I9500 has been demonstrated.
@@ -892,7 +893,7 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   Both are independently checked against the 8 MiB BOOT partition and their
   manifests are included in SHA256SUMS. Workflow change commit:
   246d5072ad3cbc031cc668ec1cbb42eb452c60b4.
-- BUILD #88 must pass before the user is asked to copy the rootfs image or flash
+- BUILD #91 must pass before the user is asked to copy the rootfs image or flash
   the test boot image. Confirm ext4 features exclude metadata_csum and any
   other unsupported read-write features, all hashes match, both boot images
   fit, and the loop-test manifest contains the exact opt-in cmdline.
