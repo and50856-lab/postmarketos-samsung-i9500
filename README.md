@@ -32,7 +32,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Install the package into a genuine postmarketOS ARMv7 rootfs in CI.
 - [x] Generate a postmarketOS initramfs with `postmarketos-mkinitfs`.
 - [x] Extract and inspect the generated initramfs in CI.
-- [x] Export the kernel image, config, release metadata, System.map, modules and initramfs as CI artifacts.
+- [x] Export the kernel zImage, resolved config, modules and postmarketOS initramfs in successful CI run #44.
 
 ### Still outstanding
 
@@ -45,7 +45,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [ ] Validate display, touch, USB, Wi-Fi, Bluetooth, audio, power management and GPU.
 - [ ] Investigate a usable KDE Plasma Desktop stack after a minimal boot works.
 
-See [porting status](docs/porting-status.md), [CI artifact inventory](docs/ci-artifact-inventory.md), [boot image analysis](docs/actual-boot-image-analysis.md), and [board bring-up audit](docs/board-bringup-audit.md).
+See [porting status](docs/porting-status.md), [CI artifact inventory](docs/ci-artifact-inventory.md), [boot image analysis](docs/actual-boot-image-analysis.md), [postmarketOS initramfs artifact inspection](docs/pmos-initramfs-analysis.md), and [board bring-up audit](docs/board-bringup-audit.md).
 
 ## Kernel source baseline
 
@@ -60,7 +60,7 @@ The experimental kernel APKBUILD merges `kernel/config-postmarketos.fragment`, b
 ## Verified pmbootstrap builds
 
 - [BUILD #42](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46918468521) — kernel package, genuine postmarketOS rootfs, mkinitfs initramfs and artifact upload succeeded.
-- [BUILD #44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) — repeated successful kernel/rootfs/initramfs build. Its artifact contains the kernel image, configuration, release metadata, System.map, modules and initramfs.
+- [BUILD #44](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136) — repeated successful kernel/rootfs/initramfs build. Its actual ZIP contains the kernel image, configuration, modules, generated initramfs and extracted initramfs tree. It does not contain the complete rootfs, System.map, kernel.release or build manifest.
 - The #42 and #44 workflow revisions did not export the complete rootfs as a tar archive. A later workflow revision added that export, but its first attempts (#45 and #46) stopped during kernel preparation because the native chroot's ccache temporary directory was not writable by user `pmos`.
 
 See [CI artifact inventory](docs/ci-artifact-inventory.md) for artifact IDs, sizes and checksums.
