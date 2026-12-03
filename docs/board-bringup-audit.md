@@ -175,9 +175,7 @@ final.
    serial output and reliable internal storage. Display, touch, Wi-Fi, audio,
    GPU acceleration, suspend, and telephony should be treated as later stages.
 5. The pinned public source reports Linux 3.4.113 and is a strong match for the
-   installed kernel fingerprint. A successful baseline ARM zImage build has
-   now been confirmed in GitHub Actions; this is not yet a postmarketOS-config
-   build or a bootable image. The current boot/recovery backups remain untouched.
+   installed kernel fingerprint. The postmarketOS-configured ARMv7 kernel package has since been built successfully through pmbootstrap in runs #42 and #44, installed into a genuine postmarketOS rootfs, and used to generate a mkinitfs initramfs. This validates the CI build pipeline, not runtime bootability on the handset. The current boot/recovery backups remain untouched.
 
 ## Next audit steps
 
