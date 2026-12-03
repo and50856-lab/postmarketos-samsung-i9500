@@ -49,7 +49,8 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 - [x] Repair the ccache permission issue and complete a successful full-artifact workflow run (#51).
 - [x] Export the complete rootfs tarball, kernel metadata, initramfs, checksums and manifest; all six checksums pass.
 - [x] Verify archive layout (2,448 rootfs entries), numeric ownership/ACL/xattr-preserving tar options, and absence of the private signing-key mount.
-- [ ] Verify the new device-package fstab entry avoids the `pmOS_boot` fallback (runs #52/#53).
+- [x] BUILD #52 confirmed the fstab source file is accepted by CI.
+- [ ] Verify the APKBUILD installs the fstab entry into the generated rootfs (BUILD #53 was still in progress at last check).
 
 ### 2. Read-only phone audit
 - [ ] Run `scripts/collect-device-info.ps1` from PowerShell with the phone booted normally into LineageOS and USB debugging authorized.
@@ -61,6 +62,9 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 - [ ] Establish the actual kernel command line and serial console path.
 - [ ] Validate kernel/initramfs compatibility and rootfs discovery.
 - [ ] Determine safe rootfs placement and Android boot-image repacking parameters.
+- [ ] Verify the fstab APKBUILD fix in BUILD #53; at last check its rootfs/mkinitfs step was still running.
+- [ ] Implement a reproducible LZMA + ext4-only initramfs trim and CI size assertion; the local BUILD #51 proof of concept fits an 8 MiB Android boot image by 630,784 bytes, but is not yet a generated CI artifact.
+- [ ] Validate a loop-backed rootfs file on Android USERDATA or prefer a removable microSD rootfs; neither boot flow has been implemented or tested.
 - [ ] Build and statically inspect a test boot image, then establish a tested recovery route before considering a controlled boot.
 
 ### 4. Hardware and desktop
