@@ -14,13 +14,15 @@ cleanup() {
   set +e
   if [[ -n "$INNER_LOOP" ]]; then losetup --detach "$INNER_LOOP" 2>/dev/null; fi
   if [[ -n "$BAD_LOOP" ]]; then losetup --detach "$BAD_LOOP" 2>/dev/null; fi
-  if [[ -n "$MOUNTED" ]] && mountpoint -q "$MOUNTED"; then umount "$MOUNTED"; fi
+  if [[ -n "$MOUNTED" ]] && findmnt -rn -M "$MOUNTED" >/dev/null 2>&1; then umount "$MOUNTED" || umount -l "$MOUNTED"; fi
+  if findmnt -rn -M "$WORK/mnt-hook" >/dev/null 2>&1; then umount "$WORK/mnt-hook" || umount -l "$WORK/mnt-hook"; fi
+  if findmnt -rn -M "$WORK/mnt-seed" >/dev/null 2>&1; then umount "$WORK/mnt-seed" || umount -l "$WORK/mnt-seed"; fi
   if [[ -n "$OUTER_LOOP" ]]; then losetup --detach "$OUTER_LOOP" 2>/dev/null; fi
   rm -rf "$WORK"
 }
 trap cleanup EXIT
 
-for command in losetup mount umount mountpoint blkid mkfs.ext4 dumpe2fs truncate; do
+for command in losetup mount umount mountpoint findmnt blkid mkfs.ext4 dumpe2fs truncate; do
   command -v "$command" >/dev/null || { echo "Missing required command: $command" >&2; exit 1; }
 done
 [[ $EUID -eq 0 ]] || { echo "Run this integration test as root (CI uses sudo)." >&2; exit 1; }
@@ -41,6 +43,8 @@ truncate -s 32M "$WORK/rootfs.img"
 mkfs.ext4 -q -F -L pmOS_root -O 64bit,^metadata_csum "$WORK/rootfs.img"
 ROOTFS_FEATURES="$(dumpe2fs -h "$WORK/rootfs.img" 2>/dev/null | sed -n "/^Filesystem features:/p")"
 [[ "$ROOTFS_FEATURES" == *64bit* && "$ROOTFS_FEATURES" != *metadata_csum* ]]
+[[ "$(blkid -s TYPE -o value "$WORK/rootfs.img")" == ext4 ]]
+[[ "$(blkid -s LABEL -o value "$WORK/rootfs.img")" == pmOS_root ]]
 
 seed_userdata() {
   mount -t ext4 "$OUTER_LOOP" "$WORK/mnt-seed"
@@ -79,7 +83,7 @@ run_hook() {
 printf 'buildvariant=userdebug\n' > "$WORK/cmdline"
 run_hook "$OUTER_LOOP" 0
 [[ ! -e "$WORK/state" && ! -e "$WORK/error" ]]
-! mountpoint -q "$WORK/mnt-hook"
+! findmnt -rn -M "$WORK/mnt-hook" >/dev/null 2>&1
 echo "PASS: hook is inert without pmos.rootfs=userdata"
 printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
 
@@ -102,7 +106,7 @@ env \
   PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \
   sh "$CLEANUP"
 [[ ! -e "$WORK/state" ]]
-mountpoint -q "$WORK/sysroot/.pmos-userdata"
+findmnt -rn -M "$WORK/sysroot/.pmos-userdata" >/dev/null 2>&1
 MOUNTED="$WORK/sysroot/.pmos-userdata"
 echo "PASS: cleanup moves USERDATA mount under sysroot"
 losetup --detach "$INNER_LOOP"
