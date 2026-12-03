@@ -95,3 +95,6 @@ All current development is performed on CI and the PC. Preserve the phone's exis
 ## Continuation / device audit notes
 
 For a portable handoff between development sessions, see [`Readme.txt`](Readme.txt). It records the handset's read-only storage audit, verified partition map, kernel baseline, known CI milestones, unresolved boot/rootfs questions and safe next steps. Update it when new build or device facts are verified.
+
+
+- [x] Complete and independently audit diagnostic image CI #24: all SHA-256 entries, Android v0 header/payload offsets, 8 MiB BOOT fit, initramfs CPIO and exact kernel match to pmbootstrap run #106 verified. Physical boot remains untested; see section 44 of [Readme.txt](Readme.txt).
