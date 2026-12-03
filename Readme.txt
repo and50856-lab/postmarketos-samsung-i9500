@@ -25,13 +25,17 @@ CURRENT VERIFIED STATUS (section 39 is the latest update)
   (47165552167). It exercised real ext4 and nested loop devices, exact
   `blkid --label pmOS_root` lookup, cleanup mount move and all listed failure
   paths. The pinned-kernel ext4 feature audit also passed.
-- The device APKBUILD package is now pkgrel 10. The latest pmbootstrap
-  package/kernel/rootfs validation run is pending; do not call its package
-  checksum/build validation passed until that run completes.
-- A separate diagnostic Android boot image workflow is being added. It uses
-  the same branch's kernel artifact, a standalone Alpine ARMHF initramfs,
-  framebuffer terminal output and `panic=0`; it never mounts or writes phone
-  storage. Its CI artifact and static audit are still pending.
+- The device APKBUILD package is now pkgrel 10. In pmbootstrap validation
+  run #106, APKBUILD parsing and the metadata-only device package build passed;
+  the kernel build is still running and the rootfs build has not started.
+- A separate diagnostic Android boot image was assembled and statically
+  verified in workflow run #22: 5,425,152 bytes, fitting the 8 MiB BOOT
+  partition with 2,963,456 bytes spare. It uses the same branch's kernel
+  artifact, a standalone Alpine ARMHF initramfs, framebuffer terminal output
+  and `panic=0`; it never mounts or writes phone storage. The image/header
+  verification passed, but final bundle packaging failed because Docker left
+  `SHA256SUMS` root-owned. The workflow now removes/recreates that file; run
+  #23 is pending. The image remains unboot-tested and must not be flashed.
 - No further phone partition writes are authorized by this record. Keep
   LineageOS, TWRP, original BOOT/RECOVERY backups and USERDATA intact.
 - Read section 39 for the latest loop-root validation and diagnostic plan.
@@ -1768,3 +1772,56 @@ explicitly approves another physical test.
 **Status:** loop-root integration CI passed; pinned-kernel ext4 compatibility
 passed; package rebuild and standalone diagnostic boot-image build pending.
 The physical bootloop root cause remains unconfirmed.
+
+
+## 40. Standalone diagnostic boot image built; final bundle packaging retry (2026-12-03)
+
+### Diagnostic image build result
+
+Workflow run #22:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47166535502
+
+The workflow successfully:
+- downloaded the latest successful GT-I9500 kernel artifact from this branch;
+- built an Alpine 3.23 ARMHF static-BusyBox diagnostic initramfs;
+- confirmed the exact kernel has gzip initramfs, VT, framebuffer console,
+  devtmpfs, ext4, loop, MMC block and DesignWare MMC support;
+- assembled a standalone Android legacy boot image with command line
+  `buildvariant=userdebug panic=0 ignore_loglevel`;
+- passed the independent GT-I9500 static boot-handoff verifier.
+
+Diagnostic image measurements:
+- image: 5,425,152 bytes;
+- BOOT partition: 8,388,608 bytes;
+- remaining margin: 2,963,456 bytes;
+- kernel: 4,141,104 bytes at `0x10008000`;
+- gzip ramdisk: 1,279,391 bytes at `0x11000000`;
+- ATAG address: `0x10000100`;
+- header: Android legacy v0, page size 2048;
+- boot image SHA-256:
+  `d45b99e7c2b7ce47474914c85b742ee5d3fc1dc834b9df867d551a8d8b6313e7`.
+
+The manifest explicitly says
+`PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING`. This is a static packaging
+result, not a successful handset boot.
+
+### Packaging-only failure and correction
+
+After static verification passed, the workflow failed while rewriting
+`SHA256SUMS`: the initramfs builder ran inside Docker as root and left that
+file root-owned. The host runner could read it but could not overwrite it.
+The workflow now removes the old checksum file before generating the final
+checksums and tar archive. Run #23 is the retry; its result is pending.
+
+### pmbootstrap validation
+
+Run #106 has successfully parsed both device/kernel APKBUILD files and built
+the metadata-only device package with pmbootstrap. The ARMv7 kernel build is
+still running; the rootfs/mkinitfs build and artifact upload are pending.
+
+### Safety boundary
+
+No diagnostic image has been written to the phone. No BOOT, RECOVERY or
+USERDATA partition writes are authorized. The diagnostic image still needs
+final artifact packaging, independent review and explicit user approval before
+any physical test.
