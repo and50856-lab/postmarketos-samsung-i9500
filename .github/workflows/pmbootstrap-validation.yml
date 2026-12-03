@@ -8,6 +8,7 @@ on:
       - "device/testing/linux-postmarketos-samsung-i9500/**"
       - ".github/workflows/pmbootstrap-validation.yml"
       - "scripts/build-android-boot-image.py"
+      - "scripts/verify-gt-i9500-boot-handoff.py"
 
 concurrency:
   group: pmos-validation-${{ github.ref }}
@@ -277,6 +278,13 @@ jobs:
             --name "GT-I9500" \
             --cmdline "buildvariant=userdebug"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot.img"
+          echo "=== Independent static GT-I9500 boot handoff audit ==="
+          python3 scripts/verify-gt-i9500-boot-handoff.py \\
+            --boot-image "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot.img" \\
+            --kernel-config "$KERNEL_CONFIG" \\
+            --manifest "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-image-manifest.json" \\
+            --partition-size 8388608 \\
+            --page-size 2048
           echo "=== Exporting installed root filesystem for a separate ext4 partition ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs"
           ROOTFS_ARCHIVE="$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz"
