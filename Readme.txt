@@ -2,7 +2,7 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-03
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 47 is the latest update)
+CURRENT VERIFIED STATUS (section 48 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
 - BUILD #91 and diagnostic image #24 both produced physical reboot-loop
@@ -30,8 +30,9 @@ CURRENT VERIFIED STATUS (section 47 is the latest update)
   (47174413610). It exercised real ext4/nested loop devices and a real
   loop-backed FAT32 filesystem, including persistent boot-log write/readback.
 - Full pmbootstrap validation run #106 passed with the original kernel config.
-  A new full validation run #115 is rebuilding the kernel with VFAT enabled;
-  its result is pending at this update.
+  Full validation run #115 stopped before compilation because the kernel
+  config-fragment SHA-512 in APKBUILD was stale. Section 48 records the
+  exact mismatch and checksum correction; a new CI run is pending.
 - Standalone diagnostic Android boot image workflow #24 passed and its
   artifact #15756531882 was independently audited. The image is 5,423,104
   bytes and fits the 8 MiB BOOT partition. Its kernel is byte-for-byte
@@ -49,8 +50,8 @@ CURRENT VERIFIED STATUS (section 47 is the latest update)
 - No phone partition has been written since original BOOT p9 was restored.
   Do not flash the updated image until the new kernel build and all static
   checks have passed and a new physical test is separately approved.
-- Read sections 42–47 for the latest build, diagnostic image, boot-loop,
-  kernel/ext4 compatibility and persistent boot-logging findings. Older
+- Read sections 42–48 for the latest build, diagnostic image, boot-loop,
+  kernel/ext4 compatibility, persistent boot logging and checksum correction. Older
   sections preserve history and may contain superseded status.
 
 PURPOSE
@@ -2255,9 +2256,11 @@ configuration fragment by immutable Git commit and its SHA-512 checksum.
   that both initramfs-entry and fatal-error records remained in the file.
 - A separate host-side failure-path test verified that a missing USERDATA
   block device produces a persisted exact error record.
-- Full pmbootstrap/kernel validation run #115 is still running at the time of
-  this update. It must complete successfully before treating the VFAT-enabled
-  kernel as a build artifact.
+- Full pmbootstrap/kernel validation run #115 encountered a stale SHA-512
+  checksum for the pinned config fragment before kernel compilation. The
+  checksum was corrected in commit 65e42883e7fc15bb37afb2c83ce021ef99acacbd;
+  the resulting new CI run must pass before treating the VFAT-enabled kernel
+  as a build artifact.
 - Diagnostic-image workflow #26 initially failed because it selected the
   previous successful kernel artifact #106, whose config predates VFAT.
   Re-run diagnostic-image CI only after the new VFAT-enabled pmbootstrap
@@ -2282,3 +2285,43 @@ the final panic cause.
 real FAT32 filesystem PASS; VFAT-enabled kernel build pending; handset
 runtime logging NOT TESTED. Do not flash or test a new image without a
 separate explicit approval.
+
+
+## 48. Kernel config-fragment checksum mismatch and correction (2026-12-03)
+
+### CI failure
+
+The pmbootstrap validation run #115 reached the kernel package build and
+stopped during APKBUILD source verification, before kernel compilation:
+
+- The pinned source is
+  `kernel/config-postmarketos.fragment` at commit
+  `3de5da21232a12746cf0497b178ae2424502f1f1`.
+- The APKBUILD contained the SHA-512 value beginning
+  `7a399156cc3c3402...`.
+- abuild downloaded the pinned fragment but rejected it because the
+  calculated SHA-512 did not match the recorded checksum.
+- The fragment itself is intact and contains the intended VFAT option;
+  the failure was metadata only, not a compiler or kernel-source error.
+
+### Correction committed
+
+The fragment was fetched from the exact immutable commit and its SHA-512
+was recalculated from the complete file contents, including the final
+newline. The verified SHA-512 is:
+
+`bd58031954b1c3b86b89f0ebce44b490d1208ee02ecd92e463ba3cef95c1b6996b6c1d97cdce5c0fee769c86e8b3f8c96dbabcebf89a70f94f7e767762b9b811`
+
+The kernel APKBUILD checksum was updated in commit
+`65e42883e7fc15bb37afb2c83ce021ef99acacbd`
+(`Fix kernel config fragment SHA512 checksum`).
+
+### Current status
+
+- Checksum mismatch: corrected in the repository.
+- Kernel compilation in the failed attempt: NOT reached.
+- VFAT-enabled kernel package: NOT YET BUILT/VERIFIED.
+- New CI run after the checksum correction: pending at the time of this note.
+- No phone partition was accessed or modified for this correction.
+- Do not use an artifact from the failed run or an older kernel artifact as
+  proof that the VFAT-enabled kernel is ready.
