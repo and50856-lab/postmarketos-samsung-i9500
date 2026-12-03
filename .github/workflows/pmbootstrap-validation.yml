@@ -8,7 +8,7 @@ on:
       - "device/testing/linux-postmarketos-samsung-i9500/**"
       - ".github/workflows/pmbootstrap-validation.yml"
       - "scripts/build-android-boot-image.py"
-      - "scripts/verify-gt-i9500-boot-handoff.py"
+      - "scripts/verify-gt-i9500-boot-handoff.py"\n      - "scripts/build-rootfs-ext4-image.sh"
 
 concurrency:
   group: pmos-validation-${{ github.ref }}
