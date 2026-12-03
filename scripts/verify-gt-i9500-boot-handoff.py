@@ -39,6 +39,7 @@ def main() -> None:
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--partition-size", type=int, default=8_388_608)
     parser.add_argument("--page-size", type=int, default=2048)
+    parser.add_argument("--expected-cmdline", default="buildvariant=userdebug")
     args = parser.parse_args()
 
     image = Path(args.boot_image).read_bytes()
@@ -62,8 +63,8 @@ def main() -> None:
     require(board_raw.split(b"\0", 1)[0].decode("ascii") == "GT-I9500",
             "unexpected board name")
     cmdline = (cmdline_raw + extra_cmdline_raw).split(b"\0", 1)[0].decode("ascii")
-    require(cmdline == "buildvariant=userdebug",
-            f"unexpected boot-header command line: {cmdline!r}")
+    require(cmdline == args.expected_cmdline,
+            f"unexpected boot-header command line: {cmdline!r}; expected {args.expected_cmdline!r}")
 
     kernel_start = page_size
     ramdisk_start = page_size + align(kernel_size, page_size)
