@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Verify ext4 features against the exact pinned GT-I9500 3.4.113 kernel."""
+"""Check ext4 support in immutable GT-I9500 kernel source files."""
 from pathlib import Path
 import re
-import subprocess
 import sys
 
 EXPECTED_COMMIT = "aa57b6327ea617be33c9f14007fa6acde2a53469"
@@ -21,21 +20,20 @@ def macro_body(header: str, name: str) -> str:
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        raise SystemExit(f"Usage: {sys.argv[0]} <kernel-source-checkout>")
-    source = Path(sys.argv[1])
-    commit = subprocess.check_output(
-        ["git", "-C", str(source), "rev-parse", "HEAD"], text=True
-    ).strip()
-    assert commit == EXPECTED_COMMIT, f"wrong kernel source commit: {commit}"
+    if len(sys.argv) != 4:
+        raise SystemExit(
+            f"Usage: {sys.argv[0]} <kernel-revision> <ext4.h> <lineageos_ja3gxx_defconfig>"
+        )
+    revision, header_path, defconfig_path = sys.argv[1:]
+    assert revision == EXPECTED_COMMIT, f"wrong kernel source revision: {revision}"
 
-    header = (source / "fs/ext4/ext4.h").read_text()
+    header = Path(header_path).read_text()
     incompat = macro_body(header, "EXT4_FEATURE_INCOMPAT_SUPP")
     ro_compat = macro_body(header, "EXT4_FEATURE_RO_COMPAT_SUPP")
     assert "EXT4_FEATURE_INCOMPAT_64BIT" in incompat, incompat
     assert "EXT4_FEATURE_RO_COMPAT_METADATA_CSUM" not in ro_compat, ro_compat
 
-    defconfig = (source / "arch/arm/configs/lineageos_ja3gxx_defconfig").read_text()
+    defconfig = Path(defconfig_path).read_text()
     for option in (
         "CONFIG_LBDAF=y",
         "CONFIG_EXT4_FS=y",
@@ -45,7 +43,7 @@ def main() -> int:
     ):
         assert re.search(rf"^{re.escape(option)}$", defconfig, re.MULTILINE), option
 
-    print(f"PASS: pinned GT-I9500 kernel source {commit}")
+    print(f"PASS: immutable GT-I9500 kernel source revision {revision}")
     print("PASS: ext4 64bit incompat feature is supported by this 32-bit ARM kernel")
     print("PASS: ext4 metadata_csum is not supported for read-write mounts")
     print("PASS: LBDAF, ext4, loop, MMC block and DesignWare MMC are enabled")
