@@ -68,7 +68,7 @@ run_hook() {
     PMOS_LOOPROOT_STATE_FILE="$WORK/state" \
     PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \
     PMOS_LOOPROOT_WAIT_SECONDS=0 \
-    "$HOOK" || status=$?
+    sh "$HOOK" || status=$?
   [[ "$status" -eq "$expected_status" ]] || {
     echo "Hook returned $status; expected $expected_status" >&2
     return 1
@@ -100,7 +100,7 @@ env \
   PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \
   PMOS_LOOPROOT_SYSROOT="$WORK/sysroot" \
   PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \
-  "$CLEANUP"
+  sh "$CLEANUP"
 [[ ! -e "$WORK/state" ]]
 mountpoint -q "$WORK/sysroot/.pmos-userdata"
 MOUNTED="$WORK/sysroot/.pmos-userdata"
