@@ -835,11 +835,14 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   EFI partition parsing, CONFIG_CRYPTO_CRC32C and CONFIG_LIBCRC32C.
 - Kernel config in BUILD #81 confirms CONFIG_BLK_DEV_LOOP=y,
   CONFIG_EFI_PARTITION=y, CONFIG_CRYPTO_CRC32C=y and CONFIG_LIBCRC32C=y.
-  The upstream Linux 3.4.y ext4 headers include metadata_csum support, and the
-  built kernel config includes CRC32C. Exact vendor-kernel runtime mounting is
-  still untested; these static checks do not prove runtime compatibility.
-- The next CI build must prove the hooks are packaged into the generated
-  initramfs and the updated boot.img still fits the 8 MiB BOOT partition.
+  A later audit of the exact pinned vendor kernel showed that although the
+  metadata_csum code and constants are present, metadata_csum is NOT included
+  in EXT4_FEATURE_RO_COMPAT_SUPP. Thus read-write mounts reject that feature.
+  The BUILD #87 image was consequently unsuitable; see section 23 for the
+  corrected image-builder change and the separate loop-test boot image.
+- BUILD #87 subsequently proved both hooks are packaged into the generated
+  initramfs and the boot.img still fits the 8 MiB BOOT partition. This does not
+  prove runtime loop mounting or a physical boot.
   Actual USERDATA mount, loop setup, root discovery and switch_root remain
   untested on hardware. Do not add the opt-in kernel parameter or write an
   image to the phone until a full USERDATA backup and recovery plan exist.
