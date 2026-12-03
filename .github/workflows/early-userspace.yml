@@ -95,6 +95,7 @@ jobs:
             --page-size 2048 \
             --expected-cmdline "$CMDLINE"
           cd "$RUNNER_TEMP/early-userspace-output"
+          rm -f SHA256SUMS
           sha256sum zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json README.txt > SHA256SUMS
           tar -czf gt-i9500-early-userspace-diagnostic.tar.gz \
             zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json README.txt SHA256SUMS
