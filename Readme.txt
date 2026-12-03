@@ -25,9 +25,10 @@ CURRENT VERIFIED STATUS (section 39 is the latest update)
   (47165552167). It exercised real ext4 and nested loop devices, exact
   `blkid --label pmOS_root` lookup, cleanup mount move and all listed failure
   paths. The pinned-kernel ext4 feature audit also passed.
-- The device APKBUILD package is now pkgrel 10. In pmbootstrap validation
-  run #106, APKBUILD parsing and the metadata-only device package build passed;
-  the kernel build is still running and the rootfs build has not started.
+- The device APKBUILD package is pkgrel 10. pmbootstrap validation run #106
+  completed successfully: both APKBUILDs parsed, the device package built,
+  the GT-I9500 ARMv7 kernel compiled, a genuine postmarketOS ARMv7 rootfs and
+  mkinitfs initramfs were generated, and the boot-assets artifact was uploaded.
 - A separate diagnostic Android boot image was assembled and statically
   verified in workflow run #23. Artifact #15756637057 was downloaded and all
   entries in SHA256SUMS were independently verified. The image is 5,425,152
@@ -1891,3 +1892,49 @@ pending.
 passed; standalone diagnostic boot image CI and independent artifact audit
 passed. Physical reboot-loop cause remains unknown, and no new phone writes
 are authorized.
+
+
+## 42. Full pmbootstrap ARMv7 build completed successfully (2026-12-03)
+
+### Workflow run #106
+
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47166151588
+
+All steps completed successfully:
+- pmbootstrap initialized for the GT-I9500 target;
+- device and kernel APKBUILD files parsed;
+- metadata-only device package built;
+- downstream Linux 3.4.113 kernel compiled for ARMv7;
+- a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs generated;
+- kernel and initramfs outputs uploaded as artifact
+  `gt-i9500-postmarketos-boot-assets`.
+
+Artifact ID: `15756587438` (84,291,285 bytes; SHA-256 digest reported by
+GitHub: `adbbd093d58298466f55871e0527f61bbb43fba0ce78eb5bc1fda306686e9db0`).
+
+The successful build commit was
+`3602050b5b352b3929d2234c52c0c8ac0679d51a`. The later branch commits
+updated the diagnostic initramfs workflow and documentation; the diagnostic
+workflow successfully consumed the kernel artifact from run #106.
+
+### Combined status
+
+- Full pmbootstrap ARMv7 kernel/rootfs/initramfs build: PASS.
+- GT-I9500 USERDATA loop-root host integration tests: PASS (run #16).
+- Pinned GT-I9500 kernel ext4 feature audit: PASS.
+- Standalone diagnostic Android boot image packaging and independent
+  checksum/header audit: PASS (run #23; artifact #15756637057).
+- Physical handset boot: NOT TESTED with the diagnostic image. The earlier
+  BUILD #91 image caused a reboot loop; original BOOT was restored and
+  LineageOS boot was confirmed.
+- No new phone partition writes are authorized.
+
+### Next engineering step
+
+The remaining uncertainty is below userspace packaging: whether the Samsung
+bootloader transfers control to this kernel and whether the kernel reaches
+early userspace on the physical GT-I9500. The diagnostic image is deliberately
+storage-inert and is intended to separate that question from the more complex
+postmarketOS rootfs path. Before any physical test, independently review the
+diagnostic artifact and the exact recovery procedure, then obtain fresh,
+explicit user approval. Do not flash or write a partition as part of CI work.
