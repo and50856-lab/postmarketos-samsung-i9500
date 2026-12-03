@@ -69,6 +69,16 @@ def main():
     required = {"init", "init_2nd.sh", "init_functions.sh"}
     if required - names:
         raise SystemExit("ERROR: missing initramfs files: " + ", ".join(sorted(required-names)))
+    if "pmos.rootfs=userdata" in a.cmdline:
+        loop_hooks = {
+            "hooks-extra/00-i9500-userdata-loop-root.sh",
+            "hooks-cleanup/99-i9500-userdata-loop-root.sh",
+        }
+        if loop_hooks - names:
+            raise SystemExit(
+                "ERROR: loop-root boot image requested but initramfs hooks are missing: "
+                + ", ".join(sorted(loop_hooks - names))
+            )
     board, cmd = a.name.encode("ascii"), a.cmdline.encode("ascii")
     if len(board) > 16 or len(cmd) > 1536:
         p.error("board name must be <=16 and cmdline <=1536 ASCII bytes")
