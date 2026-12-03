@@ -84,8 +84,7 @@ jobs:
           set -euo pipefail
           echo "Initializing pmbootstrap with default answers (bounded input)"
           set +e
-          for _ in $(seq 1 64); do printf '
-'; done | "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" -y init --shallow-initial-clone 2>&1 | tee "$RUNNER_TEMP/pmbootstrap-init.log"
+          for _ in $(seq 1 64); do printf '\n'; done | "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" -y init --shallow-initial-clone 2>&1 | tee "$RUNNER_TEMP/pmbootstrap-init.log"
           status=${PIPESTATUS[1]}
           set -e
           if [ "$status" -ne 0 ]; then
@@ -95,8 +94,7 @@ jobs:
             echo "=== pmbootstrap internal log ==="
             "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
             echo "=== work directory ==="
-            find "$RUNNER_TEMP/pmb-work" -maxdepth 2 -type f -printf '%p %s bytes
-' | head -n 100 || true
+            find "$RUNNER_TEMP/pmb-work" -maxdepth 2 -type f -printf '%p %s bytes\n' | head -n 100 || true
             exit "$status"
           fi
 
