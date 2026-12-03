@@ -23,9 +23,15 @@ bytes=$(((required + align - 1) / align * align))
 blocks=$((bytes / 4096))
 mkdir -p "$(dirname "$output")"; rm -f "$output"; truncate -s "$bytes" "$output"
 echo "Creating ext4 label pmOS_root ($bytes bytes)"
-sudo mkfs.ext4 -F -q -b 4096 -L pmOS_root -m 0 -d "$rootfs" "$output" "$blocks"
+sudo mkfs.ext4 -F -q -b 4096 -O ^metadata_csum -L pmOS_root -m 0 -d "$rootfs" "$output" "$blocks"
 header=$(sudo dumpe2fs -h "$output" 2>/dev/null)
 grep -Fq 'Filesystem volume name:   pmOS_root' <<<"$header"
+fs_features=$(awk -F: '/^Filesystem features:/ {sub(/^[[:space:]]+/, "", $2); print $2}' <<<"$header")
+[[ " $fs_features " != *" metadata_csum "* ]] || {
+  echo "ERROR: metadata_csum is unsupported for read-write mounts by the target Linux 3.4.113 kernel" >&2
+  exit 1
+}
+echo "Verified target-kernel-compatible ext4 features: $fs_features"
 fs_block_size=$(awk -F: '/^Block size:/ {gsub(/[[:space:]]/, "", $2); print $2}' <<<"$header")
 fs_block_count=$(awk -F: '/^Block count:/ {gsub(/[[:space:]]/, "", $2); print $2}' <<<"$header")
 [[ "$fs_block_size" == 4096 && "$fs_block_count" -gt 0 ]] || {
