@@ -15,7 +15,7 @@ GitHub Actions API reported 185 workflow runs at the time of this review.
 | [#46](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46924241964) | Cancelled | Same ccache permission issue |
 | [#47](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47058994065) | Failure | Kernel, rootfs install and mkinitfs succeeded; rootfs tar export failed on root-only file permissions |
 | [#48](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47059000926) | Failure | Same successful build stages; rootfs tar export failed on root-only file permissions |
-| #49 and #50 | Invalid workflow definition | No jobs were created; YAML cleanup followed |
+| [#49](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060048350) and [#50](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060103383) | Invalid workflow definition | No jobs were created; the YAML tail was cleaned up before #51 |
 | [#51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) | Success | Full rootfs/kernel/initramfs artifact uploaded; all checksums pass and private signing key excluded |
 | [#52](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061701534) | In progress at review | Triggered by adding the fstab overlay file |
 | [#53](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061707628) | In progress at review | Tests the device APKBUILD fstab installation fix |
