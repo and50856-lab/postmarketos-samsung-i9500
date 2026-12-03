@@ -71,13 +71,13 @@ Add-Section "Hardware platform" "getprop ro.hardware"
 Add-Section "Boot hardware" "getprop ro.boot.hardware"
 Add-Section "CPU ABI" "getprop ro.product.cpu.abi"
 Add-Section "Android version" "getprop ro.build.version.release"
-Add-Section "Kernel command line" 'sh -c ''sed "s/serialno=[^ ]*/serialno=[redacted]/g" /proc/cmdline'''
+Add-Section "Kernel command line" 'sed s/serialno=[^ ]*/serialno=[redacted]/g /proc/cmdline'
 Add-Section "CPU information" "grep -v '^Serial' /proc/cpuinfo"
 Add-Section "Block devices and partitions" "cat /proc/partitions"
 Add-Section "eMMC by-name links (reference path)" "ls -l /dev/block/platform/dw_mmc.0/by-name"
 Add-Section "eMMC platform directory" "ls -l /dev/block/platform"
-Add-Section "eMMC whole-device size (512-byte sectors)" "cat /sys/class/block/mmcblk0/size"
-Add-Section "eMMC partition sizes (512-byte sectors)" 'sh -c ''for f in /sys/class/block/mmcblk0p*/size; do [ -r "$f" ] && echo "$f: $(cat "$f")"; done'''
+Add-Section "eMMC whole-device size (512-byte sectors)" 'cat /sys/class/block/mmcblk0/size'
+Add-Section "eMMC partition sizes (512-byte sectors)" 'cat /sys/class/block/mmcblk0p*/size'
 Add-Section "Current mounts" "cat /proc/mounts"
 Add-Section "Memory summary" "cat /proc/meminfo"
 
