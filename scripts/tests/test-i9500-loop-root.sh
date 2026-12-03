@@ -7,18 +7,20 @@ CLEANUP="$REPO_ROOT/device/testing/device-samsung-i9500/pmos-root-loop-cleanup.s
 WORK="$(mktemp -d)"
 OUTER_LOOP=""
 INNER_LOOP=""
+BAD_LOOP=""
 MOUNTED=""
 
 cleanup() {
   set +e
   if [[ -n "$INNER_LOOP" ]]; then losetup --detach "$INNER_LOOP" 2>/dev/null; fi
+  if [[ -n "$BAD_LOOP" ]]; then losetup --detach "$BAD_LOOP" 2>/dev/null; fi
   if [[ -n "$MOUNTED" ]] && mountpoint -q "$MOUNTED"; then umount "$MOUNTED"; fi
   if [[ -n "$OUTER_LOOP" ]]; then losetup --detach "$OUTER_LOOP" 2>/dev/null; fi
   rm -rf "$WORK"
 }
 trap cleanup EXIT
 
-for command in losetup mount umount mountpoint blkid mkfs.ext4 truncate; do
+for command in losetup mount umount mountpoint blkid mkfs.ext4 dumpe2fs truncate; do
   command -v "$command" >/dev/null || { echo "Missing required command: $command" >&2; exit 1; }
 done
 [[ $EUID -eq 0 ]] || { echo "Run this integration test as root (CI uses sudo)." >&2; exit 1; }
@@ -30,11 +32,15 @@ printf 'NAME=postmarketOS-test\n' > "$WORK/sysroot/usr/lib/os-release"
 # Match the handset's USERDATA ext4 feature policy (no 64bit, no metadata_csum).
 truncate -s 128M "$WORK/userdata.img"
 mkfs.ext4 -q -F -L I9500_USERDATA -O ^64bit,^metadata_csum "$WORK/userdata.img"
+USERDATA_FEATURES="$(dumpe2fs -h "$WORK/userdata.img" 2>/dev/null | sed -n "/^Filesystem features:/p")"
+[[ "$USERDATA_FEATURES" != *64bit* && "$USERDATA_FEATURES" != *metadata_csum* ]]
 OUTER_LOOP="$(losetup --find --show "$WORK/userdata.img")"
 
 # The pinned GT-I9500 3.4.113 kernel supports ext4 64bit, but not metadata_csum.
 truncate -s 32M "$WORK/rootfs.img"
 mkfs.ext4 -q -F -L pmOS_root -O 64bit,^metadata_csum "$WORK/rootfs.img"
+ROOTFS_FEATURES="$(dumpe2fs -h "$WORK/rootfs.img" 2>/dev/null | sed -n "/^Filesystem features:/p")"
+[[ "$ROOTFS_FEATURES" == *64bit* && "$ROOTFS_FEATURES" != *metadata_csum* ]]
 
 seed_userdata() {
   mount -t ext4 "$OUTER_LOOP" "$WORK/mnt-seed"
@@ -69,6 +75,14 @@ run_hook() {
   }
 }
 
+# Normal boot.img has no opt-in parameter; the hook must stay completely inert.
+printf 'buildvariant=userdebug\n' > "$WORK/cmdline"
+run_hook "$OUTER_LOOP" 0
+[[ ! -e "$WORK/state" && ! -e "$WORK/error" ]]
+! mountpoint -q "$WORK/mnt-hook"
+echo "PASS: hook is inert without pmos.rootfs=userdata"
+printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
+
 # Success: mount USERDATA, attach its rootfs file, and expose pmOS_root by label.
 seed_userdata "$WORK/rootfs.img" no
 run_hook "$OUTER_LOOP" 0
@@ -100,6 +114,16 @@ MOUNTED=""
 run_hook "$WORK/not-a-block-device" 1
 [[ -s "$WORK/error" ]]
 echo "PASS: missing USERDATA block device is fatal"
+
+# A block device with no ext4 filesystem must fail at the USERDATA mount step.
+truncate -s 16M "$WORK/invalid-userdata.img"
+BAD_LOOP="$(losetup --find --show "$WORK/invalid-userdata.img")"
+run_hook "$BAD_LOOP" 1
+[[ -s "$WORK/error" ]]
+! mountpoint -q "$WORK/mnt-hook"
+echo "PASS: USERDATA mount failure is fatal"
+losetup --detach "$BAD_LOOP"
+BAD_LOOP=""
 
 # A mounted USERDATA volume without the expected rootfs file must fail closed.
 seed_userdata "" no
