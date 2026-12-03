@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Create a legacy Android boot.img for offline packaging validation only."""
-import argparse, hashlib, json, lzma, struct
+import argparse, gzip, hashlib, json, lzma, struct
 from pathlib import Path
 
 MAGIC = b"ANDROID!"
@@ -22,6 +22,8 @@ def cpio_names(data):
         if namesize < 1 or endname > len(data):
             raise ValueError("invalid CPIO name")
         name = data[pos+110:endname-1].decode("utf-8")
+        if name.startswith("./"):
+            name = name[2:]
         names.add(name)
         start = (endname + 3) & ~3
         end = start + size
@@ -55,6 +57,7 @@ def main():
     p.add_argument("--tags-offset", type=lambda x: int(x, 0), default=0x100)
     p.add_argument("--name", default="GT-I9500")
     p.add_argument("--cmdline", default="buildvariant=userdebug")
+    p.add_argument("--initramfs-profile", choices=("postmarketos", "standalone"), default="postmarketos", help="required CPIO layout: postmarketOS second stage or standalone /init")
     a = p.parse_args()
 
     if a.page_size < HEADER_SIZE or a.page_size & (a.page_size-1):
@@ -63,13 +66,24 @@ def main():
     if not k or not r:
         raise SystemExit("ERROR: kernel and ramdisk must be non-empty")
     try:
-        names = cpio_names(lzma.decompress(r, format=lzma.FORMAT_ALONE))
-    except (lzma.LZMAError, ValueError, UnicodeError) as e:
-        raise SystemExit(f"ERROR: invalid LZMA-alone/newc ramdisk: {e}")
-    required = {"init", "init_2nd.sh", "init_functions.sh"}
+        if r.startswith(b"\\x1f\\x8b"):
+            cpio_data = gzip.decompress(r)
+            ramdisk_compression = "gzip"
+        else:
+            cpio_data = lzma.decompress(r, format=lzma.FORMAT_ALONE)
+            ramdisk_compression = "LZMA-alone"
+        names = cpio_names(cpio_data)
+    except (gzip.BadGzipFile, EOFError, lzma.LZMAError, ValueError, UnicodeError) as e:
+        raise SystemExit(f"ERROR: invalid gzip/LZMA newc ramdisk: {e}")
+    if a.initramfs_profile == "postmarketos":
+        required = {"init", "init_2nd.sh", "init_functions.sh"}
+    else:
+        required = {"init"}
     if required - names:
         raise SystemExit("ERROR: missing initramfs files: " + ", ".join(sorted(required-names)))
     if "pmos.rootfs=userdata" in a.cmdline:
+        if a.initramfs_profile != "postmarketos":
+            raise SystemExit("ERROR: USERDATA loop-root requires the postmarketOS initramfs profile")
         loop_hooks = {
             "hooks-extra/00-i9500-userdata-loop-root.sh",
             "hooks-cleanup/99-i9500-userdata-loop-root.sh",
@@ -118,7 +132,7 @@ def main():
         "kernel_bytes":len(k),"kernel_address":hex(kid),
         "kernel_sha256":hashlib.sha256(k).hexdigest(),
         "ramdisk_bytes":len(r),"ramdisk_address":hex(rid),
-        "ramdisk_compression":"LZMA-alone containing newc CPIO",
+        "ramdisk_compression":ramdisk_compression,
         "ramdisk_sha256":hashlib.sha256(r).hexdigest(),
         "second_stage_bytes":0,"second_stage_address":hex(sid),
         "tags_address":hex(tid),"header_version":0,"os_version":0,
