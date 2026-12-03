@@ -96,6 +96,16 @@ def main() -> None:
         "CONFIG_UNIVERSAL5410_3G_REV00": "y",
         "CONFIG_MACH_JA": "y",
         "CONFIG_CMDLINE_EXTEND": "y",
+        "CONFIG_BLK_DEV_INITRD": "y",
+        "CONFIG_RD_GZIP": "y",
+        "CONFIG_RD_LZMA": "y",
+        "CONFIG_DEVTMPFS": "y",
+        "CONFIG_VT_CONSOLE": "y",
+        "CONFIG_FRAMEBUFFER_CONSOLE": "y",
+        "CONFIG_EXT4_FS": "y",
+        "CONFIG_BLK_DEV_LOOP": "y",
+        "CONFIG_MMC_BLOCK": "y",
+        "CONFIG_MMC_DW": "y",
     }.items():
         require(config_value(config, key) == expected,
                 f"kernel config must contain {key}={expected}")
