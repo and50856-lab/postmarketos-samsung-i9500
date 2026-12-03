@@ -3,6 +3,12 @@
 Last reviewed: 2026-12-03  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
+## Latest milestone — BUILD #69 (2026-12-03)
+
+CI now generates a complete Android legacy boot.img from the built ARMv7 kernel and pruned LZMA initramfs. The 7,757,824-byte image fits the 8 MiB BOOT partition with 630,784 bytes of static margin. Header geometry, payload round-trip, legacy SHA-1 ID and artifact checksums pass. Static comparison against the supplied stock boot-image metadata confirms matching legacy header version, page size, kernel/ramdisk load addresses and second-stage size. The candidate kernel source's ATAG offset also matches the generated header tags address. This is packaging and static source/config compatibility only; the Samsung bootloader handoff and actual device boot remain unverified.
+
+Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47078066638
+
 ## Target
 
 - Device: Samsung Galaxy S4 **GT-I9500** (not GT-I9505).
@@ -31,8 +37,8 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 - Device package metadata and selectable downstream kernel subpackage.
 - ARMv7 kernel APK built through current pmbootstrap in successful validation runs.
 - Kernel package installed into a genuine postmarketOS rootfs in CI.
-- Genuine postmarketOS rootfs installation completed in runs #42 and #44.
-- `postmarketos-mkinitfs` generated the initramfs in runs #42 and #44; CI also extracted and inspected it.
+- Genuine postmarketOS rootfs installation completed in runs #42 and #44 and the later #69 full artifact build.
+- `postmarketos-mkinitfs` generated the initramfs; CI pruned it to LZMA-alone, assembled the Android legacy boot.img, and exported the full rootfs/kernel/boot artifact in BUILD #69.
 - Kernel image, resolved config, modules, generated initramfs and extracted initramfs tree exported in successful run #44. The ZIP does not contain System.map, kernel.release, full rootfs tarball, SHA256SUMS or BUILD-MANIFEST; see [direct artifact inspection](pmos-initramfs-analysis.md).
 
 ## Build history and artifact boundary
@@ -50,7 +56,7 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 - [x] Export the complete rootfs tarball, kernel metadata, initramfs, checksums and manifest; all six checksums pass.
 - [x] Verify archive layout (2,448 rootfs entries), numeric ownership/ACL/xattr-preserving tar options, and absence of the private signing-key mount.
 - [x] BUILD #52 confirmed the fstab source file is accepted by CI.
-- [ ] Verify the APKBUILD installs the fstab entry into the generated rootfs (BUILD #53 was still in progress at last check).
+- [x] Verify the device-specific fstab is installed in the generated rootfs and avoids the pmOS_boot fallback (BUILD #69 artifact).
 
 ### 2. Read-only phone audit
 - [ ] Run `scripts/collect-device-info.ps1` from PowerShell with the phone booted normally into LineageOS and USB debugging authorized.
@@ -58,12 +64,13 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 - [ ] Do not read raw EFS contents or write to any block device.
 
 ### 3. Boot protocol and first-boot preparation
-- [ ] Establish whether the bootloader passes legacy ATAGs, a DTB, or another handoff; the kernel source's machine type 9999 is not proof of the runtime value.
+- [ ] Establish whether the bootloader passes the expected legacy machine ID and ATAGs (or another handoff); source/header addresses now match statically, but runtime values remain unknown.
 - [ ] Establish the actual kernel command line and serial console path.
 - [ ] Validate kernel/initramfs compatibility and rootfs discovery.
-- [ ] Determine safe rootfs placement and Android boot-image repacking parameters.
-- [ ] Verify the fstab APKBUILD fix in BUILD #53; at last check its rootfs/mkinitfs step was still running.
-- [ ] Implement a reproducible LZMA + ext4-only initramfs trim and CI size assertion; the local BUILD #51 proof of concept fits an 8 MiB Android boot image by 630,784 bytes, but is not yet a generated CI artifact.
+- [x] Generate and statically validate the Android legacy boot-image container and its 8 MiB size fit in BUILD #69.
+- [ ] Determine safe rootfs placement and verify root discovery before any device boot test.
+- [x] Verify the fstab APKBUILD fix in the complete BUILD #69 rootfs artifact.
+- [x] Implement reproducible LZMA + ext4-focused initramfs pruning and CI size assertion; BUILD #69 generates a size-fitting boot.img. The current prune list removes optional filesystem tools but still needs a functional rootfs boot test.
 - [ ] Validate a loop-backed rootfs file on Android USERDATA or prefer a removable microSD rootfs; neither boot flow has been implemented or tested.
 - [ ] Build and statically inspect a test boot image, then establish a tested recovery route before considering a controlled boot.
 
@@ -74,7 +81,7 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 
 ## Not yet achieved
 
-- No Android `boot.img` containing the postmarketOS kernel/initramfs has been generated.
+- An Android legacy `boot.img` containing the postmarketOS kernel/initramfs has been generated and checksum-verified in CI, but has not been boot-tested and must not be flashed.
 - No boot test has been performed.
 - No phone partition has been modified.
 - No hardware feature is yet claimed to work under postmarketOS.
