@@ -78,12 +78,15 @@ if [ ! -c /dev/tty0 ]; then
 fi
 
 echo "[i9500-diag] early userspace reached" > /dev/kmsg 2>/dev/null || true
-# The exact GT-I9500 kernel build enables VT and framebuffer console. Prefer
-# tty0 so the diagnostic shell can appear on the phone display; retain the
-# serial-backed /dev/console as a fallback.
-if [ -c /dev/tty0 ]; then
+# /dev/tty0 is deliberately created in this initramfs and can exist even
+# when the handset framebuffer driver did not register. Select the display
+# only when devtmpfs exposes a real framebuffer device; otherwise keep the
+# diagnostic shell on /dev/console (the kernel command line's ttySAC2 UART).
+if [ -c /dev/fb0 ] && [ -c /dev/tty0 ]; then
+    echo "[i9500-diag] framebuffer /dev/fb0 detected; shell on tty0" > /dev/kmsg 2>/dev/null || true
     exec </dev/tty0 >/dev/tty0 2>&1
 else
+    echo "[i9500-diag] framebuffer unavailable; shell on kernel console" > /dev/kmsg 2>/dev/null || true
     exec </dev/console >/dev/console 2>&1
 fi
 
