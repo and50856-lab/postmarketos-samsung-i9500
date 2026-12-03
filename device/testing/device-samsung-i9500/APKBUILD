@@ -1,7 +1,7 @@
 # Maintainer: and50856-lab <and50856@gmail.com>
 pkgname=device-samsung-i9500
 pkgver=0.1
-pkgrel=3
+pkgrel=4
 pkgdesc="Samsung Galaxy S4 GT-I9500 device package (experimental)"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="all"
@@ -12,6 +12,8 @@ makedepends="devicepkg-dev"
 # postmarketos-baselayout. APK requires an explicit replacement declaration
 # when two packages provide the same path.
 replaces="postmarketos-baselayout"
+# pmbootstrap discovers selectable device kernels through this subpackage list.
+subpackages="$pkgname-kernel-downstream:kernel_downstream"
 source="deviceinfo machine-info fstab"
 options="!check !archcheck"
 
