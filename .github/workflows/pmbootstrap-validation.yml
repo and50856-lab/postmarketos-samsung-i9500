@@ -10,6 +10,7 @@ on:
       - "scripts/build-android-boot-image.py"
       - "scripts/verify-gt-i9500-boot-handoff.py"
       - "scripts/build-rootfs-ext4-image.sh"
+      - "kernel/config-postmarketos.fragment"
 
 concurrency:
   group: pmos-validation-${{ github.ref }}
