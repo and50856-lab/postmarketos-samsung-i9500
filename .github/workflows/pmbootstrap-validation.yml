@@ -8,6 +8,10 @@ on:
       - "device/testing/linux-postmarketos-samsung-i9500/**"
       - ".github/workflows/pmbootstrap-validation.yml"
 
+concurrency:
+  group: pmos-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
