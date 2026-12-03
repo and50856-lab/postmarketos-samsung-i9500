@@ -1,85 +1,97 @@
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = 'Stop'
 
-$OutputFile = Join-Path (Get-Location) "device-audit.txt"
+$OutputFile = Join-Path (Get-Location) 'device-audit.txt'
 
 $AdbPath = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $AdbPath) {
-    $KnownAdbPath = Join-Path ${env:ProgramFiles(x86)} "MSBuild\platform-tools\adb.exe"
+    $KnownAdbPath = Join-Path \${env:ProgramFiles(x86)} 'MSBuild\platform-tools\adb.exe'
     if (Test-Path $KnownAdbPath) {
         $AdbPath = $KnownAdbPath
     }
 }
 
 function Add-Section {
-    param([string]$Title, [string]$Command)
-    Add-Content -Path $OutputFile -Value ""
-    Add-Content -Path $OutputFile -Value ("===== " + $Title + " =====")
-    Add-Content -Path $OutputFile -Value ("$ " + $Command)
+    param(
+        [string]$Title,
+        [string]$Command
+    )
+
+    Add-Content -Path $OutputFile -Value ''
+    Add-Content -Path $OutputFile -Value ('===== ' + $Title + ' =====')
+    Add-Content -Path $OutputFile -Value ('$ ' + $Command)
+
     try {
         $result = & $AdbPath shell $Command 2>&1
         if ($null -eq $result -or $result.Count -eq 0) {
-            Add-Content -Path $OutputFile -Value "(no output)"
-        } else {
-            $result | ForEach-Object { Add-Content -Path $OutputFile -Value ([string]$_) }
+            Add-Content -Path $OutputFile -Value '(no output)'
         }
-    } catch {
-        Add-Content -Path $OutputFile -Value ("ERROR: " + $_.Exception.Message)
+        else {
+            $result | ForEach-Object {
+                Add-Content -Path $OutputFile -Value ([string]$_)
+            }
+        }
+    }
+    catch {
+        Add-Content -Path $OutputFile -Value ('ERROR: ' + $_.Exception.Message)
     }
 }
 
 if (-not $AdbPath) {
-    throw "adb was not found in PATH or the known MSBuild platform-tools folder. Install Android Platform Tools or set PATH."
+    throw 'adb was not found. Install Android Platform Tools or add adb to PATH.'
 }
 
 $devices = & $AdbPath devices -l 2>&1
 if ($LASTEXITCODE -ne 0) {
-    throw "adb could not start. Check Android Platform Tools."
+    throw 'adb could not start. Check Android Platform Tools.'
 }
 
 $authorized = @($devices | Where-Object { $_ -match '^\s*\S+\s+device(\s|$)' })
 if ($authorized.Count -ne 1) {
-    Write-Host "ADB devices:"
+    Write-Host 'ADB devices:'
     $devices | ForEach-Object { Write-Host $_ }
-    throw "Connect exactly one authorized Android device (status must be 'device'), then run again."
+    throw 'Connect exactly one authorized Android device with status device.'
 }
 
-if (Test-Path $OutputFile) { Remove-Item $OutputFile -Force }
+if (Test-Path $OutputFile) {
+    Remove-Item $OutputFile -Force
+}
 
-Add-Content -Path $OutputFile -Value "Samsung Galaxy S4 GT-I9500 — read-only device audit"
-Add-Content -Path $OutputFile -Value ("Collected: " + (Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"))
-Add-Content -Path $OutputFile -Value "No raw partition contents are read. No device writes or reboots are performed."
-Add-Content -Path $OutputFile -Value "ADB serial numbers are redacted from this report."
-Add-Content -Path $OutputFile -Value ""
-Add-Content -Path $OutputFile -Value "===== ADB device ====="
+Add-Content -Path $OutputFile -Value 'Samsung Galaxy S4 GT-I9500 - read-only device audit'
+Add-Content -Path $OutputFile -Value ('Collected: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz'))
+Add-Content -Path $OutputFile -Value 'No raw partition contents are read. No device writes or reboots are performed.'
+Add-Content -Path $OutputFile -Value 'ADB serial numbers are redacted from this report.'
+Add-Content -Path $OutputFile -Value ''
+Add-Content -Path $OutputFile -Value '===== ADB device ====='
+
 $devices | ForEach-Object {
     $line = [string]$_
     if ($line -match '^\s*\S+\s+(device|unauthorized|offline)(.*)$') {
-        # ADB serials are device-unique identifiers; keep status/model fields only.
-        Add-Content -Path $OutputFile -Value ("[serial redacted] " + $matches[1] + $matches[2])
-    } else {
+        Add-Content -Path $OutputFile -Value ('[serial redacted] ' + $matches[1] + $matches[2])
+    }
+    else {
         Add-Content -Path $OutputFile -Value $line
     }
 }
 
-Add-Section "Product model" "getprop ro.product.model"
-Add-Section "Product device" "getprop ro.product.device"
-Add-Section "Build fingerprint" "getprop ro.build.fingerprint"
-Add-Section "Bootloader" "getprop ro.bootloader"
-Add-Section "Boot mode" "getprop ro.bootmode"
-Add-Section "Boot console property" "getprop ro.boot.console"
-Add-Section "Hardware platform" "getprop ro.hardware"
-Add-Section "Boot hardware" "getprop ro.boot.hardware"
-Add-Section "CPU ABI" "getprop ro.product.cpu.abi"
-Add-Section "Android version" "getprop ro.build.version.release"
-Add-Section "Kernel command line" 'sed s/serialno=[^ ]*/serialno=[redacted]/g /proc/cmdline'
-Add-Section "CPU information" "grep -v '^Serial' /proc/cpuinfo"
-Add-Section "Block devices and partitions" "cat /proc/partitions"
-Add-Section "eMMC by-name links (reference path)" "ls -l /dev/block/platform/dw_mmc.0/by-name"
-Add-Section "eMMC platform directory" "ls -l /dev/block/platform"
-Add-Section eMMC_whole_device_size_512_byte_sectors 'cat /sys/class/block/mmcblk0/size'
-Add-Section eMMC_partition_sizes_512_byte_sectors 'cat /sys/class/block/mmcblk0p*/size'
-Add-Section Current_mounts "cat /proc/mounts"
-Add-Section "Memory summary" "cat /proc/meminfo"
+Add-Section 'Product model' 'getprop ro.product.model'
+Add-Section 'Product device' 'getprop ro.product.device'
+Add-Section 'Build fingerprint' 'getprop ro.build.fingerprint'
+Add-Section 'Bootloader' 'getprop ro.bootloader'
+Add-Section 'Boot mode' 'getprop ro.bootmode'
+Add-Section 'Boot console property' 'getprop ro.boot.console'
+Add-Section 'Hardware platform' 'getprop ro.hardware'
+Add-Section 'Boot hardware' 'getprop ro.boot.hardware'
+Add-Section 'CPU ABI' 'getprop ro.product.cpu.abi'
+Add-Section 'Android version' 'getprop ro.build.version.release'
+Add-Section 'Kernel command line' 'sed s/serialno=[^ ]*/serialno=[redacted]/g /proc/cmdline'
+Add-Section 'CPU information' 'grep -v Serial /proc/cpuinfo'
+Add-Section 'Block devices and partitions' 'cat /proc/partitions'
+Add-Section 'eMMC by-name links' 'ls -l /dev/block/platform/dw_mmc.0/by-name'
+Add-Section 'eMMC platform directory' 'ls -l /dev/block/platform'
+Add-Section 'eMMC whole device size in 512-byte sectors' 'cat /sys/class/block/mmcblk0/size'
+Add-Section 'eMMC partition sizes in 512-byte sectors' 'cat /sys/class/block/mmcblk0p*/size'
+Add-Section 'Current mounts' 'cat /proc/mounts'
+Add-Section 'Memory summary' 'cat /proc/meminfo'
 
-Write-Host "Read-only audit saved to: $OutputFile"
-Write-Host "Open the file, check it contains no personal data you do not want to share, then send it here."
+Write-Host ('Read-only audit saved to: ' + $OutputFile)
+Write-Host 'Review the report for personal data before sharing it.'
