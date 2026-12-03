@@ -77,14 +77,14 @@ def main():
     sid, tid = a.base+a.second_offset, a.base+a.tags_offset
     digest = legacy_id(k, r)
     header = struct.pack(FMT, MAGIC, len(k), kid, len(r), rid, 0, sid, tid,
-        a.page_size, 0, 0, board.ljust(16,b"\\0"), cmd[:512].ljust(512,b"\\0"),
-        digest.ljust(32,b"\\0"), cmd[512:].ljust(1024,b"\\0"))
+        a.page_size, 0, 0, board.ljust(16,b"\0"), cmd[:512].ljust(512,b"\0"),
+        digest.ljust(32,b"\0"), cmd[512:].ljust(1024,b"\0"))
     image = bytearray(header)
-    image.extend(b"\\0" * (a.page_size-len(image)))
+    image.extend(b"\0" * (a.page_size-len(image)))
     image.extend(k)
-    image.extend(b"\\0" * (align(len(k),a.page_size)-len(k)))
+    image.extend(b"\0" * (align(len(k),a.page_size)-len(k)))
     image.extend(r)
-    image.extend(b"\\0" * (align(len(r),a.page_size)-len(r)))
+    image.extend(b"\0" * (align(len(r),a.page_size)-len(r)))
     expected = a.page_size + align(len(k),a.page_size) + align(len(r),a.page_size)
     if len(image) != expected:
         raise SystemExit("ERROR: internal image size calculation mismatch")
@@ -95,7 +95,7 @@ def main():
     fields = struct.unpack(FMT,built[:HEADER_SIZE])
     if fields[0] != MAGIC or fields[1] != len(k) or fields[3] != len(r):
         raise SystemExit("ERROR: Android boot header verification failed")
-    if fields[13][:20] != digest or fields[13][20:] != b"\\0"*12:
+    if fields[13][:20] != digest or fields[13][20:] != b"\0"*12:
         raise SystemExit("ERROR: legacy SHA-1 header ID verification failed")
     ks, rs = a.page_size, a.page_size+align(len(k),a.page_size)
     if built[ks:ks+len(k)] != k or built[rs:rs+len(r)] != r:
