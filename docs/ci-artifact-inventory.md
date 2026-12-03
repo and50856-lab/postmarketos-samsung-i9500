@@ -3,7 +3,7 @@
 Last checked: 2026-12-03  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500  
 Default branch: `main`  
-GitHub Actions API reported 185 workflow runs at the time of this review.
+This inventory covers the complete tracked workflow-run index and focuses on the pmbootstrap/kernel milestones relevant to boot preparation; older diagnostic runs are summarized below.
 
 ## Current pmbootstrap validation
 
@@ -17,7 +17,7 @@ GitHub Actions API reported 185 workflow runs at the time of this review.
 | [#48](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47059000926) | Failure | Same successful build stages; rootfs tar export failed on root-only file permissions |
 | [#49](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060048350) and [#50](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060103383) | Invalid workflow definition | No jobs were created; the YAML tail was cleaned up before #51 |
 | [#51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) | Success | Full rootfs/kernel/initramfs artifact uploaded; all checksums pass and private signing key excluded |
-| [#52](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061701534) | In progress at review | Triggered by adding the fstab overlay file |
+| [#52](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061701534) | Success | Validated the fstab source file was added; this commit did not yet install it through the device APKBUILD |
 | [#53](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061707628) | In progress at review | Tests the device APKBUILD fstab installation fix |
 
 The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fetched and unpacked successfully. The failure occurred while compiling the host Kconfig tool: ccache could not create `/home/pmos/.ccache/tmp/cpp_stdout.tmp.*`. The package-owned ccache fix was confirmed by #47/#48, where the kernel build completed. Those runs then installed rootfs and generated mkinitfs successfully, but rootfs archive export failed because the tar command ran without root permissions. The rootfs chroot also contained a mounted private signing-key directory under `/mnt/pmbootstrap`, so the export now runs tar with sudo and explicitly excludes `/mnt`.
