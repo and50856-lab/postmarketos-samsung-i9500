@@ -33,10 +33,18 @@ source="
 noextract="linux-postmarketos-samsung-i9500-3.4.113.tar.gz linaro-gcc-5.5.tar.xz"
 builddir="$srcdir/exynos5410_android_kernel_samsung_exynos5410-$_commit"
 _out="$srcdir/kernel-out"
+# pmbootstrap installs ccache wrappers in the native chroot. Keep the cache
+# inside this package work tree so it is owned by the unprivileged abuild user.
+# The default /home/pmos/.ccache may be root-owned on a fresh CI chroot.
+export CCACHE_DIR="$srcdir/.ccache"
 _cross="$srcdir/toolchain/bin/arm-linux-gnueabihf-"
 
 prepare() {
-	mkdir -p "$builddir" "$srcdir/toolchain" "$_out"
+	mkdir -p "$CCACHE_DIR/tmp" "$builddir" "$srcdir/toolchain" "$_out"
+	test -w "$CCACHE_DIR/tmp" || {
+		echo "ccache temporary directory is not writable: $CCACHE_DIR/tmp"
+		return 1
+	}
 	tar -xzf "$srcdir/linux-postmarketos-samsung-i9500-3.4.113.tar.gz" -C "$builddir" --strip-components=1
 	tar -xJf "$srcdir/linaro-gcc-5.5.tar.xz" -C "$srcdir/toolchain" --strip-components=1
 
