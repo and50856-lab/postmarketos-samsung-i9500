@@ -254,7 +254,8 @@ jobs:
             --output "$ROOTFS/tmp/initramfs-pruned" \
             --partition-size 8388608 \
             --page-size 2048
-          mv "$ROOTFS/tmp/initramfs-pruned" "$INITRAMFS"
+          # The rootfs /boot directory is owned by root; the runner user cannot rename into it.
+          sudo mv "$ROOTFS/tmp/initramfs-pruned" "$INITRAMFS"
           ls -lh "$INITRAMFS"
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/boot"
           cp "$INITRAMFS" "$RUNNER_TEMP/pmos-initramfs-artifact/boot/initramfs"
