@@ -295,7 +295,8 @@ jobs:
           sudo tar -C "$ROOTFS" --numeric-owner --xattrs --acls --one-file-system \
             --exclude='./dev/*' --exclude='./proc/*' --exclude='./sys/*' \
             --exclude='./run/*' --exclude='./tmp/*' --exclude='./mnt/*' \
-            --exclude='./var/cache/apk/*' --exclude='./var/tmp/*' \
+            --exclude='./var/cache/apk/*' --exclude='./var/cache/distfiles/*' \
+            --exclude='./var/tmp/*' \
             -czf - . > "$ROOTFS_ARCHIVE"
           test -s "$ROOTFS_ARCHIVE"
           gzip -t "$ROOTFS_ARCHIVE"
