@@ -12,7 +12,7 @@ The postmarketOS fragment in `config-postmarketos.fragment` enables devtmpfs, VT
 
 ## Build status
 
-The kernel has already been compiled successfully as an ARM zImage and packaged as an ARMv7 postmarketOS kernel package in pmbootstrap validation runs #42 and #44. The package was installed into the generated rootfs. CI checks the resolved configuration and exports the kernel image, config, release metadata, System.map and modules.
+The kernel has already been compiled successfully as an ARM zImage and packaged as an ARMv7 postmarketOS kernel package in pmbootstrap validation runs #42 and #44. The package was installed into the generated rootfs. CI checks the resolved configuration. Successful run #44 exported the kernel image, config and modules alongside the generated initramfs; it did not export System.map, kernel.release or the complete rootfs archive. The actual ZIP contents are documented in [the initramfs artifact inspection](../docs/pmos-initramfs-analysis.md).
 
 The kernel is therefore **not the current project blocker**. Do not start another kernel-only build just to repeat a completed milestone.
 
