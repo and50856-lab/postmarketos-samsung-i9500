@@ -5,18 +5,21 @@ Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
 - Android boot.img: BUILT. First generated successfully in BUILD #69 and
   rebuilt successfully in BUILD #71. It is present in the BUILD #71 artifact.
-- BUILD #80: completed successfully. Kernel, rootfs, initramfs, boot.img,
-  independent boot-handoff audit and first ext4 image creation all passed in CI.
-  Artifact ID: 15708176571.
-- boot.img size in BUILD #80: 7,755,776 bytes; BOOT capacity: 8,388,608
-  bytes; static margin: 632,832 bytes.
-- BUILD #80 ext4 candidate: outer file 1 GiB, label pmOS_root, clean e2fsck
-  and read-only host mount. Post-download superblock inspection found that
-  the actual ext4 filesystem occupied only 256 MiB because mkfs.ext4 interpreted
-  the block-count argument as KiB without explicit -b. This is being fixed in
-  BUILD #81 by forcing 4096-byte blocks and asserting filesystem capacity equals
-  the image file size. Do not deploy the BUILD #80 ext4 image.
-- Initramfs loop-mount integration remains unimplemented; no physical boot.
+- BUILD #81: completed successfully. Downloaded artifact ID 15709148851,
+  ZIP size 76,566,699 bytes, GitHub SHA-256
+  acc19ed34cc0f13c5c249cc226636be233cec90e3b37ed27715345b616486357.
+  All 25 ZIP entries extracted; all nine SHA256SUMS entries independently match.
+- BUILD #81 ext4 image: exactly 1 GiB both as a file and as an ext4 filesystem:
+  262,144 blocks x 4,096 bytes, label pmOS_root. The BUILD #80 256 MiB sizing
+  defect is fixed.
+- BUILD #81 boot.img: 7,759,872 bytes; BOOT capacity: 8,388,608 bytes;
+  static margin: 628,736 bytes. This is static packaging validation only.
+- An opt-in USERDATA loop-root hook and switch_root cleanup hook have now been
+  added to the device package. The hook requires pmos.rootfs=userdata and is
+  disabled by default. The next CI build must prove both hooks are included
+  in the single initramfs and pass syntax/package validation.
+- No successful boot on the physical GT-I9500 has been demonstrated.
+  No phone partition has been flashed or modified.
 - No successful boot on the physical GT-I9500 has been demonstrated.
   No phone partition has been flashed or modified.
 - Historical sections below may describe the state at the time they were
@@ -784,20 +787,51 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   capacity mismatch, not checksum corruption. Do NOT deploy this ext4 image.
 - None of these CI changes writes to or flashes the phone.
 
-21. BUILD #80 ARTIFACT AUDIT AND EXT4 BLOCK-UNIT FIX — BUILD #81 PENDING
-- Downloaded artifact ID 15708176571 and verified its ZIP digest against
-  GitHub's artifact digest. Extracted all 25 entries. All nine files in
-  SHA256SUMS recomputed successfully.
-- Parsed the ext4 superblock independently: magic 0xEF53, label pmOS_root,
-  block size 4096, block count 65536. This proves the filesystem itself was
-  256 MiB even though the container file was 1 GiB. CI had only checked
-  filesystem consistency and label, not the actual filesystem capacity.
-- Corrected scripts/build-rootfs-ext4-image.sh to pass -b 4096 explicitly
-  to mkfs.ext4 and added a hard assertion that Block size x Block count
-  exactly equals the calculated image size. This prevents a future artifact
-  with a large sparse container and smaller filesystem from passing.
-- Fix commit: f60cbb11256da2b4bc83ad5819bfb91b24aa543c.
-- BUILD #81 should now rerun the complete workflow. Do not mark the corrected
-  ext4 image valid until #81 passes and its downloaded artifact is inspected.
-- Initramfs discovery/loop mounting, bind-mount cleanup and physical boot
-  remain unimplemented and untested. No phone partition has been written.
+21. BUILD #80 ARTIFACT AUDIT AND BUILD #81 EXT4 FIX VERIFICATION
+- BUILD #80 artifact ID 15708176571 was downloaded and inspected. Its ZIP digest
+  and all nine SHA256SUMS entries matched, but its 1 GiB image file contained
+  only a 256 MiB ext4 filesystem (65,536 x 4,096 bytes).
+- Fixed scripts/build-rootfs-ext4-image.sh by passing -b 4096 explicitly to
+  mkfs.ext4 and asserting that ext4 block size x block count equals image size.
+  Fix commit: f60cbb11256da2b4bc83ad5819bfb91b24aa543c.
+- BUILD #81 run:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47086173029
+  Run ID 47086173029, commit f60cbb11256da2b4bc83ad5819bfb91b24aa543c,
+  conclusion success. All workflow steps completed successfully.
+- BUILD #81 artifact ID 15709148851, ZIP size 76,566,699 bytes, SHA-256:
+  acc19ed34cc0f13c5c249cc226636be233cec90e3b37ed27715345b616486357.
+  All 25 entries were extracted and all nine SHA256SUMS values independently
+  recomputed and matched.
+- The ext4 superblock has magic 0xEF53, label pmOS_root, UUID
+  388e631bc7b14415a979e2839a73782d, block size 4096, block count 262144.
+  Its actual capacity is exactly 1,073,741,824 bytes (1 GiB), matching the file.
+- BUILD #81 boot.img is 7,759,872 bytes, leaving 628,736 bytes in the 8 MiB BOOT
+  partition. Header geometry and size were statically checked; this is not a
+  physical boot test.
+
+22. INITIAL USERDATA LOOP-ROOT HOOK INTEGRATION — NEXT CI BUILD PENDING
+- Added pmos-root-loop.sh and pmos-root-loop-cleanup.sh to the device package.
+  APKBUILD now installs them into /etc/mkinitfs/hooks-extra and
+  /etc/mkinitfs/hooks-cleanup. The deviceinfo explicitly sets
+  deviceinfo_create_initfs_extra="false", so hooks-extra is included in the
+  single ramdisk carried by Android boot.img.
+- The hook is deliberately opt-in. It does nothing unless the kernel command
+  line contains exactly pmos.rootfs=userdata. When enabled, it mounts the
+  known USERDATA partition /dev/mmcblk0p21, exposes /data/pmos-root.ext4 through
+  losetup, checks the loop filesystem label pmOS_root, and lets the normal
+  postmarketOS root-label discovery find it.
+- The cleanup hook moves the USERDATA mount to /sysroot/.pmos-userdata before
+  switch_root so the backing image remains accessible after changing root.
+- The initramfs pruning check now requires both hook files. APKBUILD runs sh -n
+  on both scripts. The workflow additionally checks CONFIG_BLK_DEV_LOOP,
+  EFI partition parsing, CONFIG_CRYPTO_CRC32C and CONFIG_LIBCRC32C.
+- Kernel config in BUILD #81 confirms CONFIG_BLK_DEV_LOOP=y,
+  CONFIG_EFI_PARTITION=y, CONFIG_CRYPTO_CRC32C=y and CONFIG_LIBCRC32C=y.
+  Linux 3.4 ext4 headers also define and accept the metadata_csum feature used
+  by the current image. These static checks do not prove runtime mounting.
+- The next CI build must prove the hooks are packaged into the generated
+  initramfs and the updated boot.img still fits the 8 MiB BOOT partition.
+  Actual USERDATA mount, loop setup, root discovery and switch_root remain
+  untested on hardware. Do not add the opt-in kernel parameter or write an
+  image to the phone until a full USERDATA backup and recovery plan exist.
+- No phone partition has been written or flashed.
