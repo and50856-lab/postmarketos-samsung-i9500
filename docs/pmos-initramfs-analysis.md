@@ -1,0 +1,86 @@
+# BUILD #44 postmarketOS initramfs artifact inspection
+
+Inspection date: 2026-12-03  
+Workflow run: [#44 / 46922217136](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/46922217136)  
+Artifact: `gt-i9500-postmarketos-initramfs`, ID `15630510823`  
+GitHub artifact ZIP digest: `cec068d1ed37c5ffa4b6747a459e2a121f59bfd3a9c4545835986ff294e0f84d`
+
+The ZIP was downloaded and inspected directly. It contains 340 files with 50,044,134 bytes of uncompressed file data.
+
+## Files actually present
+
+| Path | Size | SHA-256 |
+|---|---:|---|
+| `kernel/vmlinuz` | 4,139,120 bytes | `ee4ca7b9a23c4fc3797335366832c6b36395343b9fc55234f76b1fa48694a785` |
+| `kernel/kernel.config` | 92,277 bytes | `68eb90ee882a0cc89cbfc30451c4c21742c79c3458300d0dc3af64af49436efa` |
+| `boot/initramfs` | 6,578,273 bytes | `c524e5faa3d778e3c701f73937143a3cd4aba323d3114715b0e801d4b2c63d02` |
+| `kernel/modules/3.4.113/kernel/drivers/scsi/scsi_wait_scan.ko` | 25,464 bytes | not separately recorded |
+
+The kernel image is identified as a 32-bit ARM Linux zImage for kernels older than 3.17. The initramfs passes `gzip -t`; its CPIO archive lists 194 entries. The ZIP also contains an extracted copy of the initramfs under `extracted/`.
+
+The module tree contains one separate loadable module, `scsi_wait_scan.ko`. The other selected drivers are built into the kernel; module metadata files such as `modules.builtin` are present.
+
+The resolved kernel config in the artifact confirms, among others:
+
+- `CONFIG_ARCH_EXYNOS5=y`
+- `CONFIG_SOC_EXYNOS5410=y`
+- `CONFIG_MACH_JA=y`
+- `CONFIG_DEVTMPFS=y`
+- `CONFIG_DEVTMPFS_MOUNT=y`
+- `CONFIG_VT_CONSOLE=y`
+- `CONFIG_FRAMEBUFFER_CONSOLE=y`
+- `CONFIG_IKCONFIG=y`
+- `CONFIG_IKCONFIG_PROC=y`
+- `CONFIG_MMC_BLOCK=y`
+- `CONFIG_EXT4_FS=y`
+- `CONFIG_BLK_DEV_INITRD=y`
+- `CONFIG_RD_GZIP=y`
+- `CONFIG_CMDLINE_EXTEND=y`
+
+## Important files absent from BUILD #44 ZIP
+
+The following files are **not** in the #44 artifact:
+
+- `kernel/System.map`
+- `kernel/kernel.release`
+- `rootfs/rootfs.tar.gz`
+- `SHA256SUMS`
+- `BUILD-MANIFEST.txt)
+
+The CI log shows that the full postmarketOS rootfs existed in the temporary runner workspace and was used to generate the initramfs. However, the #44 workflow revision only exported the kernel image, config, modules, initramfs and extracted initramfs tree. It did not preserve the complete rootfs as a downloadable archive.
+
+A later workflow revision adds the missing exports, including System.map, kernel.release, rootfs tarball, checksums and a manifest. That revision still requires a successful run; runs #45 and #46 stopped during kernel preparation because of ccache permissions.
+
+## What the actual initramfs does
+
+The extracted archive contains the regular postmarketOS initramfs scripts:
+
+- `/init`
+- `/init_2nd.sh`
+- `/init_functions.sh`
+- `/init_functions_2nd.sh`
+- `/usr/share/deviceinfo/deviceinfo`
+- `/usr/share/deviceinfo/device-samsung-i9500`
+
+The embedded deviceinfo identifies the target as `armv7` and carries the observed legacy Android boot-image page size and load offsets. It does not define a verified kernel command line or a flashing procedure.
+
+The first-stage `/init` mounts proc/sys/dev, parses `/proc/cmdline`, sets up mdev and discovers the early boot environment. The second stage calls `wait_root_partition`, mounts the root partition at `/sysroot`, and eventually executes `switch_root /sysroot /sbin/init`.
+
+The initramfs root-partition lookup uses this precedence:
+
+1. `pmos.root_uuid=` / `pmos_root_uuid=` kernel command-line parameter;
+2. `pmos.root=` / `pmos_root=` path parameter;
+3. filesystem label `pmOS_root`.
+
+If the root filesystem's `/etc/fstab` has no non-comment entries, the second-stage script also waits for a boot partition, whose default label is `pmOS_boot`. The actual rootfs archive is not present in #44, so its `/etc/fstab` could not be inspected here.
+
+This gives us a concrete candidate root-partition discovery mechanism, but it does **not** establish the handset's actual partition layout or bootloader command line. The Android boot header's `buildvariant=userdebug` field is not the runtime Linux command line.
+
+## Next steps
+
+1. Complete and inspect the new full-rootfs artifact export.
+2. Run the read-only PowerShell/ADB audit to capture the actual `/proc/cmdline`, CPU/board information and eMMC partition map. The script redacts the ADB serial.
+3. Decide whether the test rootfs will be identified by a verified partition label, UUID or explicit kernel command line.
+4. Establish the actual ATAG/DT and console handoff before attempting Android boot-image assembly.
+
+**Safety:** this artifact is not a bootable Android `boot.img`. Do not flash the kernel, initramfs or any partition image. Keep the existing LineageOS/TWRP installation untouched.
