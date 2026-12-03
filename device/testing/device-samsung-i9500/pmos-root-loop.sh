@@ -12,6 +12,64 @@ state_file=${PMOS_LOOPROOT_STATE_FILE:-/run/pmos-userdata-loop-root.state}
 error_file=${PMOS_LOOPROOT_ERROR_FILE:-/run/pmos-userdata-loop-root.error}
 wait_seconds=${PMOS_LOOPROOT_WAIT_SECONDS:-20}
 test_mode=${PMOS_LOOPROOT_TEST_MODE:-0}
+bootlog_dev=${PMOS_BOOTLOG_SD_DEV:-/dev/mmcblk1p1}
+bootlog_mount=${PMOS_BOOTLOG_MOUNT:-/run/i9500-bootlog}
+bootlog_wait=${PMOS_BOOTLOG_WAIT_SECONDS:-8}
+bootlog_test_dir=${PMOS_BOOTLOG_TEST_DIR:-}
+
+# Persist a compact boot-stage snapshot to the microSD root. This is best
+# effort: it never blocks boot if the card, VFAT driver, or mount is unavailable.
+write_boot_log() {
+	log_event=$1
+	if [ "$test_mode" = 1 ] && [ -n "$bootlog_test_dir" ]; then
+		mkdir -p "$bootlog_test_dir" 2>/dev/null || return 1
+		log_target="$bootlog_test_dir/pmOS-boot-log.txt"
+		{
+			echo "===== GT-I9500 postmarketOS boot diagnostic ====="
+			echo "Event: $log_event"
+			echo "Uptime: $(cat /proc/uptime 2>/dev/null || echo unavailable)"
+			echo "Kernel: $(uname -r 2>/dev/null || echo unavailable)"
+			echo "Kernel command line:"
+			cat "$cmdline_file" 2>/dev/null || echo unavailable
+			echo "Block partitions:"
+			cat /proc/partitions 2>/dev/null || echo unavailable
+			echo "Last kernel messages:"
+			dmesg 2>/dev/null | tail -n 200 || true
+			echo
+		} >> "$log_target" || return 1
+		return 0
+	fi
+
+	mkdir -p "$bootlog_mount" 2>/dev/null || return 1
+	attempt=0
+	while [ ! -b "$bootlog_dev" ] && [ "$attempt" -lt "$bootlog_wait" ]; do
+		sleep 1
+		attempt=$((attempt + 1))
+	done
+	[ -b "$bootlog_dev" ] || return 1
+	if ! mount -t vfat -o rw,nosuid,nodev,noexec "$bootlog_dev" "$bootlog_mount"; then
+		return 1
+	fi
+	log_target="$bootlog_mount/pmOS-boot-log.txt"
+	{
+		echo "===== GT-I9500 postmarketOS boot diagnostic ====="
+		echo "Event: $log_event"
+		echo "Uptime: $(cat /proc/uptime 2>/dev/null || echo unavailable)"
+		echo "Kernel: $(uname -r 2>/dev/null || echo unavailable)"
+		echo "Kernel command line:"
+		cat "$cmdline_file" 2>/dev/null || echo unavailable
+		echo "Block partitions:"
+		cat /proc/partitions 2>/dev/null || echo unavailable
+		echo "Last kernel messages:"
+		dmesg 2>/dev/null | tail -n 200 || true
+		echo
+	} >> "$log_target"
+	log_status=$?
+	sync
+	umount "$bootlog_mount" 2>/dev/null || log_status=1
+	rmdir "$bootlog_mount" 2>/dev/null || true
+	return "$log_status"
+}
 
 cmdline=$(cat "$cmdline_file" 2>/dev/null || true)
 case " $cmdline " in
@@ -22,9 +80,12 @@ esac
 loopdev=""
 userdata_mounted=0
 
+write_boot_log "USERDATA loop-root hook entered"
+
 fail() {
 	message=$1
 	echo "[i9500-loop-root] FATAL: $message" >&2
+	write_boot_log "FATAL: $message" || echo "[i9500-loop-root] WARNING: could not persist boot log to microSD" >&2
 	printf '%s\n' "$message" > "$error_file" 2>/dev/null || true
 	if [ -n "$loopdev" ]; then
 		detach_dev=$loopdev
@@ -108,3 +169,4 @@ fi
 printf '%s %s\n' "$userdata_mount" "$loopdev" > "$state_file" || fail "could not write loop-root state file: $state_file"
 echo "[i9500-loop-root] Root filesystem exposed as $loopdev (ext4 label pmOS_root)"
 echo "[i9500-loop-root] postmarketOS root discovery can now find this loop device"
+write_boot_log "ROOTFS_READY: loop device $loopdev; ext4 label pmOS_root" || echo "[i9500-loop-root] WARNING: could not persist boot log to microSD" >&2
