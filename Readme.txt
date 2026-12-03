@@ -1044,3 +1044,35 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   flashed. The next task is to design and obtain verified off-device backups
   before any deployment or boot experiment. Do not store the only backup on
   USERDATA itself; no microSD is present.
+
+28. MICROSD BACKUP CREATED: RAW BOOT AND RECOVERY COPIES (2026-12-03)
+- The device owner inserted a 32 GB microSD card. In TWRP it is mounted
+  read-write at /external_sd as /dev/block/mmcblk1p1 (VFAT); df reported
+  approximately 27 GiB available. Existing card contents (Android, DCIM,
+  firmware and other files) were left untouched.
+- Created the dedicated destination directory:
+  mkdir -p /external_sd/I9500_BACKUP
+  TWRP confirmed the directory exists.
+- Before copying, TWRP Mount was used to unmount Data. The subsequent
+  mount | grep -E 'mmcblk0p21|/data' command returned no output, confirming
+  USERDATA was not mounted at that point. The microSD remained mounted.
+- TWRP confirmed /sbin/dd, /sbin/split and /sbin/sha256sum are available.
+- The device owner then ran these read-source / microSD-destination commands:
+  dd if=/dev/block/mmcblk0p9 of=/external_sd/I9500_BACKUP/BOOT.img bs=4096
+  dd if=/dev/block/mmcblk0p10 of=/external_sd/I9500_BACKUP/RECOVERY.img bs=4096
+  The owner reported that both commands completed and both copies were
+  created in /external_sd/I9500_BACKUP/.
+- Source partition identities are confirmed by the live TWRP by-name links:
+  BOOT p9 and RECOVERY p10, each 8,388,608 bytes (8 MiB).
+- Verification status: the copies have been reported as created, but their
+  exact file sizes and SHA-256 hashes have NOT yet been checked against the
+  source partitions. Do not call these backups cryptographically verified
+  until that comparison is completed.
+- USERDATA p21 has NOT yet been backed up. Its raw size is 9,604,956,160
+  bytes; because the microSD is VFAT/FAT32, it must be split into files smaller
+  than the 4 GiB per-file limit. The intended destination is the same
+  I9500_BACKUP directory. Do not format, repartition or write to any phone
+  partition during backup preparation.
+- These dd operations read BOOT/RECOVERY and write only to the microSD.
+  No phone partition was modified, flashed or erased. No postmarketOS boot
+  test has occurred.
