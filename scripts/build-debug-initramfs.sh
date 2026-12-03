@@ -130,9 +130,9 @@ OS
 
 gzip -t "$OUTPUT_DIR/initramfs.cpio.gz"
 gzip -dc "$OUTPUT_DIR/initramfs.cpio.gz" | cpio -it 2>/dev/null > "$WORK_DIR/initramfs-file-list.txt"
-grep -F "./init" "$WORK_DIR/initramfs-file-list.txt"
-grep -F "./bin/busybox.static" "$WORK_DIR/initramfs-file-list.txt"
-grep -F "./lib/modules/3.4.113/modules.dep" "$WORK_DIR/initramfs-file-list.txt"
+grep -E "(^|/)init$" "$WORK_DIR/initramfs-file-list.txt"
+grep -E "(^|/)bin/busybox.static$" "$WORK_DIR/initramfs-file-list.txt"
+grep -E "(^|/)lib/modules/3.4.113/modules.dep$" "$WORK_DIR/initramfs-file-list.txt"
 file "$ROOT/bin/busybox.static" | grep -F "ARM"
 file "$OUTPUT_DIR/zImage" | grep -F "ARM boot executable zImage"
 
