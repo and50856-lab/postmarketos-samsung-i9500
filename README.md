@@ -44,9 +44,13 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Confirm normal Android boot after restoration; user reports LineageOS starts normally.
 - [x] Correct the loop-root hook's fail-open error handling and add a fail-closed cleanup path.
 - [x] Run real loop-device/ext4 integration tests and exact pinned-kernel compatibility check in CI (workflow run #16 passed); see sections 39 and 45 of [Readme.txt](Readme.txt).
-- [x] Build and independently audit diagnostic Android boot image #24 (5,423,104 bytes; fits 8 MiB BOOT and uses the exact kernel from successful pmbootstrap run #106). Artifact is not boot-tested; see section 44 of [Readme.txt](Readme.txt).
+- [x] Build and independently audit diagnostic Android boot image #24 (5,423,104 bytes; fits 8 MiB BOOT and uses the exact kernel from successful pmbootstrap run #106). Its physical attempt caused a Samsung-logo reboot loop; no diagnostic shell appeared. See sections 44 and 46 of [Readme.txt](Readme.txt).
 - [x] Complete pmbootstrap validation run #106: device package, ARMv7 kernel, genuine rootfs and mkinitfs initramfs all built successfully.
-- [ ] Diagnose the physical reboot loop. The root cause is still unknown; diagnostic image #24 is packaged and statically audited but has not been boot-tested.
+- [x] Restore original BOOT p9 after diagnostic image #24; the full live partition SHA-256 matched the original backup. The user is rebooting; confirmation of the latest LineageOS start is pending.
+- [x] Add best-effort early-initramfs logging to /pmOS-boot-log.txt on the FAT32 microSD. The host integration test mounts a real loop-backed FAT32 filesystem, writes and reads the log successfully (workflow #24).
+- [ ] Complete pmbootstrap validation run #115 with VFAT enabled in the kernel; the kernel build is in progress.
+- [ ] Re-run diagnostic-image CI using the VFAT-enabled kernel artifact. The earlier workflow #26 selected the old #106 kernel config and correctly rejected it for lacking VFAT.
+- [ ] Diagnose the physical reboot loop. The root cause is still unknown; no further handset boot test is authorized yet.
 
 ### Still outstanding
 
@@ -56,11 +60,11 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Generate and statically validate Android legacy boot-image geometry using the supplied GT-I9500 boot header values; runtime bootloader acceptance remains unverified.
 - [x] Build and statically validate a test `boot.img` (BUILD #91); one physical attempt resulted in a reboot loop, and the original BOOT was restored.
 - [x] Confirm the new USERDATA loop-root integration workflow passes, including nested loop devices, ext4 label discovery, cleanup mount move and failure cases.
-- [ ] Establish the exact cause of the earlier BUILD #91 reboot loop. The revised diagnostic image #24 is independently audited, but has not been boot-tested; runtime Samsung bootloader handoff and kernel entry remain unverified.
+- [ ] Establish the exact cause of the BUILD #91 / diagnostic #24 reboot loops. The diagnostic image reached a verified write/read-back but failed to reach its shell; bootloader handoff and kernel entry remain unverified.
 - [ ] Validate display, touch, USB, Wi-Fi, Bluetooth, audio, power management and GPU.
 - [ ] Investigate a usable KDE Plasma Desktop stack after a minimal boot works.
 
-See [boot image size and rootfs placement investigation](docs/boot-image-size-fit.md) for the 8 MiB boot-partition fit calculation and USERDATA-backed rootfs design. The loop-root hooks and host integration tests are implemented; actual handset boot/mount behavior remains unverified.
+See [boot image size and rootfs placement investigation](docs/boot-image-size-fit.md) for the 8 MiB boot-partition fit calculation and USERDATA-backed rootfs design. The loop-root hooks and host integration tests are implemented; actual handset boot/mount behavior and microSD logging remain unverified.
 
 See [porting status](docs/porting-status.md), [CI artifact inventory](docs/ci-artifact-inventory.md), [boot image analysis](docs/actual-boot-image-analysis.md), [postmarketOS initramfs artifact inspection](docs/pmos-initramfs-analysis.md), and [board bring-up audit](docs/board-bringup-audit.md).
 
