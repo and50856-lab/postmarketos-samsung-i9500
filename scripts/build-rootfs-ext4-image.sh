@@ -23,7 +23,22 @@ bytes=$(((required + align - 1) / align * align))
 blocks=$((bytes / 4096))
 mkdir -p "$(dirname "$output")"; rm -f "$output"; truncate -s "$bytes" "$output"
 echo "Creating ext4 label pmOS_root ($bytes bytes)"
-sudo mkfs.ext4 -F -q -L pmOS_root -m 0 -d "$rootfs" "$output" "$blocks"
+sudo mkfs.ext4 -F -q -b 4096 -L pmOS_root -m 0 -d "$rootfs" "$output" "$blocks"
+header=$(sudo dumpe2fs -h "$output" 2>/dev/null)
+grep -Fq 'Filesystem volume name:   pmOS_root' <<<"$header"
+fs_block_size=$(awk -F: '/^Block size:/ {gsub(/[[:space:]]/, "", $2); print $2}' <<<"$header")
+fs_block_count=$(awk -F: '/^Block count:/ {gsub(/[[:space:]]/, "", $2); print $2}' <<<"$header")
+[[ "$fs_block_size" == 4096 && "$fs_block_count" -gt 0 ]] || {
+  echo "ERROR: unexpected ext4 block geometry: size=$fs_block_size count=$fs_block_count" >&2
+  exit 1
+}
+fs_bytes=$((fs_block_size * fs_block_count))
+[[ "$fs_bytes" -eq "$bytes" ]] || {
+  echo "ERROR: ext4 filesystem capacity ($fs_bytes) does not match image size ($bytes)" >&2
+  exit 1
+}
+echo "Verified ext4 capacity: $fs_bytes bytes ($fs_block_count x $fs_block_size)"
+
 echo "Running read-only e2fsck"
 sudo e2fsck -fn "$output"
 header=$(sudo dumpe2fs -h "$output" 2>/dev/null)
