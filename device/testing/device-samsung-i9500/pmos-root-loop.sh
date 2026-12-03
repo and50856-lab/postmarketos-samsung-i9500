@@ -1,64 +1,82 @@
 #!/bin/sh
-# Optional GT-I9500 rootfs-in-a-file bootstrap.
-# This hook is deliberately opt-in: add pmos.rootfs=userdata to the kernel
-# command line only after backing up USERDATA and approving a boot test.
+# GT-I9500 USERDATA-backed postmarketOS rootfs bootstrap.
+# This hook is opt-in: the kernel command line must contain
+# pmos.rootfs=userdata. Defaults are specific to the verified GT-I9500 map.
 set -u
 
-cmdline="$(cat /proc/cmdline 2>/dev/null || true)"
+cmdline_file=${PMOS_LOOPROOT_CMDLINE_FILE:-/proc/cmdline}
+userdata_dev=${PMOS_LOOPROOT_USERDATA_DEV:-/dev/mmcblk0p21}
+userdata_mount=${PMOS_LOOPROOT_USERDATA_MOUNT:-/mnt/pmos-userdata}
+rootfs_file=${PMOS_LOOPROOT_ROOTFS_FILE:-$userdata_mount/pmos-root.ext4}
+state_file=${PMOS_LOOPROOT_STATE_FILE:-/run/pmos-userdata-loop-root.state}
+error_file=${PMOS_LOOPROOT_ERROR_FILE:-/run/pmos-userdata-loop-root.error}
+wait_seconds=${PMOS_LOOPROOT_WAIT_SECONDS:-20}
+test_mode=${PMOS_LOOPROOT_TEST_MODE:-0}
+
+cmdline=$(cat "$cmdline_file" 2>/dev/null || true)
 case " $cmdline " in
 	*" pmos.rootfs=userdata "*) ;;
 	*) exit 0 ;;
 esac
 
-userdata_dev="/dev/mmcblk0p21"
-userdata_mount="/mnt/pmos-userdata"
-rootfs_file="$userdata_mount/pmos-root.ext4"
-state_file="/run/pmos-userdata-loop-root.state"
+loopdev=""
+userdata_mounted=0
 
-echo "[i9500-loop-root] Explicit USERDATA loop-root mode requested"
+fail() {
+	message=$1
+	echo "[i9500-loop-root] FATAL: $message" >&2
+	printf '%s\n' "$message" > "$error_file" 2>/dev/null || true
+	if [ -n "$loopdev" ]; then
+		losetup --detach "$loopdev" 2>/dev/null || true
+		loopdev=""
+	fi
+	if [ "$userdata_mounted" -eq 1 ]; then
+		umount "$userdata_mount" 2>/dev/null || true
+		userdata_mounted=0
+	fi
+	# postmarketOS run_hooks() invokes hooks in a child shell and does not
+	# propagate their exit status. In production, never return to root
+	# discovery without the explicitly requested root device. Test mode
+	# returns non-zero so CI can assert each failure path without hanging.
+	if [ "$test_mode" = 1 ]; then
+		exit 1
+	fi
+	echo "[i9500-loop-root] Boot halted here; refusing unsafe fallback root search." >&2
+	while :; do sleep 3600; done
+}
 
-# Wait for the known USERDATA partition to appear after MMC enumeration.
-for attempt in $(seq 1 20); do
-	[ -b "$userdata_dev" ] && break
+rm -f "$state_file" "$error_file"
+echo "[i9500-loop-root] Explicit GT-I9500 USERDATA loop-root mode requested"
+echo "[i9500-loop-root] USERDATA device: $userdata_dev"
+
+attempt=0
+while [ ! -b "$userdata_dev" ] && [ "$attempt" -lt "$wait_seconds" ]; do
 	sleep 1
+	attempt=$((attempt + 1))
 done
+[ -b "$userdata_dev" ] || fail "USERDATA block device did not appear: $userdata_dev"
 
-if [ ! -b "$userdata_dev" ]; then
-	echo "[i9500-loop-root] ERROR: USERDATA block device not found: $userdata_dev"
-	exit 0
-fi
-
-mkdir -p "$userdata_mount"
+mkdir -p "$userdata_mount" || fail "could not create USERDATA mountpoint: $userdata_mount"
 if ! mount -t ext4 -o rw,noatime,nosuid,nodev,noexec "$userdata_dev" "$userdata_mount"; then
-	echo "[i9500-loop-root] ERROR: could not mount USERDATA"
-	exit 0
+	fail "could not mount GT-I9500 USERDATA ext4 partition: $userdata_dev"
 fi
+userdata_mounted=1
 
 if [ ! -f "$rootfs_file" ] || [ -L "$rootfs_file" ]; then
-	echo "[i9500-loop-root] ERROR: rootfs image missing or is a symlink: $rootfs_file"
-	umount "$userdata_mount" || true
-	exit 0
+	fail "rootfs image missing or is a symlink: $rootfs_file"
 fi
 
-loopdev="$(losetup --find --show "$rootfs_file" 2>/dev/null)" || loopdev=""
+loopdev=$(losetup --find --show "$rootfs_file" 2>/dev/null) || loopdev=""
 case "$loopdev" in
-	/dev/loop[0-9]*)
-		;;
-	*)
-		echo "[i9500-loop-root] ERROR: losetup did not return a loop device"
-		umount "$userdata_mount" || true
-		exit 0
-		;;
+	/dev/loop[0-9]*) ;;
+	*) fail "losetup failed to expose rootfs image as a loop block device" ;;
 esac
 
-label="$(blkid -s LABEL -o value "$loopdev" 2>/dev/null || true)"
+label=$(blkid -s LABEL -o value "$loopdev" 2>/dev/null || true)
 if [ "$label" != "pmOS_root" ]; then
-	echo "[i9500-loop-root] ERROR: loop image label mismatch (got '$label')"
-	losetup --detach "$loopdev" || true
-	umount "$userdata_mount" || true
-	exit 0
+	fail "loop filesystem label mismatch: expected pmOS_root, got '${label:-<empty>}'"
 fi
 
-printf '%s %s\n' "$userdata_mount" "$loopdev" > "$state_file"
+printf '%s %s\n' "$userdata_mount" "$loopdev" > "$state_file" || fail "could not write loop-root state file: $state_file"
 echo "[i9500-loop-root] Root filesystem exposed as $loopdev (label pmOS_root)"
-echo "[i9500-loop-root] Normal postmarketOS root discovery will select this loop device"
+echo "[i9500-loop-root] postmarketOS root discovery can now find this loop device"
