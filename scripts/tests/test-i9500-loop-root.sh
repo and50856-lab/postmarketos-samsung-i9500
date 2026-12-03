@@ -86,9 +86,10 @@ run_hook() {
 printf 'buildvariant=userdebug\n' > "$WORK/cmdline"
 run_hook "$OUTER_LOOP" 0
 [[ ! -e "$WORK/state" && ! -e "$WORK/error" ]]
-[[ ! -e "$WORK/bootlog/pmOS-boot-log.txt" ]]
+grep -Fq "Event: INITRAMFS_HOOK_ENTERED" "$WORK/bootlog/pmOS-boot-log.txt"
+grep -Fq "Event: USERDATA loop-root mode not requested; hook remains inert" "$WORK/bootlog/pmOS-boot-log.txt"
 ! findmnt -rn -M "$WORK/mnt-hook" >/dev/null 2>&1
-echo "PASS: hook is inert without pmos.rootfs=userdata"
+echo "PASS: hook logs initramfs entry but remains storage-inert without pmos.rootfs=userdata"
 printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
 
 # Success: mount USERDATA, attach its rootfs file, and expose pmOS_root by label.
