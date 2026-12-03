@@ -81,8 +81,8 @@ fi
 
 # Probe the regular image file before allocating a loop device. This avoids
 # opening a bad/mislabeled image as a loop backing file and makes cleanup safe.
-file_type=$(blkid -s TYPE -o value "$rootfs_file" 2>/dev/null || true)
-file_label=$(blkid -s LABEL -o value "$rootfs_file" 2>/dev/null || true)
+file_type=$(blkid -p -s TYPE -o value "$rootfs_file" 2>/dev/null || true)
+file_label=$(blkid -p -s LABEL -o value "$rootfs_file" 2>/dev/null || true)
 [ "$file_type" = "ext4" ] || fail "rootfs image is not ext4 (detected type: '${file_type:-<empty>}')"
 [ "$file_label" = "pmOS_root" ] || fail "rootfs image label mismatch: expected pmOS_root, got '${file_label:-<empty>}'"
 
@@ -92,10 +92,17 @@ case "$loopdev" in
 	*) fail "losetup failed to expose rootfs image as a loop block device" ;;
 esac
 
-loop_type=$(blkid -s TYPE -o value "$loopdev" 2>/dev/null || true)
-loop_label=$(blkid -s LABEL -o value "$loopdev" 2>/dev/null || true)
+loop_type=$(blkid -p -s TYPE -o value "$loopdev" 2>/dev/null || true)
+loop_label=$(blkid -p -s LABEL -o value "$loopdev" 2>/dev/null || true)
 if [ "$loop_type" != "ext4" ] || [ "$loop_label" != "pmOS_root" ]; then
 	fail "loop filesystem verification failed (type='$loop_type', label='$loop_label')"
+fi
+
+# Match postmarketOS find_partition() exactly: it resolves the root label via
+# blkid --label. Confirm it selects the loop block device, not the backing file.
+resolved_root=$(blkid --label pmOS_root 2>/dev/null || true)
+if [ "$resolved_root" != "$loopdev" ]; then
+	fail "postmarketOS root label lookup resolved to '${resolved_root:-<empty>}' instead of $loopdev"
 fi
 
 printf '%s %s\n' "$userdata_mount" "$loopdev" > "$state_file" || fail "could not write loop-root state file: $state_file"
