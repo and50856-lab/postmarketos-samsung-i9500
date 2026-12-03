@@ -27,7 +27,7 @@ _toolchain="gcc-linaro-5.5.0-2017.10-x86_64_arm-linux-gnueabihf"
 _toolchain_url="https://developer.arm.com/-/cdn-downloads/permalink/legacy-linaro-gnu-toolchains/5.5-2017.10/$_toolchain.tar.xz"
 source="
 	linux-postmarketos-samsung-i9500-3.4.113.tar.gz::https://codeload.github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/tar.gz/$_commit
-	config-postmarketos.fragment::https://raw.githubusercontent.com/and50856-lab/postmarketos-samsung-i9500/3a85ea1fa5b70010020705a4a7ce1df22afe6122/kernel/config-postmarketos.fragment
+	config-postmarketos.fragment::https://raw.githubusercontent.com/and50856-lab/postmarketos-samsung-i9500/3de5da21232a12746cf0497b178ae2424502f1f1/kernel/config-postmarketos.fragment
 	linaro-gcc-5.5.tar.xz::$_toolchain_url
 "
 noextract="linux-postmarketos-samsung-i9500-3.4.113.tar.gz linaro-gcc-5.5.tar.xz"
@@ -100,6 +100,6 @@ package() {
 
 sha512sums="
 140d9118550da5d5d6ac3c2a67581490a692308340f4b2683b33114f233cdcffb8f59d85b3e6739c659d76d8e50e88a0bd9395b5d4209a2faf9fd630ad870c18  linux-postmarketos-samsung-i9500-3.4.113.tar.gz
-51d9841c7c6a4f58cc513cbddf577298e5a40d90017dc2e98168f92f7aad2fc06947762e70613072bd5d894c618ac231ce686f8092ff74fe59977d4ad1acd0df  config-postmarketos.fragment
+7a399156cc3c340284905820c6c5f6e11b98e9269582b25e651ebfdf8df95fe5b8ff47115ab95cda722e3c2265bf874c4a38cb1e6e3597256133cf1bf8ac003c  config-postmarketos.fragment
 587c1b55fe446f1440a343fe880095186f84bfd500f27fceb14cb3af7109f909af2e14121fac79bd48f9d2c01891d7f931188c9cfc7fddaa17d01b3e00219a88  linaro-gcc-5.5.tar.xz
 "
