@@ -48,7 +48,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Complete pmbootstrap validation run #106: device package, ARMv7 kernel, genuine rootfs and mkinitfs initramfs all built successfully.
 - [x] Restore original BOOT p9 after diagnostic image #24; the full live partition SHA-256 matched the original backup. The user is rebooting; confirmation of the latest LineageOS start is pending.
 - [x] Add best-effort early-initramfs logging to /pmOS-boot-log.txt on the FAT32 microSD. The host integration test mounts a real loop-backed FAT32 filesystem, writes and reads the log successfully (workflow #24).
-- [ ] Complete pmbootstrap validation run #115 with VFAT enabled in the kernel; the kernel build is in progress.
+- [ ] Re-run pmbootstrap validation after correcting the stale SHA-512 checksum for the pinned VFAT kernel config fragment; the failed #115 attempt stopped before compilation. See section 48 of [Readme.txt](Readme.txt).
 - [ ] Re-run diagnostic-image CI using the VFAT-enabled kernel artifact. The earlier workflow #26 selected the old #106 kernel config and correctly rejected it for lacking VFAT.
 - [ ] Diagnose the physical reboot loop. The root cause is still unknown; no further handset boot test is authorized yet.
 
@@ -65,6 +65,8 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [ ] Investigate a usable KDE Plasma Desktop stack after a minimal boot works.
 
 See [boot image size and rootfs placement investigation](docs/boot-image-size-fit.md) for the 8 MiB boot-partition fit calculation and USERDATA-backed rootfs design. The loop-root hooks and host integration tests are implemented; actual handset boot/mount behavior and microSD logging remain unverified.
+
+The latest kernel build attempt stopped before compilation because the SHA-512 recorded for the pinned kernel config fragment was stale. The checksum has been recalculated from the exact pinned file and corrected in commit `65e42883e7fc15bb37afb2c83ce021ef99acacbd`. A fresh CI run is required; no VFAT-enabled kernel artifact has been verified yet. See section 48 of [Readme.txt](Readme.txt).
 
 See [porting status](docs/porting-status.md), [CI artifact inventory](docs/ci-artifact-inventory.md), [boot image analysis](docs/actual-boot-image-analysis.md), [postmarketOS initramfs artifact inspection](docs/pmos-initramfs-analysis.md), and [board bring-up audit](docs/board-bringup-audit.md).
 
