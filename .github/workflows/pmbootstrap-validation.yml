@@ -233,6 +233,10 @@ jobs:
           grep -Fqx 'CONFIG_ARCH_EXYNOS5=y' "$KERNEL_CONFIG"
           grep -Fqx 'CONFIG_SOC_EXYNOS5410=y' "$KERNEL_CONFIG"
           grep -Fqx 'CONFIG_MMC_BLOCK=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_BLK_DEV_LOOP=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_EFI_PARTITION=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_CRYPTO_CRC32C=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_LIBCRC32C=y' "$KERNEL_CONFIG"
           grep -Fqx 'CONFIG_EXT4_FS=y' "$KERNEL_CONFIG"
           grep -Fqx 'CONFIG_BLK_DEV_INITRD=y' "$KERNEL_CONFIG"
           grep -Fqx 'CONFIG_RD_LZMA=y' "$KERNEL_CONFIG"
@@ -305,6 +309,8 @@ jobs:
           grep -Fxq './etc/os-release' "$RUNNER_TEMP/rootfs-file-list.txt"
           grep -Fxq './usr/share/deviceinfo/deviceinfo' "$RUNNER_TEMP/rootfs-file-list.txt"
           grep -Fxq './usr/lib/modules/3.4.113/modules.dep' "$RUNNER_TEMP/rootfs-file-list.txt"
+          grep -Fxq './etc/mkinitfs/hooks-extra/00-i9500-userdata-loop-root.sh' "$RUNNER_TEMP/rootfs-file-list.txt"
+          grep -Fxq './etc/mkinitfs/hooks-cleanup/99-i9500-userdata-loop-root.sh' "$RUNNER_TEMP/rootfs-file-list.txt"
           if grep -E '(^|/)(abuild-config|[^/]+\.rsa)$' "$RUNNER_TEMP/rootfs-file-list.txt"; then
             echo "ERROR: rootfs archive unexpectedly contains an abuild private key"
             exit 1
@@ -330,7 +336,8 @@ jobs:
               echo "Android boot image: boot/boot.img (legacy header v0; packaging-only static validation)"
               echo "Boot image manifest: boot/boot-image-manifest.json"
               echo "The image is not boot-tested and must not be flashed."
-              echo "The ext4 image is a candidate artifact only; initramfs discovery and loop-mount integration are not implemented or tested."
+              echo "The initramfs contains an opt-in USERDATA loop-root hook and switch_root cleanup hook; runtime loop-mount is not tested."
+              echo "Loop-root mode requires pmos.rootfs=userdata on the kernel command line and /data/pmos-root.ext4; it is disabled by default."
               echo "No device is flashed."
             } > BUILD-MANIFEST.txt
           )
