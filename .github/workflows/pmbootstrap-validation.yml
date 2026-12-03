@@ -175,8 +175,6 @@ jobs:
           status=$?
           set -e
           unset ROOTFS_PASSWORD
-          status=$?
-          set -e
           if [ "$status" -ne 0 ]; then
             echo "Rootfs installation failed (status: $status)"
             echo "=== rootfs install output ==="
@@ -256,7 +254,10 @@ jobs:
           grep -Fxq './etc/os-release' "$RUNNER_TEMP/rootfs-file-list.txt"
           grep -Fxq './usr/share/deviceinfo/deviceinfo' "$RUNNER_TEMP/rootfs-file-list.txt"
           grep -Fxq './usr/lib/modules/3.4.113/modules.dep' "$RUNNER_TEMP/rootfs-file-list.txt"
-          if grep -E '(^|/)(abuild-config|[^/]+\.rsa)
+          if grep -E '(^|/)(abuild-config|[^/]+\.rsa)$' "$RUNNER_TEMP/rootfs-file-list.txt"; then
+            echo "ERROR: rootfs archive unexpectedly contains an abuild private key"
+            exit 1
+          fi
           (
             cd "$RUNNER_TEMP/pmos-initramfs-artifact"
             sha256sum kernel/vmlinuz kernel/kernel.config kernel/kernel.release kernel/System.map boot/initramfs rootfs/rootfs.tar.gz > SHA256SUMS
