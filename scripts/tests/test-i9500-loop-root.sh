@@ -164,6 +164,7 @@ env \
   PMOS_BOOTLOG_WAIT_SECONDS=0 \
   sh "$HOOK" || status=$?
 [[ "$status" -eq 1 ]]
+mkdir -p "$WORK/bootlog-mount"
 mount -t vfat "$BOOTLOG_LOOP" "$WORK/bootlog-mount"
 grep -Fq "Event: INITRAMFS_HOOK_ENTERED" "$WORK/bootlog-mount/pmOS-boot-log.txt"
 grep -Fq "Event: FATAL: USERDATA block device did not appear" "$WORK/bootlog-mount/pmOS-boot-log.txt"
