@@ -290,6 +290,28 @@ jobs:
             --manifest "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-image-manifest.json" \
             --partition-size 8388608 \
             --page-size 2048
+          echo "=== Build separate opt-in USERDATA loop-root boot test image ==="
+          python3 scripts/build-android-boot-image.py \
+            --kernel "$KERNEL_IMAGE" \
+            --ramdisk "$INITRAMFS" \
+            --output "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-loop-test.img" \
+            --manifest "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-loop-test-manifest.json" \
+            --partition-size 8388608 \
+            --page-size 2048 \
+            --base 0x10000000 \
+            --kernel-offset 0x00008000 \
+            --ramdisk-offset 0x01000000 \
+            --second-offset 0x00F00000 \
+            --tags-offset 0x00000100 \
+            --name "GT-I9500" \
+            --cmdline "buildvariant=userdebug pmos.rootfs=userdata"
+          python3 scripts/verify-gt-i9500-boot-handoff.py \
+            --boot-image "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-loop-test.img" \
+            --kernel-config "$KERNEL_CONFIG" \
+            --manifest "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-loop-test-manifest.json" \
+            --partition-size 8388608 \
+            --page-size 2048 \
+            --expected-cmdline "buildvariant=userdebug pmos.rootfs=userdata"
           echo "=== Exporting installed root filesystem for a separate ext4 partition ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs"
           ROOTFS_ARCHIVE="$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz"
@@ -322,7 +344,7 @@ jobs:
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/pmos-root.ext4"
           (
             cd "$RUNNER_TEMP/pmos-initramfs-artifact"
-            sha256sum kernel/vmlinuz kernel/kernel.config kernel/kernel.release kernel/System.map boot/initramfs boot/boot.img boot/boot-image-manifest.json rootfs/rootfs.tar.gz rootfs/pmos-root.ext4 > SHA256SUMS
+            sha256sum kernel/vmlinuz kernel/kernel.config kernel/kernel.release kernel/System.map boot/initramfs boot/boot.img boot/boot-image-manifest.json boot/boot-loop-test.img boot/boot-loop-test-manifest.json rootfs/rootfs.tar.gz rootfs/pmos-root.ext4 > SHA256SUMS
             {
               echo "Target: Samsung Galaxy S4 GT-I9500 (ja3gxx)"
               echo "Architecture: postmarketOS armv7 (32-bit hard-float ARM)"
