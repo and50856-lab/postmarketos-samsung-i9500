@@ -312,8 +312,8 @@ jobs:
             exit 1
           fi
           echo "=== Building and host-validating a labeled ext4 pmOS_root image ==="
-          bash scripts/build-rootfs-ext4-image.sh \\
-            "$ROOTFS_ARCHIVE" \\
+          bash scripts/build-rootfs-ext4-image.sh \
+            "$ROOTFS_ARCHIVE" \
             "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/pmos-root.ext4"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/pmos-root.ext4"
           (
