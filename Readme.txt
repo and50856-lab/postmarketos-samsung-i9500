@@ -1018,3 +1018,29 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   written or flashed. The next step is read-only resolution of the by-name
   symlinks, then design a verified off-device backup procedure. Never store
   the only USERDATA backup inside USERDATA itself.
+
+27. LIVE TWRP BY-NAME SYMLINKS CONFIRMED — PARTITION IDENTITIES RESOLVED (2026-12-03)
+- The device owner ran the requested read-only commands in TWRP's root
+  terminal:
+  ls -l /dev/block/platform/*/by-name/BOOT
+  ls -l /dev/block/platform/*/by-name/RECOVERY
+  ls -l /dev/block/platform/*/by-name/USERDATA
+- Exact live symlink results:
+  /dev/block/platform/dw_mmc.0/by-name/BOOT -> /dev/block/mmcblk0p9
+  /dev/block/platform/dw_mmc.0/by-name/RECOVERY -> /dev/block/mmcblk0p10
+  /dev/block/platform/dw_mmc.0/by-name/USERDATA -> /dev/block/mmcblk0p21
+- This directly confirms the numeric partition identities previously inferred
+  from /proc/partitions: BOOT is p9, RECOVERY is p10, USERDATA is p21.
+  The by-name path is rooted at /dev/block/platform/dw_mmc.0/by-name in the
+  currently running TWRP environment.
+- Sizes already measured and cross-checked:
+  BOOT p9 = 8,388,608 bytes (8 MiB);
+  RECOVERY p10 = 8,388,608 bytes (8 MiB);
+  USERDATA p21 = 9,604,956,160 bytes (about 8.94 GiB).
+- Section 26's statement that BOOT/RECOVERY mapping was still provisional is
+  superseded by this direct symlink evidence. The mapping is now confirmed.
+- This was a read-only inspection. No raw partition contents were copied,
+  no backup was created, and no partition was written, erased, formatted or
+  flashed. The next task is to design and obtain verified off-device backups
+  before any deployment or boot experiment. Do not store the only backup on
+  USERDATA itself; no microSD is present.
