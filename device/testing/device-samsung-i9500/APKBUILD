@@ -1,7 +1,7 @@
 # Maintainer: and50856-lab <and50856@gmail.com>
 pkgname=device-samsung-i9500
 pkgver=0.1
-pkgrel=1
+pkgrel=2
 pkgdesc="Samsung Galaxy S4 GT-I9500 device package (experimental)"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="all"
