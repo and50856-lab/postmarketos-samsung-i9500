@@ -42,7 +42,8 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Original BOOT p9 was restored from the microSD backup and SHA-256 verified against the original.
 - [x] Confirm normal Android boot after restoration; user reports LineageOS starts normally.
 - [x] Correct the loop-root hook's fail-open error handling and add a fail-closed cleanup path.
-- [ ] Run the new real loop-device/ext4 integration tests and exact pinned-kernel compatibility check in CI; see section 38 of [Readme.txt](Readme.txt).
+- [x] Run real loop-device/ext4 integration tests and exact pinned-kernel compatibility check in CI (workflow run #16 passed); see section 39 of [Readme.txt](Readme.txt).
+- [ ] Build and statically audit the standalone diagnostic Android boot image.
 - [ ] Diagnose the physical reboot loop. The root cause is still unknown.
 
 ### Still outstanding
