@@ -78,9 +78,12 @@ Not established:
 
 ## Next engineering work
 
-1. Compare the kernel payloads with available GT-I9500 kernel sources and identify their build/version metadata.
-2. Audit the device-specific kernel source for the drivers and interfaces required for a minimal Linux boot.
-3. Create a postmarketOS device package only after the boot protocol, initramfs handoff and kernel compatibility are understood.
-4. Keep all experiments on the PC/CI until a non-destructive test method and verified restore path exist.
+The device package and downstream kernel package now exist and have passed pmbootstrap validation. Runs #42 and #44 also completed a genuine postmarketOS rootfs installation and generated an initramfs.
+
+1. Export and validate the complete rootfs archive from CI; the current workflow includes this step but has not yet completed it successfully.
+2. Compare the original boot/recovery kernel payloads against the pinned source and generated kernel to improve provenance; different payload sizes alone do not identify their source revision.
+3. Collect the live phone's boot properties, command line and eMMC partition map through the read-only PowerShell/ADB audit.
+4. Establish the actual bootloader ATAG/DT handoff, console path and initramfs handoff.
+5. Only after those checks, design and statically validate Android boot-image packaging. Keep all experiments on the PC/CI until a non-destructive test method and verified restore path exist.
 
 **Safety:** Do not flash these images or any experimental image. Preserve the existing LineageOS and TWRP installation.
