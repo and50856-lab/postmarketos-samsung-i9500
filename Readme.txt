@@ -2,48 +2,47 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-03
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 39 is the latest update)
+CURRENT VERIFIED STATUS (section 45 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
-- BUILD #91 completed packaging/static validation but its first physical boot
-  attempt caused a reboot loop. No successful postmarketOS boot is confirmed.
-- The original BOOT p9 image was restored from the microSD backup. Its live
-  partition SHA-256 matched:
-  e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45.
-  The user confirmed LineageOS boots normally again. RECOVERY p10 was not
-  written; USERDATA p21 was not formatted or erased.
-- Exact pinned GT-I9500 3.4.113 kernel source confirms ext4 64bit support in
-  this 32-bit ARM kernel, while metadata_csum is not supported for read-write
-  ext4 mounts. This is a filesystem feature distinction, not ARM64 userspace.
-- The USERDATA loop-root hook now fails closed, validates the rootfs image
+- BUILD #91's first physical postmarketOS boot attempt caused a reboot loop.
+  No successful postmarketOS boot is confirmed. The original BOOT p9 image
+  was restored from the microSD backup and its live SHA-256 matched the
+  original backup; the user confirmed LineageOS boots normally again.
+  RECOVERY p10 was not written and USERDATA p21 was not formatted or erased.
+- The exact pinned kernel source supports the ext4 64bit on-disk feature even
+  though the CPU and userspace are 32-bit ARMv7. This feature is not ARM64.
+  The same source does not advertise metadata_csum as supported for
+  read-write ext4 mounts. The generated pmOS_root image therefore disables
+  metadata_csum; retaining ext4 64bit is valid for this kernel.
+- The USERDATA loop-root hook fails closed, validates the rootfs image
   without polluting blkid's cache, and confirms that the exact postmarketOS
   root-label lookup resolves to the loop block device.
 - The cleanup hook makes the initramfs mount tree recursively private before
   moving USERDATA under /sysroot; this is required for MS_MOVE when the
   previous parent mount is shared.
-- New GT-I9500 loop-root integration CI passed: workflow run #16
+- GT-I9500 USERDATA loop-root integration CI passed: workflow run #16
   (47165552167). It exercised real ext4 and nested loop devices, exact
-  `blkid --label pmOS_root` lookup, cleanup mount move and all listed failure
-  paths. The pinned-kernel ext4 feature audit also passed.
-- The device APKBUILD package is pkgrel 10. pmbootstrap validation run #106
-  completed successfully: both APKBUILDs parsed, the device package built,
-  the GT-I9500 ARMv7 kernel compiled, a genuine postmarketOS ARMv7 rootfs and
-  mkinitfs initramfs were generated, and the boot-assets artifact was uploaded.
-- A separate diagnostic Android boot image was assembled and statically
-  verified in workflow run #23. Artifact #15756637057 was downloaded and all
-  entries in SHA256SUMS were independently verified. The image is 5,425,152
-  bytes, fitting the 8 MiB BOOT partition with 2,963,456 bytes spare. It uses
-  the same branch's kernel artifact, a standalone Alpine ARMHF initramfs and
-  `panic=0`; it never mounts or writes phone storage. A source review found
-  that checking the pre-created `/dev/tty0` node did not prove a framebuffer
-  existed. The diagnostic builder now selects tty0 only when devtmpfs exposes
-  `/dev/fb0`, otherwise retaining the kernel console/UART. This refinement
-  is awaiting a fresh CI build and static artifact audit.
-- No further phone partition writes are authorized by this record. Keep
-  LineageOS, TWRP, original BOOT/RECOVERY backups and USERDATA intact.
-- Read section 39 for the latest loop-root validation and diagnostic plan.
-  Older sections preserve historical observations and may contain superseded
-  status.
+  blkid --label pmOS_root lookup, cleanup mount move and failure paths.
+- Full pmbootstrap validation run #106 passed: both APKBUILDs parsed, the
+  device package built, the GT-I9500 ARMv7 kernel compiled, a genuine
+  postmarketOS ARMv7 rootfs and mkinitfs initramfs were generated, and the
+  boot-assets artifact was uploaded (artifact #15756587438).
+- Standalone diagnostic Android boot image workflow #24 passed and its
+  artifact #15756531882 was independently audited. The image is 5,423,104
+  bytes and fits the 8 MiB BOOT partition. Its kernel is byte-for-byte
+  identical to the successful #106 kernel artifact. The diagnostic initramfs
+  only mounts devtmpfs/proc/sysfs/tmpfs, then opens BusyBox; it does not mount
+  or write USERDATA or invoke the postmarketOS loop-root hook.
+- Diagnostic image #24 has not been boot-tested on the handset. Static CI
+  validation does not prove that Samsung's bootloader accepts the image or
+  that the kernel reaches early userspace. The cause of the earlier BUILD #91
+  reboot loop remains unknown.
+- No new phone partition writes are authorized. Preserve LineageOS, TWRP,
+  original BOOT/RECOVERY backups, USERDATA and the prepared rootfs file.
+- Read sections 42–45 for the latest build, diagnostic image and exact
+  kernel-filesystem compatibility findings. Older sections preserve history
+  and may contain superseded status.
 
 PURPOSE
 This file is a compact handoff for continuing the project in a new ChatGPT chat.
@@ -2055,3 +2054,68 @@ diagnostic route. It does not establish that the bootloader accepts the image,
 that the kernel enters successfully, or that framebuffer/UART output works
 on the handset. The earlier BUILD #91 boot-loop event remains unresolved.
 The image remains packaging-only and is not authorized for flashing.
+
+
+## 45. Exact 32-bit ARMv7 versus ext4 feature compatibility (2026-12-03)
+
+### Device architecture
+
+The target remains Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410,
+ARMv7 32-bit hard-float. The postmarketOS userspace target is armv7.
+Nothing in this port changes the device to ARM64 or makes it an ARM64 target.
+
+### What ext4 "64bit" means here
+
+The ext4 superblock feature named `64bit` is an on-disk filesystem-format
+feature. It is not the CPU architecture, userspace ABI, pointer width, or
+ability to execute 64-bit applications. A 32-bit ARM kernel can support this
+ext4 feature by using the filesystem's 64-bit block/group-descriptor fields.
+
+The exact kernel source revision pinned by the kernel APKBUILD is
+`aa57b6327ea617be33c9f14007fa6acde2a53469`:
+https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/tree/aa57b6327ea617be33c9f14007fa6acde2a53469
+
+In that revision's `fs/ext4/ext4.h`:
+- `EXT4_FEATURE_INCOMPAT_64BIT` is included in
+  `EXT4_FEATURE_INCOMPAT_SUPP`;
+- `EXT4_FEATURE_RO_COMPAT_METADATA_CSUM` is defined but is not included in
+  `EXT4_FEATURE_RO_COMPAT_SUPP`;
+- the kernel's read-write feature check rejects unsupported RO-compatible
+  features for RW mounts.
+
+The same pinned source's `lineageos_ja3gxx_defconfig` enables
+`CONFIG_LBDAF=y`, `CONFIG_EXT4_FS=y` and `CONFIG_BLK_DEV_LOOP=y`.
+The 64bit feature is therefore supported by this exact 32-bit kernel source;
+it must not be confused with ARM64.
+
+### What the rootfs image builder does
+
+`scripts/build-rootfs-ext4-image.sh` runs:
+
+```sh
+mkfs.ext4 -F -q -b 4096 -O ^metadata_csum -L pmOS_root -m 0 ...
+```
+
+This explicitly disables the ext4 feature that the pinned kernel does not
+advertise for read-write mounts. It does not disable `64bit`; that feature
+may remain enabled by the host e2fsprogs defaults and is supported by the
+pinned target kernel.
+
+The actual USERDATA partition `/dev/block/mmcblk0p21` was separately observed
+as ext4 without `64bit` or `metadata_csum`. The USERDATA filesystem and the
+rootfs image are distinct filesystems with distinct feature sets.
+
+### Decision
+
+- Do not change the target architecture: it is ARMv7 / 32-bit.
+- Do not disable ext4 `64bit` merely because the phone is 32-bit; the exact
+  pinned kernel source supports that filesystem feature.
+- Keep `metadata_csum` disabled in the generated rootfs image for
+  read-write compatibility with this kernel.
+- The host-side ext4 checks and pinned-source audit are not a physical
+  mount test on the handset. Actual runtime mounting remains unverified.
+- No phone partition was accessed or modified for this source audit.
+
+External reference for the Linux 3.4 ext4 feature definitions and supported
+feature masks:
+https://kernel.googlesource.com/pub/scm/linux/kernel/git/lizf/linux-3.4.y/+/7505ceaf863590b24a4c0c83b64817d26e0d51e3/fs/ext4/ext4.h
