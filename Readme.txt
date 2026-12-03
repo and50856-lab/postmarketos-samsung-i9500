@@ -10,8 +10,9 @@ CURRENT VERIFIED STATUS (2026-12-03, supersedes older interim status notes)
 - boot.img size in BUILD #71: 7,755,776 bytes; BOOT capacity: 8,388,608
   bytes; static margin: 632,832 bytes.
 - Rootfs: built and exported as rootfs/rootfs.tar.gz in the same artifact.
-  A labeled ext4 pmOS_root deployment image and its loop-mount integration
-  have NOT yet been implemented/validated.
+  The ext4 image builder and host-validation step have now been added to CI;
+  BUILD #78 is running. No ext4 image artifact is verified yet, and initramfs
+  loop-mount integration remains unimplemented.
 - No successful boot on the physical GT-I9500 has been demonstrated.
   No phone partition has been flashed or modified.
 - Historical sections below may describe the state at the time they were
@@ -710,3 +711,28 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   the exported rootfs in CI, verify its filesystem and contents, and
   simulate loop-mount/cleanup behavior on the host. USERDATA deployment
   remains prohibited until a full backup and tested recovery plan exist.
+
+
+19. EXT4 ROOTFS IMAGE BUILDER ADDED — BUILD #78 RUNNING (2026-12-03)
+- Added scripts/build-rootfs-ext4-image.sh. It extracts the existing rootfs
+  archive into a disposable CI staging directory, calculates a bounded image
+  size (35% growth reserve + 256 MiB, rounded to 64 MiB, capped at 4 GiB),
+  creates an ext4 filesystem labeled pmOS_root, runs non-modifying e2fsck,
+  checks the filesystem label, mounts the image read-only on the CI host,
+  checks essential rootfs files and kernel modules, unmounts, and runs e2fsck
+  again. It does not access or modify the phone.
+- Updated .github/workflows/pmbootstrap-validation.yml to install e2fsprogs,
+  build the ext4 candidate after exporting rootfs.tar.gz, include it in
+  SHA256SUMS and the artifact manifest, and upload it with the existing assets.
+- CI run #78:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47083374006
+  Commit: f709c3d63507a7f0994559d3c3dbd7ed87ca17fe.
+  At the time of this note, the job has started; final result and artifact
+  contents are not yet verified. Do not describe the ext4 image as built until
+  the CI step passes and the artifact is inspected.
+- This is only a host-side image construction/consistency test. It does NOT
+  implement or validate initramfs discovery of a regular file on Android
+  USERDATA, loop setup at boot, bind-mount cleanup, or physical-device boot.
+- Earlier runs #75–#77 failed before creating a job because intermediate
+  workflow edits accidentally split escaped newline format strings. Those
+  mistakes were corrected; #78 is the first run against the repaired workflow.
