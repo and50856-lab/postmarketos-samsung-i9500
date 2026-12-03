@@ -28,7 +28,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "adb could not start. Check Android Platform Tools."
 }
 
-$authorized = @($devices | Where-Object { $_ -match "\sdevice\s" })
+$authorized = @($devices | Where-Object { $_ -match '^\s*\S+\s+device(\s|$)' })
 if ($authorized.Count -ne 1) {
     Write-Host "ADB devices:"
     $devices | ForEach-Object { Write-Host $_ }
@@ -40,11 +40,18 @@ if (Test-Path $OutputFile) { Remove-Item $OutputFile -Force }
 Add-Content -Path $OutputFile -Value "Samsung Galaxy S4 GT-I9500 — read-only device audit"
 Add-Content -Path $OutputFile -Value ("Collected: " + (Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"))
 Add-Content -Path $OutputFile -Value "No raw partition contents are read. No device writes or reboots are performed."
+Add-Content -Path $OutputFile -Value "ADB serial numbers are redacted from this report."
 Add-Content -Path $OutputFile -Value ""
 Add-Content -Path $OutputFile -Value "===== ADB device ====="
 $devices | ForEach-Object {
     $line = [string]$_
-    if ($line -match '^\s*(\S+)\s+(device|unauthorized|offline)(.*)
+    if ($line -match '^\s*\S+\s+(device|unauthorized|offline)(.*)$') {
+        # ADB serials are device-unique identifiers; keep status/model fields only.
+        Add-Content -Path $OutputFile -Value ("[serial redacted] " + $matches[1] + $matches[2])
+    } else {
+        Add-Content -Path $OutputFile -Value $line
+    }
+}
 
 Add-Section "Product model" "getprop ro.product.model"
 Add-Section "Product device" "getprop ro.product.device"
@@ -57,38 +64,12 @@ Add-Section "Boot hardware" "getprop ro.boot.hardware"
 Add-Section "CPU ABI" "getprop ro.product.cpu.abi"
 Add-Section "Android version" "getprop ro.build.version.release"
 Add-Section "Kernel command line" "cat /proc/cmdline"
+Add-Section "CPU information" "cat /proc/cpuinfo"
 Add-Section "Block devices and partitions" "cat /proc/partitions"
 Add-Section "eMMC by-name links (reference path)" "ls -l /dev/block/platform/dw_mmc.0/by-name"
 Add-Section "eMMC platform directory" "ls -l /dev/block/platform"
 Add-Section "eMMC whole-device size (512-byte sectors)" "cat /sys/class/block/mmcblk0/size"
 Add-Section "eMMC partition sizes (512-byte sectors)" 'sh -c ''for f in /sys/class/block/mmcblk0p*/size; do [ -r "$f" ] && echo "$f: $(cat "$f")"; done'''
-Add-Section "Current mounts" "cat /proc/mounts"
-Add-Section "Memory summary" "cat /proc/meminfo"
-
-Write-Host "Read-only audit saved to: $OutputFile"
-Write-Host "Open the file, check it contains no personal data you do not want to share, then send it here."
-) {
-        # ADB serials are device-unique identifiers; keep status/model fields only.
-        Add-Content -Path $OutputFile -Value ("[serial redacted] " + $matches[2] + $matches[3])
-    } else {
-        Add-Content -Path $OutputFile -Value $line
-    }
-}
-
-Add-Section "Product model" "getprop ro.product.model"
-Add-Section "Product device" "getprop ro.product.device"
-Add-Section "Build fingerprint" "getprop ro.build.fingerprint"
-Add-Section "Bootloader" "getprop ro.bootloader"
-Add-Section "Hardware platform" "getprop ro.hardware"
-Add-Section "Boot hardware" "getprop ro.boot.hardware"
-Add-Section "CPU ABI" "getprop ro.product.cpu.abi"
-Add-Section "Android version" "getprop ro.build.version.release"
-Add-Section "Kernel command line" "cat /proc/cmdline"
-Add-Section "Block devices and partitions" "cat /proc/partitions"
-Add-Section "eMMC by-name links (reference path)" "ls -l /dev/block/platform/dw_mmc.0/by-name"
-Add-Section "eMMC platform directory" "ls -l /dev/block/platform"
-Add-Section "eMMC whole-device size (512-byte sectors)" "cat /sys/class/block/mmcblk0/size"
-Add-Section "eMMC partition sizes (512-byte sectors)" "sh -c 'for f in /sys/class/block/mmcblk0p*/size; do [ -r \"$f\" ] && echo \"$f: $(cat \"$f\")\"; done'"
 Add-Section "Current mounts" "cat /proc/mounts"
 Add-Section "Memory summary" "cat /proc/meminfo"
 
