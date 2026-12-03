@@ -87,3 +87,32 @@ The device package and downstream kernel package now exist and have passed pmboo
 5. Only after those checks, design and statically validate Android boot-image packaging. Keep all experiments on the PC/CI until a non-destructive test method and verified restore path exist.
 
 **Safety:** Do not flash these images or any experimental image. Preserve the existing LineageOS and TWRP installation.
+
+
+## BUILD #69 follow-up — static comparison with the supplied stock boot image (2026-12-03)
+
+The BUILD #69 artifact was generated in CI and independently inspected. The following values match the source-image analysis above:
+
+| Field | Supplied stock boot.img | BUILD #69 boot.img |
+|---|---:|---:|
+| Container | Android legacy header v0 | Android legacy header v0 |
+| Total image size | 8,388,608 bytes | 7,757,824 bytes |
+| Page size | 2,048 bytes | 2,048 bytes |
+| Kernel load address | 0x10008000 | 0x10008000 |
+| Ramdisk load address | 0x11000000 | 0x11000000 |
+| Second-stage size | 0 | 0 |
+| Header command line | buildvariant=userdebug | buildvariant=userdebug |
+
+The generated image's kernel is 4,139,112 bytes and its LZMA-alone ramdisk is 3,614,520 bytes. The supplied stock boot image's corresponding payloads were 4,391,792 and 1,716,684 bytes. The payload sizes and contents are therefore different; only the recorded container geometry and addresses match.
+
+The BUILD #69 resolved kernel configuration additionally contains CONFIG_MACH_UNIVERSAL5410=y, CONFIG_UNIVERSAL5410_3G_REV00=y, CONFIG_MACH_JA=y, CONFIG_CMDLINE_EXTEND=y, and the compiled command line: console=ttySAC2,115200n8 vmalloc=512M androidboot.console=ttySAC2 androidboot.hardware=universal5410 androidboot.selinux=permissive.
+
+The candidate board source's UNIVERSAL5410 machine descriptor uses .atag_offset = 0x100, and the generated Android header's tags address is 0x10000100 (base 0x10000000 + offset 0x100). This is a consistent static match between the kernel source and generated header. CONFIG_CMDLINE_EXTEND=y means the kernel appends its compiled command-line string to the command line passed by the bootloader; the header's buildvariant=userdebug field is not itself the full runtime Linux command line.
+
+Confidence boundary:
+- These comparisons establish that BUILD #69 uses the same recorded legacy header geometry, load addresses, tags offset and board-specific kernel configuration expected by the candidate UNIVERSAL5410 source.
+- They do not reveal the actual runtime machine ID, ATAG contents, register state, RAM reservations or bootloader transfer behavior.
+- The stock image binaries are not committed in this repository; this comparison uses the previously extracted metadata and hashes recorded above, not a fresh binary-to-binary comparison in this update.
+- The new kernel and ramdisk are not the stock payloads. No device boot test has been performed and the image remains not-for-flashing.
+
+Next: validate rootfs discovery and USERDATA loop-image hooks in host/CI simulation, and investigate a non-destructive way to obtain the live ATAG/bootloader handoff. Preserve the stock boot/recovery backups.
