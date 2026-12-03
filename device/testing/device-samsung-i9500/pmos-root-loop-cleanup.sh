@@ -36,6 +36,12 @@ if [ ! -e "$sysroot/usr/lib/os-release" ]; then
 fi
 
 mkdir -p "$sysroot/.pmos-userdata" || fail "could not create persistent USERDATA mountpoint"
+# The Linux mount API refuses MS_MOVE when the old parent is shared. Early
+# userspace is single-purpose here, so make the mount tree recursively private
+# before moving USERDATA under the new root. BusyBox mount supports rprivate.
+if ! mount -o rprivate /; then
+	fail "could not make the initramfs mount tree private before preserving USERDATA"
+fi
 if mount -o move "$userdata_mount" "$sysroot/.pmos-userdata"; then
 	rm -f "$state_file"
 	echo "[i9500-loop-root] USERDATA mount moved into $sysroot/.pmos-userdata"
