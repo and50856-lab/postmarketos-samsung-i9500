@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Build and host-validate a labeled ext4 rootfs image. This never accesses a phone.
+set -euo pipefail
+if [[ $# -ne 2 ]]; then echo "Usage: $0 ROOTFS_TAR_GZ OUTPUT_EXT4" >&2; exit 2; fi
+archive=$(realpath "$1")
+output=$(realpath -m "$2")
+[[ -s "$archive" ]] || { echo "ERROR: rootfs archive is missing or empty" >&2; exit 1; }
+for tool in mkfs.ext4 e2fsck dumpe2fs; do command -v "$tool" >/dev/null; done
+work=$(mktemp -d); rootfs="$work/rootfs"; mnt="$work/mnt"
+mkdir -p "$rootfs" "$mnt"
+cleanup() { if mountpoint -q "$mnt"; then sudo umount "$mnt" || true; fi; rm -rf "$work"; }
+trap cleanup EXIT
+echo "Extracting rootfs into disposable staging directory"
+sudo tar --numeric-owner --xattrs --acls -xzf "$archive" -C "$rootfs"
+used=$(sudo du -sx --block-size=1 "$rootfs" | awk '{print $1}')
+# 35% growth reserve + 256 MiB, rounded to 64 MiB; never exceed 4 GiB.
+required=$((used + used * 35 / 100 + 268435456))
+align=67108864
+bytes=$(((required + align - 1) / align * align))
+(( bytes < 536870912 )) && bytes=536870912
+(( bytes <= 4294967296 )) || { echo "ERROR: ext4 image would exceed conservative 4 GiB /data budget" >&2; exit 1; }
+blocks=$((bytes / 4096))
+mkdir -p "$(dirname "$output")"; rm -f "$output"; truncate -s "$bytes" "$output"
+echo "Creating ext4 label pmOS_root ($bytes bytes)"
+sudo mkfs.ext4 -F -q -L pmOS_root -m 0 -d "$rootfs" "$output" "$blocks"
+echo "Running read-only e2fsck"
+sudo e2fsck -fn "$output"
+header=$(sudo dumpe2fs -h "$output" 2>/dev/null)
+grep -Fq 'Filesystem volume name:   pmOS_root' <<<"$header"
+echo "Mounting ext4 image read-only on CI host"
+sudo mount -o loop,ro,noload "$output" "$mnt"
+test -s "$mnt/etc/os-release"
+test -s "$mnt/usr/share/deviceinfo/deviceinfo"
+test -s "$mnt/usr/lib/modules/3.4.113/modules.dep"
+test -d "$mnt/dev" && test -d "$mnt/proc" && test -d "$mnt/sys"
+sudo umount "$mnt"
+sudo e2fsck -fn "$output"
+sha256sum "$output"
+echo "Rootfs ext4 image validation: PASS (host-only; not deployed or boot-tested)"
