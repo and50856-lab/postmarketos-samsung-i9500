@@ -2490,18 +2490,31 @@ a blocker: pmaports moved Plasma Login Manager into the systemd subpackage and
 uses SDDM for OpenRC installs (change 8c15baad17):
 https://gitlab.postmarketos.org/postmarketOS/pmaports/-/commit/8c15baad17
 
-However, current Plasma Desktop packaging no longer advertises X11 support
-(change 31b9f2fd87):
+Current main/edge Plasma Desktop packaging no longer advertises X11
+support (change 31b9f2fd87):
 https://gitlab.postmarketos.org/postmarketOS/pmaports/-/commit/31b9f2fd87
 
+However, a known older ARMv7 package set gives a more promising path:
+- Nura postmarketOS v24.12 has the Plasma Desktop UI package for ARMv7 with
+  an OpenRC subpackage:
+  https://pkgs.nura.eco/package/v24.12/postmarketos/armv7/postmarketos-ui-plasma-desktop-systemd
+- Alpine v3.21 has KWin 6.2.4-r1 for ARMv7, including kwin_x11:
+  https://pkgs.alpinelinux.org/contents?arch=armv7&branch=v3.21&name=kwin-dbg&repo=community
+- Alpine v3.21 has plasma-workspace-x11 6.2.4-r0 for ARMv7:
+  https://pkgs.alpinelinux.org/packages?arch=armv7&branch=v3.21&name=plasma-workspace-x11&repo=community
+
+This suggests a legacy X11 route: postmarketOS v24.12 / Alpine v3.21, OpenRC,
+Xorg using the framebuffer driver, KWin X11 with compositing disabled at
+first. It may avoid the missing DRM/KMS requirement, but it is only a package
+availability lead. Xorg fbdev, panel/input/mouse support, KWin startup and
+performance still need testing.
+
 The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX
-enabled (the vendor PowerVR driver). A standard DRM/KMS path for KWin Wayland
-is therefore not currently present. Reusing the vendor SGX544 userspace stack
-with postmarketOS Qt/KWin is unproven. A viable route may require a
-DRM/KMS-capable driver or a deliberately older X11-capable Plasma/KWin stack.
-Before changing pmbootstrap's ui=none build setting, verify the exact current
-pmaports dependency resolution and investigate the graphics path and 2 GiB
-memory budget. The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX enabled (vendor PowerVR driver), so a standard DRM/KMS path for KWin Wayland is not currently present. Reusing the vendor SGX544 userspace stack with postmarketOS Qt/KWin, or testing an X11/framebuffer/software-rendering fallback, requires separate investigation.
+enabled (the vendor PowerVR driver). A standard DRM/KMS path for current KWin
+Wayland is therefore not present. Reusing the vendor SGX544 userspace stack
+with postmarketOS Qt/KWin is unproven. Next step is a CI-only dependency/rootfs
+probe for the older X11 package set, before changing the production ui=none
+build setting. The 2 GiB memory budget must also be measured. The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX enabled (vendor PowerVR driver), so a standard DRM/KMS path for KWin Wayland is not currently present. Reusing the vendor SGX544 userspace stack with postmarketOS Qt/KWin, or testing an X11/framebuffer/software-rendering fallback, requires separate investigation.
 
 ### Current safety boundary
 
