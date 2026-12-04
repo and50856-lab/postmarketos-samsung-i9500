@@ -30,6 +30,15 @@ The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fe
 
 ### Probe #7 — ARM ELF validation passed
 
+### Probe #9 — recursive shared-library closure passed
+
+- Workflow: [#9 / 47285578123](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47285578123)
+- Artifact ID: 15817259564; ZIP size 12,995 bytes.
+- The static verifier checked the ARM ELF interpreter and recursively followed `DT_NEEDED` for `kwin_x11`, `/usr/libexec/Xorg`, and `fbdev_drv.so`.
+- Result: 171 unique ARM ELF objects checked; every direct and transitive shared-library dependency resolved inside the staged ARMv7 root; no missing libraries.
+- This does not execute any ARM binary or prove Xorg/KWin startup on the GT-I9500.
+
+
 - Workflow: [#7 / 47285162564](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47285162564)
 - Artifact ID: 15816799449; ZIP size 10,177 bytes.
 - The same 441-package ARMv7/OpenRC Plasma X11 dependency set (890.9 MiB unpacked) resolved successfully.
