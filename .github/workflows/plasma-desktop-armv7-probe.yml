@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      - name: Install ELF inspection tools
+        run: sudo apt-get update && sudo apt-get install -y binutils file
+
       - name: Prepare probe workspace
         run: mkdir -p "$RUNNER_TEMP/plasma-probe/root"
 
@@ -52,15 +55,30 @@ jobs:
                 echo "KEY_BINARIES:"
                 for f in \
                   /usr/bin/kwin_x11 \
-                  /usr/bin/kwin_wayland \
                   /usr/bin/startplasma-x11 \
-                  /usr/bin/startplasma-wayland \
                   /usr/bin/Xorg \
-                  /usr/lib/xorg/modules/drivers/fbdev_drv.so; do
+                  /usr/lib/xorg/modules/drivers/fbdev_drv.so \
+                  /usr/lib/xorg/modules/input/libinput_drv.so; do
                   if [ -e "/probe/root$f" ]; then echo "FOUND $f"; else echo "MISSING $f"; fi
                 done
               } | tee /probe/report.txt
             '
+          set -euo pipefail
+          root="$RUNNER_TEMP/plasma-probe/root"
+          report="$RUNNER_TEMP/plasma-probe/report.txt"
+          for f in usr/bin/kwin_x11 usr/bin/Xorg usr/lib/xorg/modules/drivers/fbdev_drv.so; do
+            path="$root/$f"
+            test -s "$path" || { echo "ERROR: missing ELF payload $f"; exit 1; }
+            echo "=== ELF: $f ===" | tee -a "$report"
+            file "$path" | tee -a "$report"
+            readelf -h "$path" | grep -E 'Class:|Data:|Machine:' | tee -a "$report"
+            readelf -h "$path" | grep -q 'Machine:.*ARM' || { echo "ERROR: $f is not ARM ELF"; exit 1; }
+            readelf -h "$path" | grep -q 'Class:.*ELF32' || { echo "ERROR: $f is not ELF32"; exit 1; }
+            echo "DT_NEEDED:" | tee -a "$report"
+            readelf -d "$path" | grep NEEDED | tee -a "$report" || true
+          done
+          test -x "$root/usr/bin/startplasma-x11"
+          echo "PASS: KWin, Xorg and fbdev driver are 32-bit ARM ELF files" | tee -a "$report"
 
       - name: Upload dependency-resolution report
         if: always()
