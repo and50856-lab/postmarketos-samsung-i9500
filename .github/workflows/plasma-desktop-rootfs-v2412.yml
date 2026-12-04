@@ -109,10 +109,18 @@ jobs:
           from pathlib import Path
           files_path, apkbuild_path = map(Path, sys.argv[1:])
           files_text = files_path.read_text()
-          if files_text.splitlines().count("/usr/bin/blkid") != 1:
-              raise SystemExit("Expected exactly one /usr/bin/blkid in initramfs file list")
-          files_text = files_text.replace("/usr/bin/blkid", "/sbin/blkid")
-          files_path.write_text(files_text)
+          old_count = files_text.splitlines().count("/usr/bin/blkid")
+          new_count = files_text.splitlines().count("/sbin/blkid")
+          if old_count == 1 and new_count == 0:
+              files_text = files_text.replace("/usr/bin/blkid", "/sbin/blkid")
+              files_path.write_text(files_text)
+              print("Corrected stale /usr/bin/blkid path to /sbin/blkid")
+          elif old_count == 0 and new_count == 1:
+              print("Upstream v24.12 file list already uses /sbin/blkid")
+          else:
+              raise SystemExit(
+                  f"Unexpected blkid entries: /usr/bin/blkid={old_count}, /sbin/blkid={new_count}"
+              )
           apkbuild = apkbuild_path.read_text()
           checksum_pattern = re.compile(r"(?m)^([0-9a-f]{128})([ \t]+00-initramfs-base\.files)$")
           if len(checksum_pattern.findall(apkbuild)) != 1:
