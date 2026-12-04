@@ -52,13 +52,13 @@ project state without checking Readme.txt sections 42–45 and current Actions.
 - RAM: 2 GB.
 - GPU: PowerVR SGX544MP3.
 - Existing installation: LineageOS 16.0 and TWRP 3.1.1-0; preserve both.
-- Long-term graphical target: KDE Plasma Desktop. Initial package research found `plasma-desktop` published for Alpine edge/ARMv7, but the matching KWin/compositor dependency set and the legacy PowerVR SGX544MP3 graphics stack remain unverified.
+- Long-term graphical target: KDE Plasma Desktop. Current Alpine/Nura indexes publish Plasma Desktop components for ARMv7, including KWin and Plasma Workspace. The OpenRC desktop UI integration and the legacy PowerVR SGX544MP3 graphics stack remain unverified.
 
 ## KDE Plasma Desktop feasibility
 
-- Alpine edge currently lists `plasma-desktop` for ARMv7: [package details](https://pkgs.alpinelinux.org/package/edge/community/armv7/plasma-desktop).
-- The currently indexed Alpine edge KWin package results do not show an ARMv7 build; an older v3.22 KWin 6.3.6 package is available for ARMv7: [older ARMv7 package](https://pkgs.alpinelinux.org/package/v3.22/community/armv7/kwin).
-- Therefore, the desktop package's ARMv7 availability alone does not prove that the complete current Plasma Desktop session can be installed. We must check a consistent pmaports/Alpine snapshot and resolve KWin/Qt6 dependencies before selecting the UI in pmbootstrap.
+- Current Alpine edge publishes [plasma-desktop for ARMv7](https://pkgs.alpinelinux.org/package/edge/community/armv7/plasma-desktop).
+- The current Nura package index also lists ARMv7 builds of KWin 6.8.3 and Plasma Workspace 6.8.3: [KDE packages for ARMv7](https://pkgs.nura.eco/packages?arch=&branch=main&maintainer=team%2Fkde&name=&origin=&page=2&repo=).
+- Nura's main ARMv7 repository publishes the Plasma base UI and its OpenRC variant, but the desktop UI package currently visible in the ARMv7 listing is the systemd-specific variant: [ARMv7 postmarketOS UI packages](https://pkgs.nura.eco/packages?arch=armv7&branch=main&maintainer=&name=&origin=&page=54&repo=). This port currently uses OpenRC, so the exact desktop UI integration/service setup still needs checking; the KDE runtime packages themselves are available for ARMv7.
 - Even if packages resolve, KWin needs a working graphics/compositor path. The phone's PowerVR SGX544MP3 with the downstream 3.4.113 kernel is not yet demonstrated to provide the required DRM/GBM/EGL/Wayland or X11 acceleration. Do not assume software rendering will be usable on 2 GB RAM.
 
 ## Kernel source and configuration
@@ -119,7 +119,7 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 ### 4. Hardware and desktop
 - [ ] Verify minimal boot, initramfs, devtmpfs and internal eMMC first.
 - [ ] Then investigate display/backlight, touch/keys, USB, Wi-Fi/BT, audio, sensors, charging/power and GPU.
-- [ ] Verify a mutually compatible ARMv7 Plasma Desktop + KWin package snapshot; current package indexes show a possible KWin version gap.
+- [ ] Verify the exact Plasma Desktop UI integration with this port's OpenRC service manager; the indexed Nura UI meta-package is currently the systemd-specific variant.
 - [ ] Only after a minimal system works, integrate the intended KDE Plasma Desktop and its graphics/input stack, including pointer and window management.
 
 ## Not yet achieved
