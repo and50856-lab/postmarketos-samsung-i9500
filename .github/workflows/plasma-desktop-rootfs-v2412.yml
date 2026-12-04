@@ -209,19 +209,16 @@ jobs:
           echo "=== pmbootstrap version ==="
           "$PMBOOTSTRAP" --version
 
-          # pmbootstrap bind-mounts cache_distfiles into the build chroot.
-          # abuild runs as pmos (UID configured by pmbootstrap), while Actions
-          # restores this directory for the runner UID. Make it writable by pmos
-          # so abuild-fetch can create lock and temporary files.
+          # abuild-fetch creates SRCDEST/<source>.lock with O_CREAT and
+          # O_WRONLY. A cancelled prior CI run can leave a runner-owned 0644
+          # lock in the restored cache, which pmos cannot reopen even though
+          # pmbootstrap correctly configures /var/cache/distfiles as root:abuild.
+          # No build is running against this cache yet, so stale locks are safe
+          # to remove; keep .part files so interrupted downloads can resume.
           DISTFILES_CACHE="$RUNNER_TEMP/pmb-work/cache_distfiles"
-          CHROOT_UID="$(awk -F'"' '/^chroot_uid_user = / {print $2; exit}' "$RUNNER_TEMP/pmbootstrap/pmb/config/__init__.py")"
-          test -n "$CHROOT_UID"
           sudo mkdir -p "$DISTFILES_CACHE"
-          sudo chown "$CHROOT_UID" "$DISTFILES_CACHE"
-          sudo chmod u+rwx "$DISTFILES_CACHE"
-          echo "=== distfiles cache ownership for chroot pmos ==="
-          stat -c 'owner=%u group=%g mode=%a path=%n' "$DISTFILES_CACHE"
-          test "$(stat -c '%u' "$DISTFILES_CACHE")" = "$CHROOT_UID"
+          echo "=== Removing stale abuild-fetch lock files ==="
+          sudo find "$DISTFILES_CACHE" -maxdepth 1 -type f -name '*.lock' -printf '%M %u:%g %f\\n' -delete
 
           # The broad Actions restore-key can bring back a stale or checksum-rejected
           # distfile from an older run. Remove every cached copy of this pinned
