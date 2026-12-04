@@ -1,6 +1,6 @@
 # postmarketOS on Samsung Galaxy S4 (GT-I9500)
 
-Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **Plasma Mobile**, subject to ARMv7 package availability and the legacy PowerVR SGX544MP3 graphics stack.
+Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **KDE Plasma Desktop**: a traditional Linux desktop with a panel, windows and a mouse pointer (not Plasma Mobile). ARMv7 package availability and the legacy PowerVR SGX544MP3 graphics stack must be validated.
 
 **This repository is a development workspace, not a flashable release.** BUILD #91 was physically tested once and caused a reboot loop. The original BOOT partition was restored from the verified microSD backup, its SHA-256 matched, and the user confirmed Android/LineageOS boots normally again.
 
@@ -63,7 +63,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Confirm the new USERDATA loop-root integration workflow passes, including nested loop devices, ext4 label discovery, cleanup mount move and failure cases.
 - [ ] Establish the exact cause of the BUILD #91 / diagnostic #24 reboot loops. The diagnostic image reached a verified write/read-back but failed to reach its shell; bootloader handoff and kernel entry remain unverified. The standalone diagnostic initramfs now records early `/init` entry and kernel snapshots to `/pmOS-boot-log.txt` on a removable VFAT microSD only; it never mounts eMMC or USERDATA.
 - [ ] Validate display, touch, USB, Wi-Fi, Bluetooth, audio, power management and GPU.
-- [ ] Continue toward the stated long-term graphical target: Plasma Mobile. First establish a minimal boot, then validate the display/touch/input and ARMv7-compatible graphics stack needed by Plasma Mobile.
+- [ ] Continue toward the stated long-term graphical target: KDE Plasma Desktop. First establish a minimal boot, then validate display/input, a usable pointer (touchscreen and/or mouse), window management and the ARMv7-compatible graphics stack.
 
 See [boot image size and rootfs placement investigation](docs/boot-image-size-fit.md) for the 8 MiB boot-partition fit calculation and USERDATA-backed rootfs design. The loop-root hooks and host integration tests are implemented; actual handset boot/mount behavior and microSD logging remain unverified.
 
