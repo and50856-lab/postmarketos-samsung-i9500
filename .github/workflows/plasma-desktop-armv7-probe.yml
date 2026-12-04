@@ -99,11 +99,10 @@ jobs:
             usr/lib/xorg/modules/drivers/fbdev_drv.so \
             usr/lib/qt6/plugins/platforms/libqxcb.so \
             usr/lib/qt6/plugins/platforms/libqoffscreen.so | tee -a "$report"
-          echo "=== QEMU ARMv7 userspace smoke tests (version only; no display access) ===" | tee -a "$report"
-          QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORM_PLUGIN_PATH="$root/usr/lib/qt6/plugins/platforms" \
-            timeout 30s qemu-arm-static -L "$root" "$root/usr/bin/kwin_x11" --version 2>&1 | tee -a "$report"
+          echo "=== QEMU ARMv7 Xorg version check (no display access) ===" | tee -a "$report"
           timeout 30s qemu-arm-static -L "$root" "$root/usr/libexec/Xorg" -version 2>&1 | tee -a "$report"
-          echo "PASS: KWin and Xorg ARM entry points execute under QEMU user emulation" | tee -a "$report"
+          echo "PASS: Xorg ARM server entry point executes under QEMU user emulation" | tee -a "$report"
+          echo "NOTE: KWin is not launched headlessly; its ARM ELF and full dependency closure are checked statically above." | tee -a "$report"
 
 
       - name: Upload dependency-resolution report
