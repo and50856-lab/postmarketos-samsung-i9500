@@ -32,6 +32,15 @@ The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fe
 
 ### Probe #9 — recursive shared-library closure passed
 
+### Probe #13 — Xorg QEMU smoke test passed
+
+- Workflow: [#13 / 47286326314](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47286326314)
+- Artifact ID: 15816504261; ZIP size 13,634 bytes.
+- Dependency audit includes `kwin_x11`, `/usr/libexec/Xorg`, `fbdev_drv.so`, Qt `libqxcb.so` and `libqoffscreen.so`: 5 target ELF files and 174 unique ARM ELF objects; recursive dependencies all resolved.
+- QEMU user-mode successfully executed `/usr/libexec/Xorg -version`, which reported X.Org X Server 1.21.1.16.
+- KWin was deliberately not executed headlessly: it initializes XCB and requires a running X display. No actual framebuffer, input or desktop session was tested.
+
+
 - Workflow: [#9 / 47285578123](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47285578123)
 - Artifact ID: 15817259564; ZIP size 12,995 bytes.
 - The static verifier checked the ARM ELF interpreter and recursively followed `DT_NEEDED` for `kwin_x11`, `/usr/libexec/Xorg`, and `fbdev_drv.so`.
