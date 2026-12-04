@@ -51,25 +51,46 @@ jobs:
           set -euo pipefail
           git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
           echo "pmbootstrap source commit: $(git -C "$RUNNER_TEMP/pmbootstrap" rev-parse HEAD)"
-          # Alpine v3.21's upstream apk-tools 2.14 does not support pmOS's
-          # merged-/usr layout. pmbootstrap issue #2388 documents the exact
-          # resulting GNU tar "Symbolic link loop" failure. Keep these v24.12
-          # build chroots split-/usr, as in pmbootstrap MR !2418.
+          # pmbootstrap issue #2388 documents GNU tar's self-referential
+          # /bin/tar link in the Alpine v3.21 native x86_64 chroot. Keep ONLY
+          # that native chroot split-/usr. ARM buildroots and the device rootfs
+          # must retain usr-merge: our kernel package installs modules under
+          # /usr/lib/modules, while kmod/depmod expects /lib/modules.
           python3 - <<'PY'
+          import ast
           import os
           from pathlib import Path
           path = Path(os.environ["RUNNER_TEMP"]) / "pmbootstrap/pmb/chroot/init.py"
           source = path.read_text()
           start = source.index("    # Create the /usr-merge-related symlinks")
           end = source.index("    # Install minimal amount of things to get a functional chroot.", start)
+          marker_line = source[:start].count("\\n") + 1
+          tree = ast.parse(source)
+          function = next(
+              node for node in ast.walk(tree)
+              if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+              and node.lineno <= marker_line <= node.end_lineno
+          )
+          args = [arg.arg for arg in function.args.args]
+          if "chroot" not in args:
+              raise RuntimeError(f"Unexpected usr-merge function arguments: {args}")
+          usr_merge = source[start:end]
+          indented_usr_merge = "".join(
+              ("    " + line) if line.strip() else line
+              for line in usr_merge.splitlines(keepends=True)
+          )
           replacement = (
-              "    # Keep split-/usr for Alpine v3.21 / apk-tools 2.14.\n"
-              "    # Its package layout (e.g. tar: /bin/tar + /usr/bin/tar)\n"
-              "    # becomes self-referential when /bin is merged into /usr/bin.\n"
+              "    # Alpine v3.21 tar has a self-referential /bin/tar link in\\n"
+              "    # the native x86_64 chroot; keep that one split-/usr.\\n"
+              "    # Other chroots retain usr-merge for /lib -> /usr/lib.\\n"
+              "    if chroot.type.value == 'native':\\n"
+              "        pass\\n"
+              "    else:\\n"
+              + indented_usr_merge
           )
           path.write_text(source[:start] + replacement + source[end:])
           PY
-          grep -n -A3 -B2 "Keep split-/usr" "$RUNNER_TEMP/pmbootstrap/pmb/chroot/init.py"
+          grep -n -A5 -B2 "Other chroots retain usr-merge" "$RUNNER_TEMP/pmbootstrap/pmb/chroot/init.py"
           python3 -m venv "$RUNNER_TEMP/pmb-venv"
           "$RUNNER_TEMP/pmb-venv/bin/pip" install --upgrade pip
           "$RUNNER_TEMP/pmb-venv/bin/pip" install "$RUNNER_TEMP/pmbootstrap"
