@@ -224,7 +224,7 @@ jobs:
           sudo chmod 1777 "$DISTFILES_CACHE"
           echo "=== verify distfiles cache is writable as pmos ==="
           stat -c 'owner=%u:%g mode=%a path=%n' "$DISTFILES_CACHE"
-          sudo -u "#$CHROOT_UID" sh -c ': > "$1"' sh "$DISTFILES_CACHE/.pmos-write-test"
+          sudo setpriv --reuid="$CHROOT_UID" --regid="$CHROOT_UID" --clear-groups sh -c ': > "$1"' sh "$DISTFILES_CACHE/.pmos-write-test"
           sudo rm -f "$DISTFILES_CACHE/.pmos-write-test"
           # Remove stale lock files regardless of whether cache restore stored
           # them as regular files or symlinks. Preserve .part downloads.
