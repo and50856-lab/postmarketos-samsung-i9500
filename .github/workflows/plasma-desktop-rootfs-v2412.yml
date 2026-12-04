@@ -81,9 +81,9 @@ jobs:
           )
           replacement = (
               "    # Alpine v3.21 tar has a self-referential /bin/tar link in\n"
-              "    # the native x86_64 chroot; keep that one split-/usr.\n"
-              "    # Other chroots retain usr-merge for /lib -> /usr/lib.\n"
-              "    if chroot.type.value == 'native':\n"
+              "    # native and package-build chroots use split-/usr: tar loops.\n"
+              "    # Device rootfs chroots retain usr-merge for /lib -> /usr/lib.\n"
+              "    if chroot.type.value in ('native', 'buildroot'):\n"
               "        pass\n"
               "    else:\n"
               + indented_usr_merge
