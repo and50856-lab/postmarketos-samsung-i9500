@@ -19,10 +19,22 @@ This inventory covers the complete tracked workflow-run index and focuses on the
 | [#51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) | Success | Full rootfs/kernel/initramfs artifact uploaded; all checksums pass and private signing key excluded |
 | [#52](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061701534) | Success | Validated the fstab source file was added; this commit did not yet install it through the device APKBUILD |
 | [#53](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061707628) | In progress at review | Tests the device APKBUILD fstab installation fix |
+| [#120](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47278517193) | Success | ARMv7 kernel, rootfs, LZMA initramfs, boot-image packaging and static handoff audit |
+| [#123](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282133296) | Success | Rebuilt after removable-only logger hardening; updated APK checksum, kernel, rootfs, initramfs, ext4 image and boot-image static checks |
+| [Plasma X11 probe #4](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47283439226) | Success | Resolved 441 ARMv7/OpenRC KDE X11 packages for postmarketOS v24.12 / Alpine v3.21; binaries present, not runtime-tested |
 | [#120](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47278517193) | Success | ARMv7 kernel, rootfs, LZMA initramfs, 8 MiB boot-image assembly and static handoff audit | 
 | [#123](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282133296) | Success | Rebuilt after removable-only logger hardening; verified updated device APK checksum, kernel, rootfs, initramfs, ext4 rootfs image and static boot-image handoff |
 
 The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fetched and unpacked successfully. The failure occurred while compiling the host Kconfig tool: ccache could not create `/home/pmos/.ccache/tmp/cpp_stdout.tmp.*`. The package-owned ccache fix was confirmed by #47/#48, where the kernel build completed. Those runs then installed rootfs and generated mkinitfs successfully, but rootfs archive export failed because the tar command ran without root permissions. The rootfs chroot also contained a mounted private signing-key directory under `/mnt/pmbootstrap`, so the export now runs tar with sudo and explicitly excludes `/mnt`.
+
+## Plasma Desktop ARMv7 X11 dependency probe
+
+- Workflow run: [#4 / 47283439226](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47283439226)
+- Artifact: plasma-desktop-armv7-x11-probe
+- Artifact ID: 15816414920; ZIP size 9,223 bytes.
+- Resolved postmarketOS v24.12 / Alpine v3.21, ARMv7, OpenRC package set: 441 packages, about 890.9 MiB installed.
+- Verified extracted files include /usr/bin/kwin_x11, /usr/bin/startplasma-x11, /usr/bin/Xorg and /usr/lib/xorg/modules/drivers/fbdev_drv.so.
+- This was a host-side APK dependency/unpack test. It did not execute ARM binaries or test the GT-I9500 panel, touch, mouse, KWin compositor or performance.
 
 ## Latest successful pmbootstrap artifacts
 
