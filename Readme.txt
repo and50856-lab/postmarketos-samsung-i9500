@@ -39,11 +39,12 @@ CURRENT VERIFIED STATUS (section 53 is the latest update)
   bytes (ZIP SHA-256 9e35afade7e08ab16462a45b17ae056f7feb170bd3172524d6748ccbc631750a).
   The generated boot.img is 7,782,400 bytes, leaving 606,208 bytes in BOOT p9.
   Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282133296
-- Standalone diagnostic Android boot image workflow #28 passed. Artifact
-  #15815720747 contains a 5.2 MiB legacy boot image and the matching kernel /
-  initramfs. It uses the successful #120 kernel artifact. Static packaging
-  passed; the handset has not boot-tested this image. The diagnostic initramfs
-  does not mount or write USERDATA.
+- Standalone diagnostic Android boot image workflow #29 passed and was
+  rebuilt from the exact #123 kernel artifact. Artifact #15816965789 contains
+  a 5,445,632-byte legacy boot image (2,942,976 bytes of BOOT margin), an
+  early-userspace logger and SOURCE-BUILD.txt with the source run ID and
+  kernel SHA-256. Static packaging passed; the handset has not boot-tested it.
+  The diagnostic initramfs never mounts or writes eMMC/USERDATA.
 - The production USERDATA loop-root hook now discovers removable MMC devices
   by checking sysfs removable=1, then attempts VFAT partitions only on those
   devices. It no longer trusts a hard-coded /dev/mmcblk1p1 path. Integration
@@ -2546,9 +2547,39 @@ partitions without explicit approval.
 
 ### Current safety boundary
 
-- Run #120 and run #123 built and statically validated assets; run #28 built a
-  separate diagnostic image. None has been physically boot-tested.
+- Runs #120 and #123 built and statically validated assets; diagnostic #29
+  was built from the exact #123 kernel. None has been physically boot-tested.
 - Run #31 validates the removable-only logger on host loop devices, not on
   the handset.
 - No new phone partition writes are authorized. Do not flash or boot the
   diagnostic image until a separate recovery review and explicit user approval.
+
+
+## 54. 2026-12-04 — diagnostic image #29 rebuilt from exact #123 kernel
+
+Comparing the kernel files inside the #120 and #123 artifacts showed that they
+are not byte-identical despite matching resolved kernel.config files:
+- #120 zImage: 4,161,624 bytes, SHA-256
+  662bcb2aa3bed6c9e93d45d9bcc18b12681527b9b82837dc009dbe053b222e71
+- #123 zImage: 4,159,976 bytes, SHA-256
+  bb6a3bb55e24c55796adaed9c9dfcbaeab6849950d2bbcb7451aee656c08370b
+
+Therefore diagnostic #28 (which used #120) was superseded. The diagnostic
+workflow was rerun and selected the latest successful pmbootstrap run #123.
+The new bundle includes SOURCE-BUILD.txt, recording:
+- pmbootstrap_run_id=47282133296
+- kernel_bytes=4159976
+- kernel_sha256=bb6a3bb55e24c55796adaed9c9dfcbaeab6849950d2bbcb7451aee656c08370b
+
+Diagnostic #29:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47284047216
+
+Artifact #15816965789, ZIP size 21,749,467 bytes, SHA-256
+c65fccb2c777bdce8f651a0fa2eae6ff68135d0ac4e54ccb9cd4bae6a7cd5c9b.
+The Android legacy boot image is 5,445,632 bytes and fits the 8 MiB BOOT
+partition with 2,942,976 bytes of static margin. Kernel payload hash, legacy
+header ID and GT-I9500 static handoff checks passed.
+
+This remains a diagnostic packaging artifact only. It has not been boot-tested
+on the phone and must not be flashed without separate explicit approval and
+a reviewed recovery procedure.
