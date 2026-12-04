@@ -51,6 +51,24 @@ jobs:
           set -euo pipefail
           git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
           echo "pmbootstrap source commit: $(git -C "$RUNNER_TEMP/pmbootstrap" rev-parse HEAD)"
+          # Alpine v3.21's upstream apk-tools 2.14 does not support pmOS's
+          # merged-/usr layout. pmbootstrap issue #2388 documents the exact
+          # resulting GNU tar "Symbolic link loop" failure. Keep these v24.12
+          # build chroots split-/usr, as in pmbootstrap MR !2418.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("$RUNNER_TEMP/pmbootstrap/pmb/chroot/init.py")
+          source = path.read_text()
+          start = source.index("    # Create the /usr-merge-related symlinks")
+          end = source.index("    # Install minimal amount of things to get a functional chroot.", start)
+          replacement = (
+              "    # Keep split-/usr for Alpine v3.21 / apk-tools 2.14.\n"
+              "    # Its package layout (e.g. tar: /bin/tar + /usr/bin/tar)\n"
+              "    # becomes self-referential when /bin is merged into /usr/bin.\n"
+          )
+          path.write_text(source[:start] + replacement + source[end:])
+          PY
+          grep -n -A3 -B2 "Keep split-/usr" "$RUNNER_TEMP/pmbootstrap/pmb/chroot/init.py"
           python3 -m venv "$RUNNER_TEMP/pmb-venv"
           "$RUNNER_TEMP/pmb-venv/bin/pip" install --upgrade pip
           "$RUNNER_TEMP/pmb-venv/bin/pip" install "$RUNNER_TEMP/pmbootstrap"
@@ -136,6 +154,10 @@ jobs:
           set -euo pipefail
           NATIVE_CHROOT="$RUNNER_TEMP/pmb-work/chroot_native"
           test -x "$NATIVE_CHROOT/sbin/apk"
+          echo "=== Verify the native chroot uses split-/usr ==="
+          sudo ls -ld "$NATIVE_CHROOT/bin" "$NATIVE_CHROOT/usr/bin"
+          test -d "$NATIVE_CHROOT/bin"
+          test ! -L "$NATIVE_CHROOT/bin"
           echo "=== Native buildroot tar before repair ==="
           sudo ls -l "$NATIVE_CHROOT/usr/bin/tar" "$NATIVE_CHROOT/bin/tar" "$NATIVE_CHROOT/bin/busybox" || true
           echo "=== Remove pmbootstrap's self-referential BusyBox tar applet links ==="
