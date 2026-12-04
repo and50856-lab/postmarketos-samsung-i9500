@@ -102,12 +102,12 @@ jobs:
           # initramfs file list still points at /usr/bin/blkid, so mkinitfs
           # cannot build its initramfs. Apply the upstream-aligned path fix
           # and bump the local aport pkgrel to force a rebuild in this CI run.
-          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" <<'PY'
+          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" <<'PY'
           import hashlib
           import re
           import sys
           from pathlib import Path
-          files_path, apkbuild_path = map(Path, sys.argv[1:])
+          files_path, apkbuild_path, mkinitfs_apkbuild_path = map(Path, sys.argv[1:])
           files_text = files_path.read_text()
           old_count = files_text.splitlines().count("/usr/bin/blkid")
           new_count = files_text.splitlines().count("/sbin/blkid")
@@ -150,6 +150,44 @@ jobs:
           apkbuild = pkgrel_pattern.sub(f"pkgrel={new_pkgrel}", apkbuild, count=1)
           apkbuild_path.write_text(apkbuild)
           print(f"Patched postmarketos-initramfs pkgrel={new_pkgrel}, 00-initramfs-base.files sha512={digest}")
+
+          # The mkinitfs package trigger can run before postmarketos-initramfs
+          # is upgraded. Make blkid an earlier dependency and ship the legacy
+          # path from the trigger-owning package itself.
+          mkinitfs = mkinitfs_apkbuild_path.read_text()
+          depends_match = re.search(r'(?ms)^depends="(.*?)^"', mkinitfs)
+          if not depends_match:
+              raise SystemExit("Could not locate postmarketos-mkinitfs depends block")
+          depends_body = depends_match.group(1)
+          if not re.search(r"(?m)^\s*blkid\s*$", depends_body):
+              mkinitfs = (
+                  mkinitfs[:depends_match.start(1)]
+                  + "\n\tblkid"
+                  + mkinitfs[depends_match.start(1):]
+              )
+          mkinitfs_package_marker = "package() {\n"
+          mkinitfs_compatibility_link = (
+              '\tmkdir -p "$pkgdir/usr/bin"\n'
+              '\tln -s /sbin/blkid "$pkgdir/usr/bin/blkid"\n'
+          )
+          if mkinitfs.count(mkinitfs_package_marker) != 1:
+              raise SystemExit("Could not locate unique postmarketos-mkinitfs package() function")
+          if mkinitfs_compatibility_link.strip() not in mkinitfs:
+              mkinitfs = mkinitfs.replace(
+                  mkinitfs_package_marker,
+                  mkinitfs_package_marker + mkinitfs_compatibility_link,
+                  1,
+              )
+          mkinitfs_pkgrel_match = pkgrel_pattern.search(mkinitfs)
+          if not mkinitfs_pkgrel_match:
+              raise SystemExit("Could not locate postmarketos-mkinitfs pkgrel")
+          mkinitfs_pkgrel = int(mkinitfs_pkgrel_match.group(1)) + 1
+          mkinitfs = pkgrel_pattern.sub(f"pkgrel={mkinitfs_pkgrel}", mkinitfs, count=1)
+          mkinitfs_apkbuild_path.write_text(mkinitfs)
+          print(
+              "Patched postmarketos-mkinitfs "
+              f"pkgrel={mkinitfs_pkgrel}: depends on blkid and provides /usr/bin/blkid"
+          )
           PY
           mkdir -p "$RUNNER_TEMP/pmaports/device/testing"
           cp -a device/testing/device-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
@@ -339,6 +377,23 @@ jobs:
       - name: Build patched postmarketOS initramfs package
         run: |
           set -euo pipefail
+          echo "Building patched postmarketos-mkinitfs before rootfs installation"
+          set +e
+          timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force postmarketos-mkinitfs > "$RUNNER_TEMP/mkinitfs-package-build.log" 2>&1
+          mkinitfs_status=$?
+          set -e
+          if [ "$mkinitfs_status" -ne 0 ]; then
+            echo "postmarketos-mkinitfs package build failed (status: $mkinitfs_status)"
+            tail -n 300 "$RUNNER_TEMP/mkinitfs-package-build.log" || true
+            tail -n 300 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            exit "$mkinitfs_status"
+          fi
+          MKINITFS_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'postmarketos-mkinitfs-*.apk' -print -quit)"
+          test -n "$MKINITFS_APK"
+          echo "Verifying the compatibility symlink is really inside the mkinitfs APK"
+          tar -xOf "$MKINITFS_APK" data.tar.gz | tar -tvzf - | grep -F 'usr/bin/blkid -> /sbin/blkid'
+          echo "Patched postmarketos-mkinitfs package: $MKINITFS_APK"
+
           echo "The v24.12 initramfs file list uses /sbin/blkid; add a temporary /usr/bin compatibility symlink for staged APK triggers."
           grep -Fxq "/sbin/blkid" "$PMAPORTS/main/postmarketos-initramfs/00-initramfs-base.files"
           if grep -Fxq "/usr/bin/blkid" "$PMAPORTS/main/postmarketos-initramfs/00-initramfs-base.files"; then
@@ -393,7 +448,7 @@ jobs:
           # through tee can leave the pipeline waiting on inherited pipe FDs
           # from pmbootstrap child processes after timeout has already fired.
           set +e
-          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --add=plasma-desktop,postmarketos-initramfs --password="$ROOTFS_PASSWORD" > "$RUNNER_TEMP/rootfs-install.log" 2>&1 &
+          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --add=plasma-desktop,postmarketos-initramfs,postmarketos-mkinitfs --password="$ROOTFS_PASSWORD" > "$RUNNER_TEMP/rootfs-install.log" 2>&1 &
           install_pid=$!
           tail --pid="$install_pid" -n 0 -f "$RUNNER_TEMP/rootfs-install.log"
           wait "$install_pid"
