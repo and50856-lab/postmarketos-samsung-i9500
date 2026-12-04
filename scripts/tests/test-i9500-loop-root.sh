@@ -202,6 +202,7 @@ env \
 mount -t vfat "$BOOTLOG_LOOP" "$WORK/bootlog-mount"
 grep -Fq "Event: INITRAMFS_HOOK_ENTERED" "$WORK/bootlog-mount/pmOS-boot-log.txt"
 umount "$WORK/bootlog-mount"
+mkdir -p "$WORK/bootlog-mount"
 mount -t vfat "$EMMC_LOOP" "$WORK/bootlog-mount"
 if [[ -e "$WORK/bootlog-mount/pmOS-boot-log.txt" ]]; then
   echo "ERROR: production boot logger wrote to non-removable eMMC" >&2
