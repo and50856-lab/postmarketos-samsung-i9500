@@ -2718,6 +2718,20 @@ This tests the actual build identity and actual bind mount, rather than
 simulating UID/GID from the host. Run #24 must show the account/group state
 and successful in-chroot write before its kernel fetch can be trusted.
 
+### Run #24 result — chroot command argument parsing
+
+Run #24 (`47295445170`, workflow commit
+`937796b247107d5d71c8d5205002a870e5b74d74`) failed before the new in-chroot
+permission test. pmbootstrap's argument parser treated the shell's `-c` as
+its own global config option:
+
+`pmbootstrap: error: unrecognized arguments: -c id pmos; ...`
+
+This is a workflow command-line syntax error, not a cache permission result.
+Commit `8f056df86e8b8dabb44e3892abfaf5d2a8d23f86` adds the conventional
+`--` argument separator before `sh -c` for both root and `--user` chroot
+commands. The next run must reach the actual in-chroot identity and write test.
+
 ### Current workflow correction
 
 Commit `ca50b3c3bd3011b62c672fa864bb9bf6586b2d5a` changes the pre-build
