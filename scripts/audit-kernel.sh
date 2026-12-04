@@ -64,6 +64,10 @@ require_config CONFIG_KEYBOARD_CYPRESS_TOUCH
 require_config CONFIG_LCD_MIPI_S6E8FA0
 require_config CONFIG_BCM4335
 
+# Graphics path: vendor PowerVR SGX driver, but no standard DRM/KMS.
+require_config CONFIG_PVR_SGX
+require_disabled CONFIG_DRM
+
 # Known remaining gaps in the candidate defconfig.
 require_disabled CONFIG_DEVTMPFS
 require_disabled CONFIG_VT_CONSOLE
@@ -71,4 +75,5 @@ require_disabled CONFIG_FRAMEBUFFER_CONSOLE
 
 echo
 echo "PASS: pinned GT-I9500 / LineageOS 16.0 kernel source audit."
+echo "NOTE: vendor PVR SGX is enabled, but CONFIG_DRM is disabled; standard KWin Wayland DRM/KMS is not available in this defconfig."
 echo "NOTE: this is not a kernel build, postmarketOS build, or boot test."
