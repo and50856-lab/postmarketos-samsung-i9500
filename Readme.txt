@@ -2621,3 +2621,98 @@ The package tree is already about 1.4 GiB before adding the device kernel,
 modules and final rootfs growth reserve. The existing 1 GiB rootfs image is
 therefore too small for Plasma Desktop. Calculate the exact ext4 image size
 from a complete v24.12 pmbootstrap rootfs before considering any deployment.
+
+## 56. 2026-12-04 — experimental rebuild: distfiles cache permission regression
+
+This section records the newer failures on branch `experiment/boot-image-size-fit`.
+They are separate from the previously successful full validation run #123.
+The historical #120/#123 artifacts remain valid; the experimental rebuild is
+not considered green until the kernel, rootfs and initramfs stages complete.
+
+### Observed CI failures
+
+- Run #20 (`47293041004`): GNU tar, ARMv7 cross-compiler and the metadata-only
+  device package passed. The kernel package then failed when abuild-fetch tried
+  to create
+  `/var/cache/distfiles/linux-postmarketos-samsung-i9500-3.4.113.tar.gz.lock`
+  and received `Permission denied`. Deleting stale lock files alone did not
+  resolve it.
+- Run #21 (`47293800566`): the new host-side write test attempted
+  `sudo -u "#12345"`, but Ubuntu had no passwd entry for that numeric UID.
+  The test failed before abuild-fetch; it provided no evidence about kernel
+  compilation.
+- Run #22 (`47294261016`): replacing sudo user lookup with util-linux
+  `setpriv` avoided the passwd lookup, but the write test still failed after
+  the cache directory was changed to mode 1777:
+  `cannot create .../cache_distfiles/.pmos-write-test: Permission denied`.
+  The metadata-only device package passed; the kernel build did not start.
+  This result proves that the previous test was not checking only the cache
+  directory's mode. Parent-directory traversal/ACLs or the UID/GID mapping
+  still need to be distinguished; do not claim the exact cause is known.
+
+### Research and comparison with earlier work
+
+The earlier ccache failure (#45/#46) was fixed by moving ccache into a
+package-owned writable directory; see docs/porting-status.md and the
+historical CI artifact notes. The earlier distfiles/cache cleanup problem
+(#119) also involved root-owned files restored from Actions cache, and the
+workflow was changed to perform privileged cleanup. Run #123 subsequently
+passed. The current #20–#22 sequence is a new failure in the experimental
+kernel-only validation workflow, not a reason to invalidate those historical
+artifacts.
+
+pmbootstrap documents that its work-directory caches are mounted into
+appropriate chroots and that `cache_distfiles` is shared for downloaded
+source archives. Alpine abuild uses the configured source destination for
+downloaded archives and creates lock files there. Therefore the actual
+requirement is that the unprivileged build identity inside the native chroot
+can create and manage entries in the host-backed distfiles directory; merely
+deleting old locks or changing the directory mode without verifying the
+effective identity is insufficient.
+
+References:
+- pmbootstrap build internals / cache behavior:
+  https://yuvadm.github.io/pmosweb/wiki/Build-internals/
+- pmbootstrap current chroot and build documentation:
+  https://docs.nura.eco/pmbootstrap/main/usage.html
+- util-linux setpriv semantics:
+  https://manpages.ubuntu.com/manpages/noble/man1/setpriv.1.html
+- GitHub Actions cache restore behavior:
+  https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
+
+### Current workflow correction
+
+Commit `ca50b3c3bd3011b62c672fa864bb9bf6586b2d5a` changes the pre-build
+repair as follows:
+
+1. Read the numeric pmbootstrap build UID from the checked-out pmbootstrap
+   source.
+2. Preserve the restored cache directory's existing group ID (the cache's
+   abuild group), and change the cache directory owner to the build UID.
+3. Set directory mode 2775 rather than relying on a world-writable sticky
+   directory.
+4. Change into the cache directory while still root, then use `setpriv` to
+   create a relative test file as the build UID and cache GID. This separates
+   permissions on the cache directory itself from traversal permissions on
+   its parent path.
+5. Remove stale `*.lock` entries (regular files or symlinks) while preserving
+   partial source downloads, then force a fresh fetch of the pinned kernel
+   config fragment.
+
+This is a targeted permission repair and diagnostic. It has not yet been
+validated by a successful CI run. The next run must show the test-file create
+and cleanup succeeding, then show abuild-fetch downloading/verifying the
+pinned kernel source and config fragment, followed by kernel compilation.
+
+### Current status and safety
+
+- GNU tar split-/usr workaround: PASS in runs #20–#22.
+- ARMv7 cross-compiler aport: PASS in runs #20–#22.
+- Device metadata package: PASS in runs #20–#22.
+- Distfiles cache write test: FAIL in run #22; correction committed, awaiting CI.
+- Kernel package, rootfs, initramfs and artifact export: not reached in runs
+  #20–#22.
+- Earlier complete run #123 and diagnostic artifact #29 remain historical,
+  statically verified outputs; they are not proof of a successful handset boot.
+- No handset partitions, BOOT, RECOVERY or USERDATA were accessed or changed
+  by these CI attempts. Do not flash anything as part of this cache repair.
