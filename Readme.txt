@@ -2489,7 +2489,7 @@ instead of Nura's postmarketOS package repository. This still does not prove
 that the exact desktop UI integration can be selected with this port's
 OpenRC setup. Before changing pmbootstrap's ui=none build setting, verify
 the current pmaports UI definition/service setup, then test KWin against the
-PowerVR SGX544MP3 graphics path and the 2 GiB memory budget.
+PowerVR SGX544MP3 graphics path and the 2 GiB memory budget. The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX enabled (vendor PowerVR driver), so a standard DRM/KMS path for KWin Wayland is not currently present. Reusing the vendor SGX544 userspace stack with postmarketOS Qt/KWin, or testing an X11/framebuffer/software-rendering fallback, requires separate investigation.
 
 ### Current safety boundary
 
