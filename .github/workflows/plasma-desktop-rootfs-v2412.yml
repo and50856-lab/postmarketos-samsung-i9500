@@ -122,7 +122,7 @@ jobs:
             echo "=== pmbootstrap init output ==="
             cat "$RUNNER_TEMP/pmbootstrap-init.log" || true
             echo "=== pmbootstrap internal log ==="
-            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            tail -n 400 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== work directory ==="
             find "$RUNNER_TEMP/pmb-work" -maxdepth 2 -type f -printf '%p %s bytes\n' | head -n 100 || true
             exit "$status"
@@ -188,7 +188,7 @@ jobs:
           if [ "$status" -ne 0 ]; then
             echo "pmbootstrap build failed or timed out (status: $status)"
             echo "=== pmbootstrap log ==="
-            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            tail -n 400 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== last 400 lines of work log ==="
             tail -n 400 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== remaining pmbootstrap/abuild processes ==="
@@ -297,7 +297,7 @@ jobs:
             echo "=== rootfs install output ==="
             tail -n 300 "$RUNNER_TEMP/rootfs-install.log" || true
             echo "=== pmbootstrap log ==="
-            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            tail -n 400 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== last 500 lines of pmbootstrap work log ==="
             tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== rootfs package and filesystem state ==="
