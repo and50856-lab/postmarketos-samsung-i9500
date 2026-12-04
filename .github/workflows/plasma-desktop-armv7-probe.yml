@@ -26,7 +26,7 @@ jobs:
               cat > /tmp/repositories <<EOF
           https://dl-cdn.alpinelinux.org/alpine/v3.21/main
           https://dl-cdn.alpinelinux.org/alpine/v3.21/community
-          https://mirror.nura.eco/postmarketos/v24.12/armv7
+          https://mirror.nura.eco/postmarketos/v24.12
           EOF
               set +e
               apk --root /probe/root --initdb --arch armv7 \
