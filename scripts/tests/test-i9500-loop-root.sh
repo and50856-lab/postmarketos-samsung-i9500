@@ -211,6 +211,7 @@ if [[ -e "$WORK/bootlog-mount/pmOS-boot-log.txt" ]]; then
 fi
 umount "$WORK/bootlog-mount"
 echo "PASS: production boot logger writes only to removable MMC, never non-removable eMMC"
+printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
 
 # A block device with no ext4 filesystem must fail at the USERDATA mount step.
 truncate -s 16M "$WORK/invalid-userdata.img"
