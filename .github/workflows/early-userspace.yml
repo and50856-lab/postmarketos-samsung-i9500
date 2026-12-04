@@ -36,6 +36,10 @@ jobs:
           run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pmbootstrap-validation.yml/runs?status=success&per_page=50" --jq ".workflow_runs[] | select(.head_branch == \"$GITHUB_REF_NAME\") | .id" | head -n 1)"
           test -n "$run_id"
           echo "Using successful GT-I9500 pmbootstrap run: $run_id"
+          kernel_sha="$(sha256sum "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz" | awk '{print $1}')"
+          kernel_size="$(stat -c %s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz")"
+          printf 'pmbootstrap_run_id=%s\nkernel_sha256=%s\nkernel_bytes=%s\n' "$run_id" "$kernel_sha" "$kernel_size" > "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt"
+          echo "Source kernel: $kernel_size bytes, SHA-256 $kernel_sha"
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-postmarketos-boot-assets --dir "$RUNNER_TEMP/pmos-artifact"
           test -s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz"
           test -s "$RUNNER_TEMP/pmos-artifact/kernel/kernel.config"
@@ -95,11 +99,12 @@ jobs:
             --partition-size 8388608 \
             --page-size 2048 \
             --expected-cmdline "$CMDLINE"
+          cp "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt" "$RUNNER_TEMP/early-userspace-output/SOURCE-BUILD.txt"
           cd "$RUNNER_TEMP/early-userspace-output"
           rm -f SHA256SUMS
-          sha256sum zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json README.txt > SHA256SUMS
+          sha256sum zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json README.txt SOURCE-BUILD.txt > SHA256SUMS
           tar -czf gt-i9500-early-userspace-diagnostic.tar.gz \
-            zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json README.txt SHA256SUMS
+            zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json README.txt SOURCE-BUILD.txt SHA256SUMS
           gzip -t gt-i9500-early-userspace-diagnostic.tar.gz
           ls -lh zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json gt-i9500-early-userspace-diagnostic.tar.gz
 
@@ -113,6 +118,7 @@ jobs:
             ${{ runner.temp }}/early-userspace-output/boot-diagnostic.img
             ${{ runner.temp }}/early-userspace-output/boot-diagnostic-manifest.json
             ${{ runner.temp }}/early-userspace-output/README.txt
+            ${{ runner.temp }}/early-userspace-output/SOURCE-BUILD.txt
             ${{ runner.temp }}/early-userspace-output/SHA256SUMS
             ${{ runner.temp }}/early-userspace-output/gt-i9500-early-userspace-diagnostic.tar.gz
           if-no-files-found: error
