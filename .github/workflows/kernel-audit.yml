@@ -39,6 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "Using Nura mirror: https://mirror.nura.eco/postmarketos/v24.12/armv7"
+          echo "Running the Plasma desktop dependency probe after the heredoc fix"
           docker run --rm \
             -v "$RUNNER_TEMP/plasma-probe:/probe" \
             alpine:3.21 sh -euxc '
