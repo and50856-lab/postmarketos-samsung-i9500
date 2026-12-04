@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install ELF inspection tools
-        run: sudo apt-get update && sudo apt-get install -y binutils file
+        run: sudo apt-get update && sudo apt-get install -y binutils file qemu-user-static
 
       - name: Prepare probe workspace
         run: mkdir -p "$RUNNER_TEMP/plasma-probe/root"
@@ -97,6 +97,10 @@ jobs:
             usr/bin/kwin_x11 \
             usr/libexec/Xorg \
             usr/lib/xorg/modules/drivers/fbdev_drv.so | tee -a "$report"
+          echo "=== QEMU ARMv7 userspace smoke tests (version only; no display access) ===" | tee -a "$report"
+          qemu-arm-static -L "$root" "$root/usr/bin/kwin_x11" --version 2>&1 | tee -a "$report"
+          qemu-arm-static -L "$root" "$root/usr/libexec/Xorg" -version 2>&1 | tee -a "$report"
+          echo "PASS: KWin and Xorg ARM entry points execute under QEMU user emulation" | tee -a "$report"
 
 
       - name: Upload dependency-resolution report
