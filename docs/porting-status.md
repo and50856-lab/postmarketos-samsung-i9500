@@ -1,6 +1,6 @@
 # Porting status — Samsung Galaxy S4 GT-I9500
 
-Last reviewed: 2026-12-03  
+Last reviewed: 2026-12-04  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
 ## Historical milestone — BUILD #69 (superseded by the 2026-12-03 #106 / #24 results)
@@ -9,34 +9,36 @@ CI now generates a complete Android legacy boot.img from the built ARMv7 kernel 
 
 Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47078066638
 
-## Current verified state — pmbootstrap #106 and diagnostic #24 (2026-12-03)
+## Current verified state — pmbootstrap #123 and diagnostic #28 (2026-12-04)
 
-- pmbootstrap validation run #106 passed the device and kernel APKBUILD parse,
-  metadata-only device package build, Linux 3.4.113 ARMv7 kernel compilation,
-  genuine postmarketOS ARMv7 rootfs installation, mkinitfs generation and
-  artifact upload. Artifact #15756587438:
-  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47166151588
-- Diagnostic Android boot image workflow #24 passed and its artifact
-  #15756531882 was independently audited:
-  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47167813367
-  The 5,423,104-byte image fits the 8 MiB BOOT partition. Its kernel is
-  byte-for-byte identical to the kernel from pmbootstrap run #106.
-- The diagnostic image uses a standalone Alpine ARMHF early-userspace shell.
-  It does not mount or write phone storage and does not invoke the USERDATA
-  loop-root hook. It has not been boot-tested on the physical handset.
-- USERDATA loop-root host integration tests passed (workflow #16), and the
-  exact pinned kernel source audit confirms ext4 64bit feature support while
-  excluding metadata_csum from the supported RW feature mask. See sections
-  44–45 of the repository's Readme.txt.
+- pmbootstrap validation run #123 passed after the production USERDATA-hook
+  logger was hardened to scan only removable MMC. The updated device package
+  checksum, Linux 3.4.113 ARMv7 kernel build, genuine postmarketOS rootfs,
+  LZMA initramfs, ext4 rootfs image and static Android boot-image handoff
+  checks all passed.
+- Artifact #15815229562:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282133296/artifacts/15815229562
+  ZIP size 84,414,691 bytes; SHA-256
+  9e35afade7e08ab16462a45b17ae056f7feb170bd3172524d6748ccbc631750a.
+- The generated Android legacy boot.img is 7,782,400 bytes against the 8 MiB
+  BOOT partition, leaving 606,208 bytes of margin. Kernel zImage is 4,159,976
+  bytes; LZMA initramfs is 3,617,362 bytes. Static GT-I9500 boot handoff,
+  kernel config and payload checksum checks passed.
+- Standalone diagnostic image #28 was built from the successful #120 kernel
+  and initramfs. Artifact #15815720747:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47280543250/artifacts/15815720747
+  It has not been boot-tested on the physical handset.
+- USERDATA loop-root host integration tests passed (workflow #31), including
+  the removable-only logger test. The test uses two FAT32 loop devices to
+  verify that a non-removable eMMC-like device is never selected for logging.
 - The GT-I9500 remains ARMv7 / 32-bit hard-float. ext4's on-disk 64bit feature
   is not an ARM64 ABI or CPU mode. The rootfs image builder disables
-  metadata_csum but does not need to disable ext4 64bit.
-- BUILD #91's physical test caused a reboot loop. The original BOOT p9 image
-  was restored and SHA-256 verified; LineageOS boots normally again. The
-  cause of the reboot loop is unknown.
-- No physical boot test of diagnostic #24 is recorded, and no further phone
-  partition writes are authorized. Preserve LineageOS, TWRP, BOOT/RECOVERY
-  backups and USERDATA.
+  metadata_csum because the pinned kernel does not support it for RW mounts.
+- BUILD #91 and diagnostic image #24 caused physical reboot-loop symptoms.
+  The original BOOT p9 was restored and SHA-256 verified. The cause remains
+  unknown. No successful postmarketOS boot is confirmed.
+- No phone partitions have been modified by CI. Preserve LineageOS, TWRP,
+  BOOT/RECOVERY backups and USERDATA; no further phone writes are authorized.
 
 The older BUILD #69 notes and checklists below are retained as historical
 engineering context; do not treat their "remaining work" list as the current
@@ -52,11 +54,11 @@ project state without checking Readme.txt sections 42–45 and current Actions.
 - RAM: 2 GB.
 - GPU: PowerVR SGX544MP3.
 - Existing installation: LineageOS 16.0 and TWRP 3.1.1-0; preserve both.
-- Long-term graphical target: KDE Plasma Desktop. Current Alpine/Nura indexes publish Plasma Desktop components for ARMv7, including KWin and Plasma Workspace. The OpenRC desktop UI integration and the legacy PowerVR SGX544MP3 graphics stack remain unverified.
+- Long-term graphical target: KDE Plasma Desktop. ARMv7 UI/runtime packages exist, including an OpenRC variant in postmarketOS v24.12. The legacy PowerVR SGX544MP3 graphics path and actual X11/KWin session remain unverified.
 
 ## KDE Plasma Desktop feasibility
 
-- ARMv7 package support is confirmed in older, mutually compatible package snapshots. Nura's postmarketOS v24.12 index lists the Plasma Desktop UI package for ARMv7 and includes an OpenRC subpackage: [v24.12 ARMv7 UI package](https://pkgs.nura.eco/package/v24.12/postmarketos/armv7/postmarketos-ui-plasma-desktop-systemd).
+- ARMv7 package support is confirmed in older, mutually compatible package snapshots. Nura's postmarketOS v24.12 index lists the Plasma Desktop UI package for ARMv7 and includes an OpenRC subpackage: [v24.12 ARMv7 UI package](https://pkgs.nura.eco/package/v24.12/postmarketos/armv7/postmarketos-ui-plasma-desktop).
 - Alpine v3.21/community has ARMv7 KWin 6.2.4-r1 with the X11 executable kwin_x11, and an ARMv7 plasma-workspace-x11 6.2.4-r0 package: [KWin ARMv7 contents](https://pkgs.alpinelinux.org/contents?arch=armv7&branch=v3.21&name=kwin-dbg&repo=community), [plasma-workspace-x11 ARMv7 package index](https://pkgs.alpinelinux.org/packages?arch=armv7&branch=v3.21&name=plasma-workspace-x11&repo=community).
 - The X11 base stack is also packaged for ARMv7: Nura's current postmarketOS base-ui-x11 package depends on xf86-video-fbdev and xf86-input-libinput, and an ARMv7 OpenRC Xfce UI package uses Xorg. This confirms the framebuffer X11 infrastructure exists in the package ecosystem: [base-ui-x11 ARMv7](https://pkgs.nura.eco/package/main/postmarketos/armv7/postmarketos-base-ui-x11), [Xfce OpenRC ARMv7](https://pkgs.nura.eco/package/main/postmarketos/armv7/postmarketos-ui-xfce4-openrc).
 - Together, the older Plasma UI package plus ARMv7 KWin X11 / plasma-workspace-x11 and the packaged fbdev X11 stack give us a plausible non-DRM route: OpenRC, Xorg framebuffer, KWin X11 with compositing disabled initially. This is package-level evidence, not a proven session; actual panel, touch/mouse, KWin startup and performance still need testing.
