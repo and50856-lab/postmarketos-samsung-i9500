@@ -219,12 +219,19 @@ jobs:
           echo "=== distfiles cache before repair ==="
           sudo stat -c 'owner=%u:%g mode=%a path=%n' "$DISTFILES_CACHE"
           sudo find "$DISTFILES_CACHE" -maxdepth 1 -name '*.lock' -printf '%y %M %u:%g %p -> %l\\n'
-          # A sticky world-writable cache lets pmos create its lock/part files
-          # without granting it permission to delete other cache owners' files.
-          sudo chmod 1777 "$DISTFILES_CACHE"
+          # The restored Actions cache may preserve root ownership. Make the
+          # directory itself belong to pmbootstrap's unprivileged build UID,
+          # retaining the cache's existing abuild GID (normally 300).
+          CHROOT_GID="$(stat -c %g "$DISTFILES_CACHE")"
+          test -n "$CHROOT_GID"
+          sudo chown "$CHROOT_UID:$CHROOT_GID" "$DISTFILES_CACHE"
+          sudo chmod 2775 "$DISTFILES_CACHE"
           echo "=== verify distfiles cache is writable as pmos ==="
           stat -c 'owner=%u:%g mode=%a path=%n' "$DISTFILES_CACHE"
-          sudo setpriv --reuid="$CHROOT_UID" --regid="$CHROOT_UID" --clear-groups sh -c ': > "$1"' sh "$DISTFILES_CACHE/.pmos-write-test"
+          # Change directory while still root, then test relative to the open
+          # directory. This avoids unrelated parent-directory traversal ACLs
+          # masking the permissions of cache_distfiles itself.
+          sudo sh -c 'cd "$1"; exec setpriv --reuid="$2" --regid="$3" --clear-groups sh -c ": > .pmos-write-test"' sh "$DISTFILES_CACHE" "$CHROOT_UID" "$CHROOT_GID"
           sudo rm -f "$DISTFILES_CACHE/.pmos-write-test"
           # Remove stale lock files regardless of whether cache restore stored
           # them as regular files or symlinks. Preserve .part downloads.
