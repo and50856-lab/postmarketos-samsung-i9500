@@ -140,9 +140,10 @@ jobs:
           sudo ls -l "$NATIVE_CHROOT/usr/bin/tar" "$NATIVE_CHROOT/bin/tar" "$NATIVE_CHROOT/bin/busybox" || true
           echo "=== Remove pmbootstrap's self-referential BusyBox tar applet links ==="
           sudo rm -f "$NATIVE_CHROOT/bin/tar" "$NATIVE_CHROOT/usr/bin/tar"
-          echo "=== Install Alpine GNU tar, allowing it to replace BusyBox applet paths ==="
-          sudo chroot "$NATIVE_CHROOT" /sbin/apk add --no-cache --force-overwrite tar
-          echo "=== Verify GNU tar and both merged-/usr command paths ==="
+          echo "=== Confirm tar package registration and reinstall its missing files ==="
+          sudo chroot "$NATIVE_CHROOT" /sbin/apk info -a tar || true
+          sudo chroot "$NATIVE_CHROOT" /sbin/apk fix --reinstall tar
+          echo "=== Verify GNU tar and both /bin and /usr/bin command paths ==="
           sudo chroot "$NATIVE_CHROOT" /bin/sh -ec '
             command -v tar
             tar --version | head -n 2 | grep -F "GNU tar"
