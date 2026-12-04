@@ -56,8 +56,9 @@ jobs:
           # resulting GNU tar "Symbolic link loop" failure. Keep these v24.12
           # build chroots split-/usr, as in pmbootstrap MR !2418.
           python3 - <<'PY'
+          import os
           from pathlib import Path
-          path = Path("$RUNNER_TEMP/pmbootstrap/pmb/chroot/init.py")
+          path = Path(os.environ["RUNNER_TEMP"]) / "pmbootstrap/pmb/chroot/init.py"
           source = path.read_text()
           start = source.index("    # Create the /usr-merge-related symlinks")
           end = source.index("    # Install minimal amount of things to get a functional chroot.", start)
