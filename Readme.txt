@@ -2,7 +2,7 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-04
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 53 is the latest update)
+CURRENT VERIFIED STATUS (section 57 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
 - BUILD #91 and diagnostic image #24 both produced physical reboot-loop
@@ -2768,3 +2768,64 @@ pinned kernel source and config fragment, followed by kernel compilation.
   statically verified outputs; they are not proof of a successful handset boot.
 - No handset partitions, BOOT, RECOVERY or USERDATA were accessed or changed
   by these CI attempts. Do not flash anything as part of this cache repair.
+
+
+## 57. 2026-12-04 — kernel build passes; initramfs package rebuild required
+
+Full Plasma Desktop workflow run #25
+(`47299920681`, commit `c4eb3990856e4d1bdfbca5f4964faa67bc727d3b`)
+passed all stages through the GT-I9500 ARMv7 Linux 3.4.113 kernel package.
+The next full rootfs installation failed while running package triggers:
+
+```
+hookfiles: unable to add "/usr/bin/blkid":
+stat /usr/bin/blkid: no such file or directory
+ERROR: postmarketos-mkinitfs-2.6.1-r0.trigger: script exited with error 1
+```
+
+The log also reports `modprobe: FATAL: Module fuse not found in directory
+/lib/modules/7.0.0-1018-aws` and a `depmod` warning for missing
+`modules.builtin.modinfo` under the target 3.4.113 module directory.
+Those messages are not the immediate fatal trigger in this run: the explicit
+failure is mkinitfs trying to stage the stale `/usr/bin/blkid` path.
+
+The target is Alpine v3.21. Its `blkid` executable is supplied at
+`/sbin/blkid`, not `/usr/bin/blkid`. The Alpine package metadata confirms
+that `blkid` is a separate util-linux subpackage and provides the
+`blkid` command. postmarketOS upstream history also uses `/sbin/blkid`
+in `00-initramfs-base.files` (see the upstream-aligned change recorded in
+the CI workflow). References:
+- Alpine v3.21 package metadata: https://pkgs.alpinelinux.org/package/v3.20/main/x86_64/blkid
+- postmarketOS initramfs file-list history:
+  https://git.mrlokop.dev/MRLokop/pmaports/commit/71cd0d66b44d8a4e03ca94e831365cbe73ed6e06
+
+The workflow already patches the local pmaports source file
+`main/postmarketos-initramfs/00-initramfs-base.files` from
+`/usr/bin/blkid` to `/sbin/blkid`, updates its SHA-512 checksum and bumps
+the aport `pkgrel`. However, that source edit alone did not guarantee that
+the rootfs used a package built from the modified aport: the run still
+installed a prebuilt package carrying the old file list.
+
+Workflow commit `eb3f05b716e5e66f46527c385a5867a7f3870d77` adds an explicit
+`pmbootstrap build --force postmarketos-initramfs` stage before rootfs
+installation. It checks that the patched source file contains `/sbin/blkid`
+and no longer contains `/usr/bin/blkid`, forces a fresh package build, and
+requires a locally built `postmarketos-initramfs-*.apk` in the v24.12
+repository before proceeding.
+
+This is a targeted fix based on the actual failing path and Alpine package
+layout. It is not yet verified; the next full run must demonstrate that the
+rebuilt APK is selected during rootfs installation, mkinitfs completes, and
+the generated rootfs/initramfs pass the subsequent artifact checks.
+
+Current verified status after run #25:
+- GNU tar workaround in native x86_64 build chroot: PASS.
+- Distfiles cache write test in actual native chroot: PASS.
+- ARMv7 cross-compiler aport: PASS.
+- Device metadata package: PASS.
+- GT-I9500 Linux 3.4.113 ARMv7 kernel package: PASS.
+- Genuine Plasma rootfs + mkinitfs initramfs: FAILED at stale
+  `/usr/bin/blkid` file-list entry; force-building the patched aport is the
+  current correction, awaiting CI.
+- No physical handset partitions were touched by these workflow runs. No
+  flashing, formatting, or USERDATA modification was performed.
