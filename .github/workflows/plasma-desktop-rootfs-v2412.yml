@@ -209,16 +209,26 @@ jobs:
           echo "=== pmbootstrap version ==="
           "$PMBOOTSTRAP" --version
 
-          # abuild-fetch creates SRCDEST/<source>.lock with O_CREAT and
-          # O_WRONLY. A cancelled prior CI run can leave a runner-owned 0644
-          # lock in the restored cache, which pmos cannot reopen even though
-          # pmbootstrap correctly configures /var/cache/distfiles as root:abuild.
-          # No build is running against this cache yet, so stale locks are safe
-          # to remove; keep .part files so interrupted downloads can resume.
+          # abuild-fetch creates SRCDEST/<source>.lock with O_CREAT|O_WRONLY.
+          # Diagnose both stale lock entries (including symlinks) and the actual
+          # directory write permission for pmbootstrap's unprivileged build user.
           DISTFILES_CACHE="$RUNNER_TEMP/pmb-work/cache_distfiles"
+          CHROOT_UID="$(awk -F'"' '/^chroot_uid_user = / {print $2; exit}' "$RUNNER_TEMP/pmbootstrap/pmb/config/__init__.py")"
+          test -n "$CHROOT_UID"
           sudo mkdir -p "$DISTFILES_CACHE"
-          echo "=== Removing stale abuild-fetch lock files ==="
-          sudo find "$DISTFILES_CACHE" -maxdepth 1 -type f -name '*.lock' -printf '%M %u:%g %f\\n' -delete
+          echo "=== distfiles cache before repair ==="
+          sudo stat -c 'owner=%u:%g mode=%a path=%n' "$DISTFILES_CACHE"
+          sudo find "$DISTFILES_CACHE" -maxdepth 1 -name '*.lock' -printf '%y %M %u:%g %p -> %l\\n'
+          # A sticky world-writable cache lets pmos create its lock/part files
+          # without granting it permission to delete other cache owners' files.
+          sudo chmod 1777 "$DISTFILES_CACHE"
+          echo "=== verify distfiles cache is writable as pmos ==="
+          stat -c 'owner=%u:%g mode=%a path=%n' "$DISTFILES_CACHE"
+          sudo -u "#$CHROOT_UID" sh -c ': > "$1"' sh "$DISTFILES_CACHE/.pmos-write-test"
+          sudo rm -f "$DISTFILES_CACHE/.pmos-write-test"
+          # Remove stale lock files regardless of whether cache restore stored
+          # them as regular files or symlinks. Preserve .part downloads.
+          sudo find "$DISTFILES_CACHE" -maxdepth 1 -name '*.lock' -printf '%y %M %u:%g %p\\n' -delete
 
           # The broad Actions restore-key can bring back a stale or checksum-rejected
           # distfile from an older run. Remove every cached copy of this pinned
