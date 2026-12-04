@@ -98,6 +98,8 @@ jobs:
             find "$RUNNER_TEMP/pmb-work" -maxdepth 2 -type f -printf '%p %s bytes\n' | head -n 100 || true
             exit "$status"
           fi
+          echo "pmaports branch after pmbootstrap init: $(git -C "$PMAPORTS" branch --show-current)"
+          test "$(git -C "$PMAPORTS" branch --show-current)" = "v24.12"
 
       - name: Generate ARMv7 cross-compiler aport
         run: |
