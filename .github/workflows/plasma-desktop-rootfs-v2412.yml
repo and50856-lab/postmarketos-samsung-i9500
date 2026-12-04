@@ -313,6 +313,34 @@ jobs:
           fi
           echo "GT-I9500 kernel package build completed successfully"
 
+      - name: Build patched postmarketOS initramfs package
+        run: |
+          set -euo pipefail
+          echo "The v24.12 initramfs file list must use /sbin/blkid on Alpine v3.21."
+          grep -Fxq "/sbin/blkid" "$PMAPORTS/main/postmarketos-initramfs/00-initramfs-base.files"
+          if grep -Fxq "/usr/bin/blkid" "$PMAPORTS/main/postmarketos-initramfs/00-initramfs-base.files"; then
+            echo "ERROR: stale /usr/bin/blkid path remains in initramfs source"
+            exit 1
+          fi
+          echo "Building postmarketos-initramfs from the patched local aport (force rebuild)"
+          set +e
+          timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --force postmarketos-initramfs > "$RUNNER_TEMP/initramfs-package-build.log" 2>&1 &
+          build_pid=$!
+          tail --pid="$build_pid" -n 0 -f "$RUNNER_TEMP/initramfs-package-build.log"
+          wait "$build_pid"
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "postmarketos-initramfs package build failed (status: $status)"
+            tail -n 300 "$RUNNER_TEMP/initramfs-package-build.log" || true
+            tail -n 300 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            exit "$status"
+          fi
+          echo "=== locally built initramfs package ==="
+          find "$RUNNER_TEMP/pmb-work/packages/v24.12" -maxdepth 1 -type f -name 'postmarketos-initramfs-*.apk' -printf '%f %s bytes\\n'
+          test -n "$(find "$RUNNER_TEMP/pmb-work/packages/v24.12" -maxdepth 1 -type f -name 'postmarketos-initramfs-*.apk' -print -quit)"
+          echo "Patched postmarketos-initramfs package is available to the ARMv7 rootfs install"
+
       - name: Build a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs
         run: |
           set -euo pipefail
