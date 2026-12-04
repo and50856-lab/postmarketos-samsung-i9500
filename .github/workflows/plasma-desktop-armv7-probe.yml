@@ -27,7 +27,8 @@ jobs:
           https://dl-cdn.alpinelinux.org/alpine/v3.21/main
           https://dl-cdn.alpinelinux.org/alpine/v3.21/community
           https://mirror.nura.eco/postmarketos/v24.12/armv7
-                    EOF
+          EOF
+              set +e
               apk --root /probe/root --initdb --arch armv7 \
                 --repositories-file /tmp/repositories --allow-untrusted \
                 add --no-cache --no-scripts \
@@ -35,7 +36,11 @@ jobs:
                 postmarketos-base-ui-plasma-openrc \
                 postmarketos-base-ui-x11 \
                 plasma-workspace-x11 kwin xorg-server \
-                xf86-video-fbdev xf86-input-libinput
+                xf86-video-fbdev xf86-input-libinput > /probe/apk-install.log 2>&1
+              status=$?
+              set -e
+              cat /probe/apk-install.log
+              if [ "$status" -ne 0 ]; then echo "RESULT=DEPENDENCY_RESOLUTION_FAILED"; exit "$status"; fi
               apk --root /probe/root info -v > /probe/packages.txt
               {
                 echo "RESULT=DEPENDENCIES_RESOLVED"
@@ -64,6 +69,7 @@ jobs:
           name: plasma-desktop-armv7-x11-probe
           path: |
             ${{ runner.temp }}/plasma-probe/report.txt
+            ${{ runner.temp }}/plasma-probe/apk-install.log
             ${{ runner.temp }}/plasma-probe/packages.txt
           if-no-files-found: warn
           retention-days: 14
