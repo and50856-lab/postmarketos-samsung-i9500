@@ -1,6 +1,6 @@
 # postmarketOS on Samsung Galaxy S4 (GT-I9500)
 
-Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **KDE Plasma Desktop**, subject to ARMv7 package availability and the legacy PowerVR SGX544MP3 graphics stack.
+Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **Plasma Mobile**, subject to ARMv7 package availability and the legacy PowerVR SGX544MP3 graphics stack.
 
 **This repository is a development workspace, not a flashable release.** BUILD #91 was physically tested once and caused a reboot loop. The original BOOT partition was restored from the verified microSD backup, its SHA-256 matched, and the user confirmed Android/LineageOS boots normally again.
 
@@ -35,6 +35,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Export the kernel zImage, resolved config, modules and postmarketOS initramfs in successful CI run #44.
 - [x] Export the complete rootfs tarball, kernel.release, System.map, SHA256SUMS and build manifest; verify all checksums and exclude the private signing-key mount in BUILD #51.
 - [x] Complete current pmbootstrap validation run #106, including the ARMv7 kernel, genuine rootfs, mkinitfs initramfs and boot-assets artifact.
+- [x] Complete pmbootstrap validation run #120 (2026-12-04): cache-permission fix verified; ARMv7 kernel, genuine postmarketOS rootfs, LZMA initramfs, 8 MiB legacy boot-image packaging and static handoff audit all passed. Artifact: [gt-i9500-postmarketos-boot-assets](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47278517193).
 
 ### Physical test status
 
@@ -48,8 +49,8 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Complete pmbootstrap validation run #106: device package, ARMv7 kernel, genuine rootfs and mkinitfs initramfs all built successfully.
 - [x] Restore original BOOT p9 after diagnostic image #24; the full live partition SHA-256 matched the original backup. The user is rebooting; confirmation of the latest LineageOS start is pending.
 - [x] Add best-effort early-initramfs logging to /pmOS-boot-log.txt on the FAT32 microSD. The host integration test mounts a real loop-backed FAT32 filesystem, writes and reads the log successfully (workflow #24).
-- [ ] Re-run pmbootstrap validation after correcting the stale SHA-512 checksum for the pinned VFAT kernel config fragment; the failed #115 attempt stopped before compilation. See section 48 of [Readme.txt](Readme.txt).
-- [ ] Re-run diagnostic-image CI using the VFAT-enabled kernel artifact. The earlier workflow #26 selected the old #106 kernel config and correctly rejected it for lacking VFAT.
+- [x] Re-run pmbootstrap validation after correcting the stale SHA-512 checksum for the pinned VFAT kernel config fragment; run #120 completed successfully.
+- [ ] Build a fresh standalone diagnostic image from the run #120 kernel and initramfs, with persistent early-userspace logging to removable FAT32 microSD.
 - [ ] Diagnose the physical reboot loop. The root cause is still unknown; no further handset boot test is authorized yet.
 
 ### Still outstanding
@@ -60,13 +61,13 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Generate and statically validate Android legacy boot-image geometry using the supplied GT-I9500 boot header values; runtime bootloader acceptance remains unverified.
 - [x] Build and statically validate a test `boot.img` (BUILD #91); one physical attempt resulted in a reboot loop, and the original BOOT was restored.
 - [x] Confirm the new USERDATA loop-root integration workflow passes, including nested loop devices, ext4 label discovery, cleanup mount move and failure cases.
-- [ ] Establish the exact cause of the BUILD #91 / diagnostic #24 reboot loops. The diagnostic image reached a verified write/read-back but failed to reach its shell; bootloader handoff and kernel entry remain unverified.
+- [ ] Establish the exact cause of the BUILD #91 / diagnostic #24 reboot loops. The diagnostic image reached a verified write/read-back but failed to reach its shell; bootloader handoff and kernel entry remain unverified. The standalone diagnostic initramfs now records early `/init` entry and kernel snapshots to `/pmOS-boot-log.txt` on a removable VFAT microSD only; it never mounts eMMC or USERDATA.
 - [ ] Validate display, touch, USB, Wi-Fi, Bluetooth, audio, power management and GPU.
 - [ ] Investigate a usable KDE Plasma Desktop stack after a minimal boot works.
 
 See [boot image size and rootfs placement investigation](docs/boot-image-size-fit.md) for the 8 MiB boot-partition fit calculation and USERDATA-backed rootfs design. The loop-root hooks and host integration tests are implemented; actual handset boot/mount behavior and microSD logging remain unverified.
 
-The latest kernel build attempt stopped before compilation because the SHA-512 recorded for the pinned kernel config fragment was stale. The checksum has been recalculated from the exact pinned file and corrected in commit `65e42883e7fc15bb37afb2c83ce021ef99acacbd`. A fresh CI run is required; no VFAT-enabled kernel artifact has been verified yet. See section 48 of [Readme.txt](Readme.txt).
+The stale VFAT fragment checksum and CI cache-permission issue are both resolved. Run #120 successfully built the VFAT-enabled ARMv7 kernel and postmarketOS rootfs and passed static Android boot-image checks. This still does not prove physical boot. The next experiment is a standalone diagnostic image with removable-microSD logging so a failed display/console can be distinguished from failure to reach early userspace.
 
 See [porting status](docs/porting-status.md), [CI artifact inventory](docs/ci-artifact-inventory.md), [boot image analysis](docs/actual-boot-image-analysis.md), [postmarketOS initramfs artifact inspection](docs/pmos-initramfs-analysis.md), and [board bring-up audit](docs/board-bringup-audit.md).
 
