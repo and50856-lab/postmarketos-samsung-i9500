@@ -2485,11 +2485,23 @@ Current package research found:
 
 So the KDE runtime components are available for ARMv7; the earlier apparent
 KWin version gap was caused by looking only at the Alpine edge package index
-instead of Nura's postmarketOS package repository. This still does not prove
-that the exact desktop UI integration can be selected with this port's
-OpenRC setup. Before changing pmbootstrap's ui=none build setting, verify
-the current pmaports UI definition/service setup, then test KWin against the
-PowerVR SGX544MP3 graphics path and the 2 GiB memory budget. The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX enabled (vendor PowerVR driver), so a standard DRM/KMS path for KWin Wayland is not currently present. Reusing the vendor SGX544 userspace stack with postmarketOS Qt/KWin, or testing an X11/framebuffer/software-rendering fallback, requires separate investigation.
+instead of Nura's postmarketOS package repository. OpenRC is not automatically
+a blocker: pmaports moved Plasma Login Manager into the systemd subpackage and
+uses SDDM for OpenRC installs (change 8c15baad17):
+https://gitlab.postmarketos.org/postmarketOS/pmaports/-/commit/8c15baad17
+
+However, current Plasma Desktop packaging no longer advertises X11 support
+(change 31b9f2fd87):
+https://gitlab.postmarketos.org/postmarketOS/pmaports/-/commit/31b9f2fd87
+
+The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX
+enabled (the vendor PowerVR driver). A standard DRM/KMS path for KWin Wayland
+is therefore not currently present. Reusing the vendor SGX544 userspace stack
+with postmarketOS Qt/KWin is unproven. A viable route may require a
+DRM/KMS-capable driver or a deliberately older X11-capable Plasma/KWin stack.
+Before changing pmbootstrap's ui=none build setting, verify the exact current
+pmaports dependency resolution and investigate the graphics path and 2 GiB
+memory budget. The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX enabled (vendor PowerVR driver), so a standard DRM/KMS path for KWin Wayland is not currently present. Reusing the vendor SGX544 userspace stack with postmarketOS Qt/KWin, or testing an X11/framebuffer/software-rendering fallback, requires separate investigation.
 
 ### Current safety boundary
 
