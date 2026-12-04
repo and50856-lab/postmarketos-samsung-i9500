@@ -45,6 +45,14 @@ CURRENT VERIFIED STATUS (section 53 is the latest update)
   early-userspace logger and SOURCE-BUILD.txt with the source run ID and
   kernel SHA-256. Static packaging passed; the handset has not boot-tested it.
   The diagnostic initramfs never mounts or writes eMMC/USERDATA.
+- KDE Plasma Desktop X11 package/runtime probes #14 and #17 passed under QEMU:
+  Xorg and KWin work on Xvfb; #17 also kept plasmashell alive alongside KWin for
+  20 seconds. The v24.12 ARMv7/OpenRC package set with explicit plasma-desktop
+  is 479 packages / 1.4 GiB. Seven ELF targets and 189 ARM ELF objects passed
+  recursive dependency checks. Artifact #15817459085:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47287520862/artifacts/15817459085
+  This is a virtual-display smoke test, not a GT-I9500 framebuffer/GPU/input
+  test or a bootable rootfs artifact.
 - The production USERDATA loop-root hook now discovers removable MMC devices
   by checking sysfs removable=1, then attempts VFAT partitions only on those
   devices. It no longer trusts a hard-coded /dev/mmcblk1p1 path. Integration
@@ -2583,3 +2591,33 @@ header ID and GT-I9500 static handoff checks passed.
 This remains a diagnostic packaging artifact only. It has not been boot-tested
 on the phone and must not be flashed without separate explicit approval and
 a reviewed recovery procedure.
+
+## 55. 2026-12-04 — KDE Plasma Desktop X11 runtime validation on ARMv7
+
+The older v24.12 / Alpine v3.21 package snapshot resolves the KDE Plasma
+Desktop X11 stack with OpenRC. The probe now explicitly installs
+`plasma-desktop`; without it, the `org.kde.plasma.desktop` shell metadata
+was absent and plasmashell reported an invalid corona.
+
+Successful CI probe #17:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47287520862
+
+- 479 ARMv7/OpenRC packages; staged package tree is about 1.4 GiB.
+- Seven key ELF targets (KWin, plasmashell, Xorg, fbdev, Xvfb and Qt platform
+  plugins) and 189 unique ARM ELF objects passed recursive shared-library
+  dependency checks.
+- Xorg 1.21.1.16 ran under QEMU user-mode.
+- Xvfb provided a virtual 1080x1920 X11 display.
+- `kwin_x11 --replace` and `plasmashell --replace` remained alive together
+  for 20 seconds with compositing disabled.
+- Artifact #15817459085:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47287520862/artifacts/15817459085
+
+This is a userspace virtual-display test only. It does not validate the phone's
+framebuffer, PowerVR SGX544MP3, touchscreen/mouse, thermals, physical 2 GiB RAM
+usage, or a complete login-manager session. It is not a bootable rootfs image.
+
+The package tree is already about 1.4 GiB before adding the device kernel,
+modules and final rootfs growth reserve. The existing 1 GiB rootfs image is
+therefore too small for Plasma Desktop. Calculate the exact ext4 image size
+from a complete v24.12 pmbootstrap rootfs before considering any deployment.
