@@ -32,6 +32,13 @@ CURRENT VERIFIED STATUS (section 53 is the latest update)
 - Full pmbootstrap validation run #120 passed: ARMv7 kernel, genuine postmarketOS
   rootfs, LZMA initramfs, 8 MiB Android boot-image packaging and static handoff
   audit. Run #120 artifact is the current base for diagnostic image #28.
+- Full pmbootstrap validation run #123 passed after the production boot-log
+  hook was changed to scan only removable MMC. The updated device APK checksum,
+  ARMv7 kernel, genuine rootfs, LZMA initramfs, ext4 rootfs image and static
+  Android boot-image handoff all passed. Artifact #15815229562 is 84,414,691
+  bytes (ZIP SHA-256 9e35afade7e08ab16462a45b17ae056f7feb170bd3172524d6748ccbc631750a).
+  The generated boot.img is 7,782,400 bytes, leaving 606,208 bytes in BOOT p9.
+  Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282133296
 - Standalone diagnostic Android boot image workflow #28 passed. Artifact
   #15815720747 contains a 5.2 MiB legacy boot image and the matching kernel /
   initramfs. It uses the successful #120 kernel artifact. Static packaging
@@ -2466,8 +2473,9 @@ Run #31:
 https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282143643
 
 The APKBUILD SHA-512 for the modified hook was refreshed from the exact CI
-file digest. The separate pmbootstrap validation run for this checksum update
-is still pending; do not mark the package build verified until that run finishes.
+file digest. pmbootstrap validation run #123 then passed the device package
+build, kernel build, rootfs install and static boot-image checks with that
+updated checksum.
 
 ### KDE Plasma Desktop on ARMv7 — preliminary package check
 
@@ -2520,12 +2528,12 @@ enabled (the vendor PowerVR driver). A standard DRM/KMS path for current KWin
 Wayland is therefore not present. Reusing the vendor SGX544 userspace stack
 with postmarketOS Qt/KWin is unproven. Next step is a CI-only dependency/rootfs
 probe for the older X11 package set, before changing the production ui=none
-build setting. The 2 GiB memory budget must also be measured. The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX enabled (vendor PowerVR driver), so a standard DRM/KMS path for KWin Wayland is not currently present. Reusing the vendor SGX544 userspace stack with postmarketOS Qt/KWin, or testing an X11/framebuffer/software-rendering fallback, requires separate investigation.
+build setting. The 2 GiB memory budget must also be measured.
 
 ### Current safety boundary
 
-- Run #120 built and statically validated assets; run #28 built a separate
-  diagnostic image. Neither has been physically boot-tested.
+- Run #120 and run #123 built and statically validated assets; run #28 built a
+  separate diagnostic image. None has been physically boot-tested.
 - Run #31 validates the removable-only logger on host loop devices, not on
   the handset.
 - No new phone partition writes are authorized. Do not flash or boot the
