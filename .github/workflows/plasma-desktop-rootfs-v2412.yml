@@ -140,17 +140,16 @@ jobs:
           sudo ls -l "$NATIVE_CHROOT/usr/bin/tar" "$NATIVE_CHROOT/bin/tar" "$NATIVE_CHROOT/bin/busybox" || true
           echo "=== Remove pmbootstrap's self-referential BusyBox tar applet links ==="
           sudo rm -f "$NATIVE_CHROOT/bin/tar" "$NATIVE_CHROOT/usr/bin/tar"
-          echo "=== Reinstall GNU tar explicitly; abuild needs it to create and sign APK archives ==="
-          sudo chroot "$NATIVE_CHROOT" /sbin/apk add --no-cache --reinstall tar
-          echo "=== Verify that the installed tar is a real GNU tar executable ==="
+          echo "=== Install Alpine GNU tar, allowing it to replace BusyBox applet paths ==="
+          sudo chroot "$NATIVE_CHROOT" /sbin/apk add --no-cache --force-overwrite tar
+          echo "=== Verify GNU tar and both merged-/usr command paths ==="
           sudo chroot "$NATIVE_CHROOT" /bin/sh -ec '
-            TAR="$(command -v tar)"
-            test -n "$TAR"
-            test -x "$TAR"
-            test ! -L "$TAR"
-            "$TAR" --version | head -n 2 | grep -F "GNU tar"
-            echo "tar executable: $TAR"
-            ls -l "$TAR"
+            command -v tar
+            tar --version | head -n 2 | grep -F "GNU tar"
+            test -x /bin/tar
+            test -x /usr/bin/tar
+            /bin/tar --version | head -n 1 | grep -F "GNU tar"
+            /usr/bin/tar --version | head -n 1 | grep -F "GNU tar"
           '
           echo "GNU tar is ready for abuild."
 
