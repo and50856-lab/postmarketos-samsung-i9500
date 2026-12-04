@@ -26,3 +26,73 @@ jobs:
 
       - name: Audit matching kernel version and target defconfig
         run: bash scripts/audit-kernel.sh kernel-src
+
+  plasma-desktop-dependency-probe:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, 'Run Plasma desktop dependency probe')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Prepare probe workspace
+        run: mkdir -p "$RUNNER_TEMP/plasma-probe/root"
+
+      - name: Resolve the v24.12 ARMv7 OpenRC Plasma Desktop X11 stack
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "$RUNNER_TEMP/plasma-probe:/probe" \
+            alpine:3.21 sh -euxc '
+              cat > /tmp/repositories <<EOF
+          https://dl-cdn.alpinelinux.org/alpine/v3.21/main
+          https://dl-cdn.alpinelinux.org/alpine/v3.21/community
+          https://pkgs.nura.eco/v24.12/postmarketos
+          https://pkgs.nura.eco/v24.12/postmarketos:systemd
+          EOF
+              set +e
+              apk --root /probe/root --initdb --arch armv7 \
+                --repositories-file /tmp/repositories --allow-untrusted \
+                add --no-cache --no-scripts \
+                postmarketos-ui-plasma-desktop-openrc \
+                postmarketos-base-ui-plasma-openrc \
+                postmarketos-base-ui-x11 \
+                plasma-workspace-x11 kwin xorg-server \
+                xf86-video-fbdev xf86-input-libinput \
+                > /probe/apk-install.log 2>&1
+              status=$?
+              set -e
+              cat /probe/apk-install.log
+              if [ "$status" -ne 0 ]; then
+                echo "RESULT=DEPENDENCY_RESOLUTION_FAILED"
+                exit "$status"
+              fi
+              apk --root /probe/root info -v > /probe/packages.txt
+              {
+                echo "RESULT=DEPENDENCIES_RESOLVED"
+                echo "ARCH=armv7"
+                echo "CHANNEL=postmarketOS v24.12 / Alpine v3.21"
+                echo "SERVICE_MANAGER=OpenRC"
+                echo "PACKAGE_COUNT=$(wc -l < /probe/packages.txt)"
+                echo "ROOTFS_SIZE=$(du -sh /probe/root | cut -f1)"
+                echo "KEY_BINARIES:"
+                for f in \
+                  /usr/bin/kwin_x11 \
+                  /usr/bin/kwin_wayland \
+                  /usr/bin/startplasma-x11 \
+                  /usr/bin/startplasma-wayland \
+                  /usr/bin/Xorg \
+                  /usr/lib/xorg/modules/drivers/fbdev_drv.so; do
+                  if [ -e "/probe/root$f" ]; then echo "FOUND $f"; else echo "MISSING $f"; fi
+                done
+              } | tee /probe/report.txt
+            '
+
+      - name: Upload Plasma dependency probe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plasma-desktop-armv7-x11-probe
+          path: |
+            ${{ runner.temp }}/plasma-probe/report.txt
+            ${{ runner.temp }}/plasma-probe/apk-install.log
+            ${{ runner.temp }}/plasma-probe/packages.txt
+          if-no-files-found: warn
+          retention-days: 14
