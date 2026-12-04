@@ -110,6 +110,13 @@ jobs:
           export XKB_CONFIG_ROOT="$root/usr/share/X11/xkb"
           export QT_QPA_PLATFORM=xcb
           export QT_QPA_PLATFORM_PLUGIN_PATH="$root/usr/lib/qt6/plugins/platforms"
+          export QT_PLUGIN_PATH="$root/usr/lib/qt6/plugins"
+          export XDG_DATA_DIRS="$root/usr/local/share:$root/usr/share"
+          export XDG_CONFIG_DIRS="$root/etc/xdg"
+          export XDG_CURRENT_DESKTOP=KDE
+          export KDE_FULL_SESSION=true
+          export KDE_SESSION_VERSION=6
+          export KDE_SESSION_TYPE=x11
           export KWIN_COMPOSE=N
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg-runtime"
           export HOME="$RUNNER_TEMP/arm-home"
