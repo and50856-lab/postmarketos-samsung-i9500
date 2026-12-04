@@ -34,6 +34,16 @@ The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fe
 
 ### Probe #13 — Xorg QEMU smoke test passed
 
+### Probe #14 — KWin X11 virtual-session smoke test passed
+
+- Workflow: [#14 / 47286665469](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47286665469)
+- Artifact ID: 15818167422; ZIP size 13,708 bytes.
+- Package set: 442 ARMv7/OpenRC packages; 891.8 MiB unpacked.
+- Six target ELF files, including KWin, Xorg, fbdev, Xvfb and Qt XCB/offscreen plugins; 177 unique ARM ELF objects passed recursive dependency closure.
+- Xorg 1.21.1.16 executed under QEMU. KWin X11 remained alive for 20 seconds on Xvfb at 1080×1920 with compositing disabled.
+- This is a virtual-display userspace smoke test. It does not exercise the GT-I9500 framebuffer, PowerVR GPU, touchscreen, thermals or physical RAM limits.
+
+
 - Workflow: [#13 / 47286326314](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47286326314)
 - Artifact ID: 15816504261; ZIP size 13,634 bytes.
 - Dependency audit includes `kwin_x11`, `/usr/libexec/Xorg`, `fbdev_drv.so`, Qt `libqxcb.so` and `libqoffscreen.so`: 5 target ELF files and 174 unique ARM ELF objects; recursive dependencies all resolved.
