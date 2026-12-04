@@ -43,7 +43,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] BUILD #91 test image was written to BOOT p9 for one controlled test.
 - [x] The attempt resulted in a reboot loop; no successful postmarketOS boot occurred.
 - [x] Original BOOT p9 was restored from the microSD backup and SHA-256 verified against the original.
-- [x] Confirm normal Android boot after restoration; user reports LineageOS starts normally.
+- [x] Restore original BOOT p9 from the verified microSD backup after diagnostic #24; the live partition SHA-256 matches the original image. The restore command was executed. The latest reboot into LineageOS after this #24 restore is still awaiting confirmation; an earlier restore after BUILD #91 did boot LineageOS.
 - [x] Correct the loop-root hook's fail-open error handling and add a fail-closed cleanup path.
 - [x] Run real loop-device/ext4 integration tests and exact pinned-kernel compatibility check in CI (workflow run #16 passed); see sections 39 and 45 of [Readme.txt](Readme.txt).
 - [x] Build and independently audit diagnostic Android boot image #24 (5,423,104 bytes; fits 8 MiB BOOT and uses the exact kernel from successful pmbootstrap run #106). Its physical attempt caused a Samsung-logo reboot loop; no diagnostic shell appeared. See sections 44 and 46 of [Readme.txt](Readme.txt).
