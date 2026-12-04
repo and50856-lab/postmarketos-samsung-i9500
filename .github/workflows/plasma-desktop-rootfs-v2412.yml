@@ -64,7 +64,7 @@ jobs:
           source = path.read_text()
           start = source.index("    # Create the /usr-merge-related symlinks")
           end = source.index("    # Install minimal amount of things to get a functional chroot.", start)
-          marker_line = source[:start].count("\\n") + 1
+          marker_line = source[:start].count("\n") + 1
           tree = ast.parse(source)
           function = next(
               node for node in ast.walk(tree)
