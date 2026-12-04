@@ -64,7 +64,8 @@ jobs:
           # selected package channel is v24.12. Fetch that metadata ref without
           # checking it out or changing the pinned v24.12 working tree.
           git -C "$RUNNER_TEMP/pmaports" fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
-          test -s <(git -C "$RUNNER_TEMP/pmaports" show origin/main:channels.cfg)
+          git -C "$RUNNER_TEMP/pmaports" show origin/main:channels.cfg > "$RUNNER_TEMP/channels-main.cfg"
+          test -s "$RUNNER_TEMP/channels-main.cfg"
           test "$(git -C "$RUNNER_TEMP/pmaports" branch --show-current)" = "v24.12"
           echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
           echo "pmbootstrap channel metadata: $(git -C "$RUNNER_TEMP/pmaports" rev-parse origin/main)"
