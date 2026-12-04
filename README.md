@@ -52,6 +52,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Add best-effort early-initramfs logging to /pmOS-boot-log.txt on the FAT32 microSD. The host integration test mounts a real loop-backed FAT32 filesystem, writes and reads the log successfully (workflow #24).
 - [x] Re-run pmbootstrap validation after correcting the stale SHA-512 checksum for the pinned VFAT kernel config fragment; run #120 completed successfully.
 - [x] Build standalone diagnostic image #28 from the run #120 kernel and initramfs, with persistent early-userspace logging to removable FAT32 microSD; CI packaging and static checks passed. Physical boot remains untested.
+- [x] Rebuild standalone diagnostic image #29 from the exact #123 kernel (SHA-256 `bb6a3bb55e24c55796adaed9c9dfcbaeab6849950d2bbcb7451aee656c08370b`). The 5,445,632-byte image leaves 2,942,976 bytes in BOOT p9; source run ID and kernel hash are embedded in `SOURCE-BUILD.txt`. Artifact #15816965789 (21,749,467 bytes; SHA-256 `c65fccb2c777bdce8f651a0fa2eae6ff68135d0ac4e54ccb9cd4bae6a7cd5c9b`): [download from GitHub Actions](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47284047216/artifacts/15816965789). Still not boot-tested.
 - [x] Harden the production USERDATA-hook logger to discover only MMC devices with `removable=1`; integration CI run #31 verifies it writes to removable FAT32 media and never to a FAT-formatted non-removable eMMC test device.
 - [ ] Diagnose the physical reboot loop. The root cause is still unknown; no further handset boot test is authorized yet.
 
@@ -70,7 +71,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 
 See [boot image size and rootfs placement investigation](docs/boot-image-size-fit.md) for the 8 MiB boot-partition fit calculation and USERDATA-backed rootfs design. The loop-root hooks and host integration tests are implemented; run #31 verifies removable-only log writes on simulated block devices. Actual handset boot/mount behavior and microSD logging remain unverified.
 
-The stale VFAT fragment checksum and CI cache-permission issue are resolved. Run #123 also verified the updated USERDATA-hook SHA-512, rebuilt the ARMv7 kernel and postmarketOS rootfs, and passed static Android boot-image checks. This still does not prove physical boot. The standalone diagnostic image #28 now includes removable-microSD logging so a failed display/console can be distinguished from failure to reach early userspace. It has not been physically boot-tested.
+The stale VFAT fragment checksum and CI cache-permission issue are resolved. Run #123 also verified the updated USERDATA-hook SHA-512, rebuilt the ARMv7 kernel and postmarketOS rootfs, and passed static Android boot-image checks. This still does not prove physical boot. The latest standalone diagnostic image #29 uses the exact #123 kernel and includes removable-microSD logging so a failed display/console can be distinguished from failure to reach early userspace. It has not been physically boot-tested.
 
 See [porting status](docs/porting-status.md), [CI artifact inventory](docs/ci-artifact-inventory.md), [boot image analysis](docs/actual-boot-image-analysis.md), [postmarketOS initramfs artifact inspection](docs/pmos-initramfs-analysis.md), and [board bring-up audit](docs/board-bringup-audit.md).
 
