@@ -28,6 +28,16 @@ The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fe
 
 ## Plasma Desktop ARMv7 X11 dependency probe
 
+### Probe #7 — ARM ELF validation passed
+
+- Workflow: [#7 / 47285162564](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47285162564)
+- Artifact ID: 15816799449; ZIP size 10,177 bytes.
+- The same 441-package ARMv7/OpenRC Plasma X11 dependency set (890.9 MiB unpacked) resolved successfully.
+- Static ELF inspection passed for `kwin_x11`, `/usr/libexec/Xorg`, and `fbdev_drv.so`: all are ELF32, ARM, EABI5, dynamically linked against the ARM musl hard-float loader.
+- `/usr/bin/Xorg` is a shell launcher; the actual Xorg server ELF is `/usr/libexec/Xorg`.
+- No ARM executable was run. This does not prove Xorg startup, framebuffer output, touch/mouse operation or KWin performance.
+
+
 - Workflow run: [#4 / 47283439226](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47283439226)
 - Artifact: plasma-desktop-armv7-x11-probe
 - Artifact ID: 15816414920; ZIP size 9,223 bytes.
