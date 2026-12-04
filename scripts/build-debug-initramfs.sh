@@ -73,6 +73,54 @@ mount -t proc proc /proc 2>/dev/null || echo "WARN: proc mount failed"
 mount -t sysfs sysfs /sys 2>/dev/null || echo "WARN: sysfs mount failed"
 mount -t tmpfs tmpfs /run 2>/dev/null || echo "WARN: tmpfs mount failed"
 
+# Find the removable MMC card by the kernel's removable flag. Never probe
+# mmcblk0/eMMC or mount USERDATA. The only write target is a VFAT partition
+# belonging to a block device whose sysfs removable attribute is exactly 1.
+DIAG_LOG=""
+mkdir -p /mnt/diag
+for sysdev in /sys/block/mmcblk*; do
+    [ -r "$sysdev/removable" ] || continue
+    [ "$(cat "$sysdev/removable" 2>/dev/null)" = "1" ] || continue
+    disk="${sysdev##*/}"
+    for syspart in /sys/class/block/"$disk"p*; do
+        [ -r "$syspart/partition" ] || continue
+        part="${syspart##*/}"
+        if mount -t vfat -o rw,sync "/dev/$part" /mnt/diag 2>/dev/null; then
+            DIAG_LOG="/mnt/diag/pmOS-boot-log.txt"
+            break
+        fi
+    done
+    [ -n "$DIAG_LOG" ] && break
+done
+
+diag_log() {
+    message="$*"
+    echo "[i9500-diag] $message" > /dev/kmsg 2>/dev/null || true
+    if [ -n "$DIAG_LOG" ]; then
+        printf '[i9500-diag] %s\\n' "$message" >> "$DIAG_LOG" 2>/dev/null || true
+        sync
+    fi
+}
+
+diag_log "early /init reached"
+if [ -n "$DIAG_LOG" ]; then
+    diag_log "removable microSD mounted; persistent log is /pmOS-boot-log.txt"
+else
+    diag_log "no writable VFAT removable microSD partition detected"
+fi
+diag_log "kernel command line: $(cat /proc/cmdline 2>/dev/null)"
+diag_log "kernel release: $(cat /etc/kernel.release 2>/dev/null)"
+diag_log "block devices:"
+if [ -n "$DIAG_LOG" ]; then
+    cat /proc/partitions >> "$DIAG_LOG" 2>/dev/null || true
+fi
+diag_log "memory summary:"
+if [ -n "$DIAG_LOG" ]; then
+    grep -E 'MemTotal|MemFree|MemAvailable' /proc/meminfo >> "$DIAG_LOG" 2>/dev/null || true
+    /bin/busybox.static dmesg 2>/dev/null | tail -n 160 >> "$DIAG_LOG" || true
+    sync
+fi
+
 if [ ! -c /dev/console ]; then
     mknod -m 600 /dev/console c 5 1 2>/dev/null || true
 fi
@@ -153,11 +201,20 @@ Contents:
 - boot-diagnostic-manifest.json: exact header, payload hashes and safety status
 
 Purpose:
-The diagnostic initramfs prints the kernel command line, CPU/memory
-information and /proc/partitions, then opens a BusyBox shell. It prefers the
-GT-I9500 virtual framebuffer terminal (/dev/tty0) and falls back to
-/dev/console. The diagnostic boot command line includes panic=0 so a kernel
-panic does not automatically restart after the normal five-second timeout.
+The diagnostic initramfs logs the first successful /init entry, kernel command
+line, kernel release, memory summary, /proc/partitions and the last available
+kernel messages. It searches only MMC block devices whose sysfs
+`removable` attribute is exactly 1, and attempts to mount a VFAT partition
+from that removable device. It never mounts or writes eMMC, USERDATA, BOOT or
+RECOVERY. When a removable FAT32 microSD is detected, it appends the log to
+`/pmOS-boot-log.txt` on that card and syncs after each stage. This lets the
+next test distinguish "kernel never reached /init" from "early userspace
+started but the display/console is unavailable".
+
+The initramfs then opens a BusyBox shell. It prefers the GT-I9500 virtual
+framebuffer terminal (/dev/tty0) and falls back to /dev/console. The diagnostic
+boot command line includes panic=0 so a kernel panic does not automatically
+restart after the normal five-second timeout.
 
 The production USERDATA loop-root hook also makes a best-effort attempt to
 append boot-stage/error snapshots to /pmOS-boot-log.txt on the FAT32 microSD.
