@@ -88,14 +88,14 @@ jobs:
           from pathlib import Path
           path = Path(os.environ["RUNNER_TEMP"]) / "pmbootstrap/pmb/chroot/apk.py"
           source = path.read_text()
-          needle = '    commands: list[Sequence[PathString]] = [["add", *to_add]]\\n'
+          needle = '    commands: list[Sequence[PathString]] = [["add", *to_add]]\n'
           replacement = (
-              '    if "postmarketos-mkinitfs" in to_add:\\n'
-              '        local_mkinitfs = to_add_local.get("postmarketos-mkinitfs")\\n'
-              '        if local_mkinitfs is None:\\n'
-              '            raise RuntimeError("Patched local postmarketos-mkinitfs APK was not indexed")\\n'
-              '        to_add = [pkg for pkg in to_add if pkg != "postmarketos-mkinitfs"]\\n'
-              '        to_add = [*to_add, os.fspath(local_mkinitfs)]\\n'
+              '    if "postmarketos-mkinitfs" in to_add:\n'
+              '        local_mkinitfs = to_add_local.get("postmarketos-mkinitfs")\n'
+              '        if local_mkinitfs is None:\n'
+              '            raise RuntimeError("Patched local postmarketos-mkinitfs APK was not indexed")\n'
+              '        to_add = [pkg for pkg in to_add if pkg != "postmarketos-mkinitfs"]\n'
+              '        to_add = [*to_add, os.fspath(local_mkinitfs)]\n'
               + needle
           )
           if source.count(needle) != 1:
