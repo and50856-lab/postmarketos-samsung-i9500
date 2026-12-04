@@ -97,7 +97,7 @@ diag_log() {
     message="$*"
     echo "[i9500-diag] $message" > /dev/kmsg 2>/dev/null || true
     if [ -n "$DIAG_LOG" ]; then
-        printf '[i9500-diag] %s\\n' "$message" >> "$DIAG_LOG" 2>/dev/null || true
+        printf '[i9500-diag] %s\n' "$message" >> "$DIAG_LOG" 2>/dev/null || true
         sync
     fi
 }
