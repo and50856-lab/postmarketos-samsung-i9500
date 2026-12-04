@@ -2506,8 +2506,14 @@ However, a known older ARMv7 package set gives a more promising path:
 This suggests a legacy X11 route: postmarketOS v24.12 / Alpine v3.21, OpenRC,
 Xorg using the framebuffer driver, KWin X11 with compositing disabled at
 first. It may avoid the missing DRM/KMS requirement, but it is only a package
-availability lead. Xorg fbdev, panel/input/mouse support, KWin startup and
-performance still need testing.
+availability lead. The current Nura main ARMv7 base-ui-x11 package explicitly
+depends on xf86-video-fbdev and xf86-input-libinput, and an ARMv7 OpenRC Xfce
+UI package uses Xorg, confirming that the fbdev X11 infrastructure exists in
+the package ecosystem:
+https://pkgs.nura.eco/package/main/postmarketos/armv7/postmarketos-base-ui-x11
+https://pkgs.nura.eco/package/main/postmarketos/armv7/postmarketos-ui-xfce4-openrc
+Actual panel/input/mouse support, KWin X11 startup and performance still need
+testing.
 
 The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX
 enabled (the vendor PowerVR driver). A standard DRM/KMS path for current KWin
