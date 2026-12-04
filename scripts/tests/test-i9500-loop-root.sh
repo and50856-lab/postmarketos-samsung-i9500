@@ -199,6 +199,7 @@ env \
   PMOS_BOOTLOG_CLASS_BLOCK_ROOT="$WORK/fake-class" \
   PMOS_BOOTLOG_DEV_ROOT="$WORK/fake-dev" \
   sh "$HOOK"
+mkdir -p "$WORK/bootlog-mount"
 mount -t vfat "$BOOTLOG_LOOP" "$WORK/bootlog-mount"
 grep -Fq "Event: INITRAMFS_HOOK_ENTERED" "$WORK/bootlog-mount/pmOS-boot-log.txt"
 umount "$WORK/bootlog-mount"
