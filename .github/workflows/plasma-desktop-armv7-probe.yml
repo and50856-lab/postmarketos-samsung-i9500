@@ -66,6 +66,7 @@ jobs:
           set -euo pipefail
           root="$RUNNER_TEMP/plasma-probe/root"
           report="$RUNNER_TEMP/plasma-probe/report.txt"
+          sudo chown "$(id -un):$(id -gn)" "$report"
           for f in usr/bin/kwin_x11 usr/bin/Xorg usr/lib/xorg/modules/drivers/fbdev_drv.so; do
             path="$root/$f"
             test -s "$path" || { echo "ERROR: missing ELF payload $f"; exit 1; }
