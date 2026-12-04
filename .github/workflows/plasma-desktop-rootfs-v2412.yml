@@ -344,10 +344,19 @@ jobs:
             tail -n 300 "$RUNNER_TEMP/pmb-work/log.txt" || true
             exit "$status"
           fi
-          echo "=== locally built initramfs package ==="
-          find "$RUNNER_TEMP/pmb-work/packages/v24.12" -maxdepth 1 -type f -name 'postmarketos-initramfs-*.apk' -printf '%f %s bytes\\n'
-          test -n "$(find "$RUNNER_TEMP/pmb-work/packages/v24.12" -maxdepth 1 -type f -name 'postmarketos-initramfs-*.apk' -print -quit)"
-          echo "Patched postmarketos-initramfs package is available to the ARMv7 rootfs install"
+          echo "=== locally built initramfs package (all pmbootstrap package repositories) ==="
+          find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'postmarketos-initramfs-*.apk' -printf '%p %s bytes\\n'
+          INITRAMFS_APK="$(find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'postmarketos-initramfs-*.apk' -print -quit)"
+          if [ -z "$INITRAMFS_APK" ]; then
+            echo "ERROR: pmbootstrap reported a successful build but no postmarketos-initramfs APK exists under the work directory."
+            echo "=== package repository directories ==="
+            find "$RUNNER_TEMP/pmb-work/packages" -maxdepth 4 -type d -print || true
+            echo "=== matching APKs anywhere in work directory ==="
+            find "$RUNNER_TEMP/pmb-work" -type f -name '*.apk' -printf '%p %s bytes\\n' | tail -n 100 || true
+            exit 1
+          fi
+          echo "Patched postmarketos-initramfs package found: $INITRAMFS_APK"
+          echo "pmbootstrap local package repositories are available for the subsequent ARMv7 rootfs install"
 
       - name: Build a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs
         run: |
