@@ -36,6 +36,7 @@ jobs:
       - name: Check shell syntax
         run: |
           sh -n device/testing/device-samsung-i9500/pmos-root-loop.sh
+          sha512sum device/testing/device-samsung-i9500/pmos-root-loop.sh
           sh -n device/testing/device-samsung-i9500/pmos-root-loop-cleanup.sh
           bash -n scripts/tests/test-i9500-loop-root.sh
 
