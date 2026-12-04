@@ -22,8 +22,7 @@ This inventory covers the complete tracked workflow-run index and focuses on the
 | [#120](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47278517193) | Success | ARMv7 kernel, rootfs, LZMA initramfs, boot-image packaging and static handoff audit |
 | [#123](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282133296) | Success | Rebuilt after removable-only logger hardening; updated APK checksum, kernel, rootfs, initramfs, ext4 image and boot-image static checks |
 | [Plasma X11 probe #4](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47283439226) | Success | Resolved 441 ARMv7/OpenRC KDE X11 packages for postmarketOS v24.12 / Alpine v3.21; binaries present, not runtime-tested |
-| [#120](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47278517193) | Success | ARMv7 kernel, rootfs, LZMA initramfs, 8 MiB boot-image assembly and static handoff audit | 
-| [#123](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282133296) | Success | Rebuilt after removable-only logger hardening; verified updated device APK checksum, kernel, rootfs, initramfs, ext4 rootfs image and static boot-image handoff |
+| [Diagnostic image #29](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47284047216) | Success | Rebuilt standalone diagnostic image from the exact #123 kernel; source run ID and kernel hash recorded; static handoff checks passed |
 
 The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fetched and unpacked successfully. The failure occurred while compiling the host Kconfig tool: ccache could not create `/home/pmos/.ccache/tmp/cpp_stdout.tmp.*`. The package-owned ccache fix was confirmed by #47/#48, where the kernel build completed. Those runs then installed rootfs and generated mkinitfs successfully, but rootfs archive export failed because the tar command ran without root permissions. The rootfs chroot also contained a mounted private signing-key directory under `/mnt/pmbootstrap`, so the export now runs tar with sudo and explicitly excludes `/mnt`.
 
@@ -52,13 +51,15 @@ The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fe
 - The updated pmos-root-loop.sh SHA-512 was accepted by APKBUILD and the device package built successfully.
 - All static handoff checks passed. This is not a physical boot test and must not be flashed without a separate approved recovery plan.
 
-### Diagnostic image #28
+### Diagnostic image #29 — current
 
-- Workflow run: [#28 / 47280543250](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47280543250)
+- Workflow run: [#29 / 47284047216](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47284047216)
 - Artifact: gt-i9500-early-userspace-diagnostic
-- Artifact ID: 15815720747
-- ZIP size: 21,755,824 bytes.
-- Uses the successful #120 kernel and a standalone early-userspace logger that writes only to a removable FAT32 microSD if the initramfs reaches /init.
+- Artifact ID: 15816965789
+- ZIP size: 21,749,467 bytes; SHA-256 c65fccb2c777bdce8f651a0fa2eae6ff68135d0ac4e54ccb9cd4bae6a7cd5c9b.
+- Source pmbootstrap run: #123 / 47282133296. The included SOURCE-BUILD.txt records kernel SHA-256 bb6a3bb55e24c55796adaed9c9dfcbaeab6849950d2bbcb7451aee656c08370b and size 4,159,976 bytes.
+- Diagnostic boot.img: 5,445,632 bytes; BOOT p9 margin 2,942,976 bytes.
+- Uses the removable-only early-userspace logger. It does not mount eMMC or USERDATA.
 - Static packaging passed; the image has not been physically boot-tested.
 
 ## Successful pmbootstrap artifacts
