@@ -2530,6 +2530,20 @@ with postmarketOS Qt/KWin is unproven. Next step is a CI-only dependency/rootfs
 probe for the older X11 package set, before changing the production ui=none
 build setting. The 2 GiB memory budget must also be measured.
 
+A CI-only APK dependency probe then successfully resolved the older desktop stack:
+postmarketOS v24.12 / Alpine v3.21, ARMv7, OpenRC. It installed 441 packages
+(about 890.9 MiB) into a host-side foreign-architecture rootfs, including
+kwin_x11, startplasma-x11, Xorg and fbdev_drv.so. This is package availability
+only; none of these ARM binaries were executed and no handset display test was
+performed. Artifact #15816414920:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47283439226/artifacts/15816414920
+
+This makes the legacy X11 path a concrete next experiment. The current 1 GiB
+rootfs image would leave little room after an ~891 MiB desktop package set;
+a separate 2 GiB desktop rootfs image should be built on the PC for later
+consideration. Do not overwrite the existing /data rootfs file or touch phone
+partitions without explicit approval.
+
 ### Current safety boundary
 
 - Run #120 and run #123 built and statically validated assets; run #28 built a
