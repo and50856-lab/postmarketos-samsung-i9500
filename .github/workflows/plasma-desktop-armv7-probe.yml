@@ -59,6 +59,7 @@ jobs:
                 echo "KEY_BINARIES:"
                 for f in \
                   /usr/bin/kwin_x11 \
+                  /usr/bin/plasmashell \
                   /usr/bin/startplasma-x11 \
                   /usr/bin/Xorg \
                   /usr/bin/Xvfb \
@@ -96,6 +97,7 @@ jobs:
           echo "PASS: KWin, Xorg server and fbdev driver are 32-bit ARM ELF files" | tee -a "$report"
           python3 scripts/verify-arm-elf-deps.py "$root" \
             usr/bin/kwin_x11 \
+            usr/bin/plasmashell \
             usr/libexec/Xorg \
             usr/lib/xorg/modules/drivers/fbdev_drv.so \
             usr/bin/Xvfb \
@@ -131,14 +133,28 @@ jobs:
           export DBUS_SESSION_BUS_ADDRESS="$dbus_address"
           qemu-arm-static -L "$root" "$root/usr/bin/kwin_x11" --replace > "$RUNNER_TEMP/kwin.log" 2>&1 &
           kwin_pid=$!
-          sleep 20
+          sleep 5
           if ! kill -0 "$kwin_pid" 2>/dev/null; then
             cat "$RUNNER_TEMP/kwin.log"
             echo "ERROR: KWin exited during virtual X11 startup"
             exit 1
           fi
-          echo "PASS: KWin remained running for 20 seconds on ARMv7 under QEMU + Xvfb" | tee -a "$report"
-          kill "$kwin_pid" 2>/dev/null || true
+          qemu-arm-static -L "$root" "$root/usr/bin/plasmashell" --replace > "$RUNNER_TEMP/plasmashell.log" 2>&1 &
+          plasma_pid=$!
+          sleep 20
+          if ! kill -0 "$kwin_pid" 2>/dev/null; then
+            cat "$RUNNER_TEMP/kwin.log" "$RUNNER_TEMP/plasmashell.log"
+            echo "ERROR: KWin exited during Plasma shell startup"
+            exit 1
+          fi
+          if ! kill -0 "$plasma_pid" 2>/dev/null; then
+            cat "$RUNNER_TEMP/plasmashell.log"
+            echo "ERROR: plasmashell exited during virtual X11 startup"
+            exit 1
+          fi
+          echo "PASS: KWin and plasmashell both remained running for 20 seconds on ARMv7 under QEMU + Xvfb" | tee -a "$report"
+          kill "$plasma_pid" "$kwin_pid" 2>/dev/null || true
+          wait "$plasma_pid" 2>/dev/null || true
           wait "$kwin_pid" 2>/dev/null || true
           cleanup_xvfb
           trap - EXIT
