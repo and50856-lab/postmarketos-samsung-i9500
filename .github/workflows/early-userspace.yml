@@ -36,15 +36,15 @@ jobs:
           run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pmbootstrap-validation.yml/runs?status=success&per_page=50" --jq ".workflow_runs[] | select(.head_branch == \"$GITHUB_REF_NAME\") | .id" | head -n 1)"
           test -n "$run_id"
           echo "Using successful GT-I9500 pmbootstrap run: $run_id"
-          kernel_sha="$(sha256sum "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz" | awk '{print $1}')"
-          kernel_size="$(stat -c %s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz")"
-          printf 'pmbootstrap_run_id=%s\nkernel_sha256=%s\nkernel_bytes=%s\n' "$run_id" "$kernel_sha" "$kernel_size" > "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt"
-          echo "Source kernel: $kernel_size bytes, SHA-256 $kernel_sha"
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-postmarketos-boot-assets --dir "$RUNNER_TEMP/pmos-artifact"
           test -s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz"
           test -s "$RUNNER_TEMP/pmos-artifact/kernel/kernel.config"
           test -s "$RUNNER_TEMP/pmos-artifact/kernel/kernel.release"
           test -d "$RUNNER_TEMP/pmos-artifact/kernel/modules/3.4.113"
+          kernel_sha="$(sha256sum "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz" | awk '{print $1}')"
+          kernel_size="$(stat -c %s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz")"
+          printf 'pmbootstrap_run_id=%s\nkernel_sha256=%s\nkernel_bytes=%s\n' "$run_id" "$kernel_sha" "$kernel_size" > "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt"
+          echo "Source kernel: $kernel_size bytes, SHA-256 $kernel_sha"
 
       - name: Fetch Alpine 3.23 signing keys from pinned aports revision
         env:
