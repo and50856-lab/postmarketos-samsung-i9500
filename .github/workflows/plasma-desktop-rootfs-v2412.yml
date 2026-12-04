@@ -69,11 +69,11 @@ jobs:
               for line in usr_merge.splitlines(keepends=True)
           )
           replacement = (
-              "    # Alpine v3.21 tar loops in native and package-build chroots.\\n"
-              "    # Device rootfs chroots retain usr-merge for /lib/modules.\\n"
-              "    if chroot.type.value in ('native', 'buildroot'): \\n"
-              "        pass\\n"
-              "    else:\\n"
+              "    # Alpine v3.21 tar loops in native and package-build chroots.\n"
+              "    # Device rootfs chroots retain usr-merge for /lib/modules.\n"
+              "    if chroot.type.value in ('native', 'buildroot'):\n"
+              "        pass\n"
+              "    else:\n"
               + indented_usr_merge
           )
           path.write_text(source[:start] + replacement + source[end:])
