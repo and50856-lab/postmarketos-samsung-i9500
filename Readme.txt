@@ -2429,3 +2429,12 @@ Validation run #118 (commit 72874c9) failed before kernel compilation at abuild 
 The source URL is pinned to immutable commit 3de5da21232a12746cf0497b178ae2424502f1f1, and the fragment content in that repository revision matches the expected checksum. The workflow restores pmbootstrap cache directories using a broad restore-key, so an older rejected distfile could be reused even when the current cache key changes. This is the leading explanation for the mismatch; the evidence does not justify changing the expected checksum.
 
 Workflow commit 211fe34927efd5490bf176179d3146c3adb61f0a now deletes cached copies named config-postmarketos.fragment* from the pmbootstrap work tree immediately before the kernel build, forcing a fresh fetch of the pinned source. The next validation run must confirm the downloaded digest equals the declared checksum and then proceed to kernel compilation. No phone partitions or USERDATA were touched.
+
+
+## 52. CI #119: cache purge permission failure; root-owned distfile
+
+Validation run #119 did not reach abuild or checksum verification. It stopped immediately before the kernel build because the restored distfile under pmb-work/cache_distfiles was root-owned and the runner user could not delete it (find: Permission denied). The previous cache-purge step therefore failed under set -e; this run says nothing new about the fragment checksum.
+
+Workflow commit 721dbee970e4d4b2590ae333715c1af6ba4c2fbd changes the purge command to run through sudo, so it can remove root-owned cached copies before abuild starts. The next run must confirm the fresh download checksum and kernel build. No phone partitions or USERDATA were touched.
+
+Boot-loop note: a missing graphical UI or boot animation should not itself cause a kernel reboot. The current CI configuration intentionally builds a rootfs without a UI, but the Linux kernel/initramfs should still boot to userspace/console. Android-style bootanimation is optional and is not a prerequisite for boot. ADB sideload is an Android recovery mechanism for installing compatible update ZIPs; it does not repair a kernel/boot-image handoff and is not a useful next step for this raw experimental postmarketOS boot image. The earlier logo reboot remains undiagnosed because the diagnostic shell was never reached and no serial/persistent early-boot log was captured.
