@@ -1,8 +1,8 @@
 POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 50 is the latest update)
+CURRENT VERIFIED STATUS (section 53 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
 - BUILD #91 and diagnostic image #24 both produced physical reboot-loop
@@ -29,20 +29,19 @@ CURRENT VERIFIED STATUS (section 50 is the latest update)
 - GT-I9500 USERDATA loop-root integration CI passed: workflow run #24
   (47174413610). It exercised real ext4/nested loop devices and a real
   loop-backed FAT32 filesystem, including persistent boot-log write/readback.
-- Full pmbootstrap validation run #106 passed with the original kernel config.
-  Full validation run #115 stopped before compilation because the kernel
-  config-fragment SHA-512 in APKBUILD was stale. Section 48 records the
-  exact mismatch and checksum correction; a new CI run is pending.
-- Standalone diagnostic Android boot image workflow #24 passed and its
-  artifact #15756531882 was independently audited. The image is 5,423,104
-  bytes and fits the 8 MiB BOOT partition. Its kernel is byte-for-byte
-  identical to the successful #106 kernel artifact. The diagnostic initramfs
-  itself does not mount or write USERDATA.
-- The microSD boot logger is implemented in the production USERDATA
-  loop-root hook. It appends boot-stage information, kernel command line,
-  partition list and the last 200 kernel messages to /pmOS-boot-log.txt
-  on /dev/mmcblk1p1. Kernel VFAT support is now enabled in the overlay;
-  the new kernel build and diagnostic-image validation are pending.
+- Full pmbootstrap validation run #120 passed: ARMv7 kernel, genuine postmarketOS
+  rootfs, LZMA initramfs, 8 MiB Android boot-image packaging and static handoff
+  audit. Run #120 artifact is the current base for diagnostic image #28.
+- Standalone diagnostic Android boot image workflow #28 passed. Artifact
+  #15815720747 contains a 5.2 MiB legacy boot image and the matching kernel /
+  initramfs. It uses the successful #120 kernel artifact. Static packaging
+  passed; the handset has not boot-tested this image. The diagnostic initramfs
+  does not mount or write USERDATA.
+- The production USERDATA loop-root hook now discovers removable MMC devices
+  by checking sysfs removable=1, then attempts VFAT partitions only on those
+  devices. It no longer trusts a hard-coded /dev/mmcblk1p1 path. Integration
+  workflow #31 passed, including a test with FAT-formatted fake eMMC and
+  removable microSD loop devices: the logger wrote only to the removable one.
 - The logger only works after Linux reaches the initramfs hook and the FAT32
   card can be mounted. It cannot create a file if the bootloader rejects the
   image, the kernel fails before early userspace, or the card is unavailable.
@@ -50,7 +49,7 @@ CURRENT VERIFIED STATUS (section 50 is the latest update)
 - No phone partition has been written since original BOOT p9 was restored.
   Do not flash the updated image until the new kernel build and all static
   checks have passed and a new physical test is separately approved.
-- Read sections 42–49 for the latest build, diagnostic image, boot-loop,
+- Read sections 42–53 for the latest build, diagnostic image, boot-loop,
   kernel/ext4 compatibility, persistent boot logging and checksum investigation. Older
   sections preserve history and may contain superseded status.
 
@@ -2438,3 +2437,61 @@ Validation run #119 did not reach abuild or checksum verification. It stopped im
 Workflow commit 721dbee970e4d4b2590ae333715c1af6ba4c2fbd changes the purge command to run through sudo, so it can remove root-owned cached copies before abuild starts. The next run must confirm the fresh download checksum and kernel build. No phone partitions or USERDATA were touched.
 
 Boot-loop note: a missing graphical UI or boot animation should not itself cause a kernel reboot. The current CI configuration intentionally builds a rootfs without a UI, but the Linux kernel/initramfs should still boot to userspace/console. Android-style bootanimation is optional and is not a prerequisite for boot. ADB sideload is an Android recovery mechanism for installing compatible update ZIPs; it does not repair a kernel/boot-image handoff and is not a useful next step for this raw experimental postmarketOS boot image. The earlier logo reboot remains undiagnosed because the diagnostic shell was never reached and no serial/persistent early-boot log was captured.
+
+## 53. 2026-12-04 — removable-only boot logger and KDE Plasma Desktop package research
+
+### Production boot-log safety correction
+
+Reviewing the USERDATA loop-root hook revealed that its best-effort boot logger
+used a fixed /dev/mmcblk1p1 path. The standalone diagnostic initramfs already
+searched for removable MMC devices, but the production hook did not. A fixed
+MMC index is not a safe proof that a device is the external microSD.
+
+The production hook now:
+- scans /sys/block/mmcblk*;
+- accepts only devices whose removable attribute is exactly 1;
+- scans partitions belonging to those removable devices;
+- attempts a VFAT mount only on those partition nodes;
+- never attempts the boot-log mount on non-removable eMMC;
+- keeps the test-only explicit block-device override isolated to test mode.
+
+Integration workflow #31 passed. It uses real loop-backed ext4 and FAT32
+filesystems, and adds a safety case with two FAT32 loop devices represented as
+fake MMC: mmcblk0 has removable=0, while mmcblk1 has removable=1. The test
+confirms that /pmOS-boot-log.txt appears only on the removable device. Shell
+syntax, exact pinned-kernel ext4 compatibility and all existing loop-root
+success/failure cases also passed.
+
+Run #31:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282143643
+
+The APKBUILD SHA-512 for the modified hook was refreshed from the exact CI
+file digest. The separate pmbootstrap validation run for this checksum update
+is still pending; do not mark the package build verified until that run finishes.
+
+### KDE Plasma Desktop on ARMv7 — preliminary package check
+
+The project's target remains the classic KDE Plasma Desktop, not Plasma Mobile.
+Initial package research found:
+- Alpine edge publishes plasma-desktop for ARMv7:
+  https://pkgs.alpinelinux.org/package/edge/community/armv7/plasma-desktop
+- The currently indexed Alpine edge KWin package results do not show an ARMv7
+  build, while the older Alpine v3.22 repository did publish KWin 6.3.6 for
+  ARMv7:
+  https://pkgs.alpinelinux.org/package/v3.22/community/armv7/kwin
+
+This indicates a possible version/repository mismatch in the compositor
+dependency chain. It is not yet proof that the complete Plasma Desktop
+session can be installed with the exact pmaports snapshot used by this port.
+Before changing pmbootstrap's ui=none build setting, check a consistent
+ARMv7 package snapshot, KWin/Qt6 dependency resolution, the PowerVR SGX544MP3
+graphics path and the 2 GiB memory budget.
+
+### Current safety boundary
+
+- Run #120 built and statically validated assets; run #28 built a separate
+  diagnostic image. Neither has been physically boot-tested.
+- Run #31 validates the removable-only logger on host loop devices, not on
+  the handset.
+- No new phone partition writes are authorized. Do not flash or boot the
+  diagnostic image until a separate recovery review and explicit user approval.
