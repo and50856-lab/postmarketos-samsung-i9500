@@ -44,9 +44,8 @@ jobs:
               cat > /tmp/repositories <<EOF
           https://dl-cdn.alpinelinux.org/alpine/v3.21/main
           https://dl-cdn.alpinelinux.org/alpine/v3.21/community
-          https://pkgs.nura.eco/v24.12/postmarketos
-          https://pkgs.nura.eco/v24.12/postmarketos:systemd
-          EOF
+          https://mirror.nura.eco/postmarketos/v24.12/armv7
+                    EOF
               set +e
               apk --root /probe/root --initdb --arch armv7 \
                 --repositories-file /tmp/repositories --allow-untrusted \
