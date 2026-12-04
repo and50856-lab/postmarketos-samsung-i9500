@@ -98,6 +98,36 @@ jobs:
           echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
           echo "pmbootstrap channel metadata: $(git -C "$RUNNER_TEMP/pmaports" rev-parse origin/main)"
           git -C "$RUNNER_TEMP/pmaports" remote -v
+          # Alpine v3.21 ships the blkid binary at /sbin/blkid. The v24.12
+          # initramfs file list still points at /usr/bin/blkid, so mkinitfs
+          # cannot build its initramfs. Apply the upstream-aligned path fix
+          # and bump the local aport pkgrel to force a rebuild in this CI run.
+          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" <<'PY'
+          import hashlib
+          import re
+          import sys
+          from pathlib import Path
+          files_path, apkbuild_path = map(Path, sys.argv[1:])
+          files_text = files_path.read_text()
+          if files_text.splitlines().count("/usr/bin/blkid") != 1:
+              raise SystemExit("Expected exactly one /usr/bin/blkid in initramfs file list")
+          files_text = files_text.replace("/usr/bin/blkid", "/sbin/blkid")
+          files_path.write_text(files_text)
+          apkbuild = apkbuild_path.read_text()
+          checksum_pattern = re.compile(r"(?m)^([0-9a-f]{128})([ \\t]+00-initramfs-base\\.files)$")
+          if len(checksum_pattern.findall(apkbuild)) != 1:
+              raise SystemExit("Could not locate unique SHA-512 entry for 00-initramfs-base.files")
+          digest = hashlib.sha512(files_path.read_bytes()).hexdigest()
+          apkbuild = checksum_pattern.sub(digest + r"\\2", apkbuild)
+          pkgrel_pattern = re.compile(r"(?m)^pkgrel=(\\d+)$")
+          match = pkgrel_pattern.search(apkbuild)
+          if not match:
+              raise SystemExit("Could not locate postmarketos-initramfs pkgrel")
+          new_pkgrel = int(match.group(1)) + 1
+          apkbuild = pkgrel_pattern.sub(f"pkgrel={new_pkgrel}", apkbuild, count=1)
+          apkbuild_path.write_text(apkbuild)
+          print(f"Patched postmarketos-initramfs pkgrel={new_pkgrel}, 00-initramfs-base.files sha512={digest}")
+          PY
           mkdir -p "$RUNNER_TEMP/pmaports/device/testing"
           cp -a device/testing/device-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
           cp -a device/testing/linux-postmarketos-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
