@@ -127,6 +127,21 @@ jobs:
               raise SystemExit("Could not locate unique SHA-512 entry for 00-initramfs-base.files")
           digest = hashlib.sha512(files_path.read_bytes()).hexdigest()
           apkbuild = checksum_pattern.sub(digest + r"\2", apkbuild)
+          # Keep a temporary compatibility path for the first mkinitfs trigger
+          # during pmbootstrap's staged rootfs package installation. The final
+          # initramfs file list uses /sbin/blkid, but an earlier trigger can run
+          # while the previous package file list still references /usr/bin/blkid.
+          package_marker = "package() {\n"
+          compatibility_link = (
+              '\t# Alpine v3.21 moved blkid to /sbin; keep the old path valid '
+              'for staged APK triggers.\n'
+              '\tmkdir -p "$pkgdir/usr/bin"\n'
+              '\tln -s /sbin/blkid "$pkgdir/usr/bin/blkid"\n'
+          )
+          if apkbuild.count(package_marker) != 1:
+              raise SystemExit("Could not locate unique postmarketos-initramfs package() function")
+          if compatibility_link.strip() not in apkbuild:
+              apkbuild = apkbuild.replace(package_marker, package_marker + compatibility_link, 1)
           pkgrel_pattern = re.compile(r"(?m)^pkgrel=(\d+)$")
           match = pkgrel_pattern.search(apkbuild)
           if not match:
@@ -324,7 +339,7 @@ jobs:
       - name: Build patched postmarketOS initramfs package
         run: |
           set -euo pipefail
-          echo "The v24.12 initramfs file list must use /sbin/blkid on Alpine v3.21."
+          echo "The v24.12 initramfs file list uses /sbin/blkid; add a temporary /usr/bin compatibility symlink for staged APK triggers."
           grep -Fxq "/sbin/blkid" "$PMAPORTS/main/postmarketos-initramfs/00-initramfs-base.files"
           if grep -Fxq "/usr/bin/blkid" "$PMAPORTS/main/postmarketos-initramfs/00-initramfs-base.files"; then
             echo "ERROR: stale /usr/bin/blkid path remains in initramfs source"
@@ -420,6 +435,9 @@ jobs:
           test -s "$APK_DB"
           awk 'BEGIN { RS=""; found=0 } /^P:postmarketos-initramfs$/ { print; if ($0 ~ /V:3\\.4\\.7-r1/) found=1 } END { if (!found) exit 1 }' "$APK_DB"
           grep -Fxq "/sbin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"
+          test -L "$ROOTFS/usr/bin/blkid"
+          test "$(readlink "$ROOTFS/usr/bin/blkid")" = "/sbin/blkid"
+          test -x "$ROOTFS/sbin/blkid"
           if grep -Fxq "/usr/bin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"; then
             echo "ERROR: rootfs still contains the stale /usr/bin/blkid file list"
             exit 1
