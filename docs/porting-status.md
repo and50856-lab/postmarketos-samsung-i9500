@@ -44,6 +44,7 @@ project state without checking Readme.txt sections 42–45 and current Actions.
 
 ## Target
 
+- Long-term graphical target: **KDE Plasma Mobile**. This is the project's established UI target; do not substitute KDE Plasma Desktop.
 - Device: Samsung Galaxy S4 **GT-I9500** (not GT-I9505).
 - Board aliases: `ja3g` / `ja3gxx`.
 - SoC: Samsung Exynos 5410.
@@ -51,7 +52,7 @@ project state without checking Readme.txt sections 42–45 and current Actions.
 - RAM: 2 GB.
 - GPU: PowerVR SGX544MP3.
 - Existing installation: LineageOS 16.0 and TWRP 3.1.1-0; preserve both.
-- Long-term desktop target: KDE Plasma Desktop. Version, graphics backend and ARMv7 package availability remain open questions.
+- Long-term graphical target: KDE Plasma Mobile. ARMv7 package availability, compositor compatibility and the legacy PowerVR SGX544MP3 graphics stack remain open questions.
 
 ## Kernel source and configuration
 
@@ -111,7 +112,7 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 ### 4. Hardware and desktop
 - [ ] Verify minimal boot, initramfs, devtmpfs and internal eMMC first.
 - [ ] Then investigate display/backlight, touch/keys, USB, Wi-Fi/BT, audio, sensors, charging/power and GPU.
-- [ ] Only after a minimal system works, investigate a compatible KDE Plasma Desktop and graphics stack.
+- [ ] Only after a minimal system works, continue integration of the intended KDE Plasma Mobile interface and its ARMv7-compatible graphics/input stack.
 
 ## Not yet achieved
 
@@ -119,7 +120,7 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 - No boot test has been performed.
 - No phone partition has been modified.
 - No hardware feature is yet claimed to work under postmarketOS.
-- No KDE Plasma session or working GPU acceleration exists.
+- No Plasma Mobile session or working GPU acceleration exists.
 
 ## Safety
 
