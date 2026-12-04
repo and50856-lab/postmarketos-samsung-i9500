@@ -72,6 +72,7 @@ jobs:
           work = $RUNNER_TEMP/pmb-work
           device = samsung-i9500
           kernel = downstream
+          channel = v24.12
           user = pmos
           ui = plasma-desktop
           service_manager = openrc
