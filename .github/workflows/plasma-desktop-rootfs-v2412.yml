@@ -1,0 +1,398 @@
+name: Build GT-I9500 KDE Plasma Desktop rootfs on postmarketOS v24.12
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "device/testing/device-samsung-i9500/**"
+      - "device/testing/linux-postmarketos-samsung-i9500/**"
+      - ".github/workflows/plasma-desktop-rootfs-v2412.yml"
+      - "scripts/build-android-boot-image.py"
+      - "scripts/verify-gt-i9500-boot-handoff.py"
+      - "scripts/build-rootfs-ext4-image.sh"
+      - "kernel/config-postmarketos.fragment"
+
+concurrency:
+  group: pmos-plasma-v2412-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out GT-I9500 port
+        uses: actions/checkout@v4
+
+      # Reuse downloaded source archives and pip wheels between runs. Do not cache
+      # locally built APKs: their APK signatures and APKINDEX are tied to the
+      # per-run signing key in config_apk_keys, so restoring packages without
+      # that private key makes the local repository appear UNTRUSTED.
+      - name: Restore pmbootstrap download and package caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ${{ runner.temp }}/pmb-work/cache_*
+          key: ${{ runner.os }}-pmbootstrap-v2412-${{ hashFiles('.github/workflows/plasma-desktop-rootfs-v2412.yml', 'device/testing/device-samsung-i9500/**', 'device/testing/linux-postmarketos-samsung-i9500/**') }}
+          restore-keys: |
+            ${{ runner.os }}-pmbootstrap-
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git python3 python3-venv python3-pip qemu-user-static binfmt-support xz-utils e2fsprogs
+
+      - name: Install current pmbootstrap
+        run: |
+          set -euo pipefail
+          git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
+          echo "pmbootstrap source commit: $(git -C "$RUNNER_TEMP/pmbootstrap" rev-parse HEAD)"
+          python3 -m venv "$RUNNER_TEMP/pmb-venv"
+          "$RUNNER_TEMP/pmb-venv/bin/pip" install --upgrade pip
+          "$RUNNER_TEMP/pmb-venv/bin/pip" install "$RUNNER_TEMP/pmbootstrap"
+          "$RUNNER_TEMP/pmb-venv/bin/pmbootstrap" --version
+
+      - name: Fetch current pmaports and overlay local device packages
+        run: |
+          set -euo pipefail
+          git clone --depth=1 --branch v24.12 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
+          echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
+          git -C "$RUNNER_TEMP/pmaports" remote -v
+          mkdir -p "$RUNNER_TEMP/pmaports/device/testing"
+          cp -a device/testing/device-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
+          cp -a device/testing/linux-postmarketos-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
+          mkdir -p "$RUNNER_TEMP/pmb-work"
+          cat > "$RUNNER_TEMP/pmbootstrap_v3.cfg" <<EOF
+          [pmbootstrap]
+          aports = $RUNNER_TEMP/pmaports
+          work = $RUNNER_TEMP/pmb-work
+          device = samsung-i9500
+          kernel = downstream
+          user = pmos
+          ui = plasma-desktop
+          service_manager = openrc
+          EOF
+          echo "PMBOOTSTRAP=$RUNNER_TEMP/pmb-venv/bin/pmbootstrap" >> "$GITHUB_ENV"
+          echo "PMAPORTS=$RUNNER_TEMP/pmaports" >> "$GITHUB_ENV"
+          echo "PMBCONFIG=$RUNNER_TEMP/pmbootstrap_v3.cfg" >> "$GITHUB_ENV"
+
+      - name: Initialize pmbootstrap for the GT-I9500 target
+        run: |
+          set -euo pipefail
+          echo "Initializing pmbootstrap with default answers (bounded input)"
+          set +e
+          for _ in $(seq 1 64); do printf '\n'; done | "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" -y init --shallow-initial-clone 2>&1 | tee "$RUNNER_TEMP/pmbootstrap-init.log"
+          status=${PIPESTATUS[1]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "pmbootstrap init failed (status: $status)"
+            echo "=== pmbootstrap init output ==="
+            cat "$RUNNER_TEMP/pmbootstrap-init.log" || true
+            echo "=== pmbootstrap internal log ==="
+            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            echo "=== work directory ==="
+            find "$RUNNER_TEMP/pmb-work" -maxdepth 2 -type f -printf '%p %s bytes\n' | head -n 100 || true
+            exit "$status"
+          fi
+
+      - name: Generate ARMv7 cross-compiler aport
+        run: |
+          set -euo pipefail
+          echo "Generating ARMv7 musl sysroot package and gcc-armv7 (including g++-armv7)"
+          echo "Redirecting Alpine aports GitLab clone to the official GitHub mirror"
+          git config --global url."https://github.com/alpinelinux/aports.git".insteadOf "https://gitlab.alpinelinux.org/alpine/aports.git"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen musl-armv7
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen gcc-armv7
+          echo "=== generated ARMv7 cross packages ==="
+          find "$PMAPORTS/cross/musl-armv7" "$PMAPORTS/cross/gcc-armv7" -maxdepth 2 -type f -print
+          test -f "$PMAPORTS/cross/musl-armv7/APKBUILD"
+          test -f "$PMAPORTS/cross/gcc-armv7/APKBUILD"
+          grep -nE 'musl-dev-armv7|makedepends_host=' "$PMAPORTS/cross/gcc-armv7/APKBUILD" || true
+
+      - name: Parse deviceinfo and both APKBUILD files
+        run: |
+          set -euo pipefail
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse device-samsung-i9500
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse linux-postmarketos-samsung-i9500
+
+      - name: Build the metadata-only device package with pmbootstrap
+        run: |
+          set -euo pipefail
+          echo "Starting metadata package build (hard limit: 8 minutes)"
+          set +e
+          timeout --signal=INT --kill-after=30s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --ignore-depends device-samsung-i9500
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "pmbootstrap build failed or timed out (status: $status)"
+            echo "=== pmbootstrap log ==="
+            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            echo "=== last 400 lines of work log ==="
+            tail -n 400 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            echo "=== remaining pmbootstrap/abuild processes ==="
+            ps auxww | grep -E '[p]mbootstrap|[a]build|[a]pk' || true
+            exit 1
+          fi
+          echo "Metadata package build completed successfully"
+
+      - name: Build the GT-I9500 ARMv7 Linux kernel
+        run: |
+          set -euo pipefail
+          echo "Starting GT-I9500 kernel build (hard limit: 50 minutes)"
+          echo "=== runner resources before build ==="
+          date -u
+          df -h
+          free -h
+          nproc
+          echo "=== pmbootstrap version ==="
+          "$PMBOOTSTRAP" --version
+
+          # The broad Actions restore-key can bring back a stale or checksum-rejected
+          # distfile from an older run. Remove every cached copy of this pinned
+          # fragment so abuild must fetch the exact immutable raw-GitHub URL again.
+          echo "=== Removing stale cached config fragment distfiles ==="
+          sudo find "$RUNNER_TEMP/pmb-work" -type f -name 'config-postmarketos.fragment*' -print -delete
+
+          set +e
+          timeout --signal=INT --kill-after=60s 50m "$PMBOOTSTRAP" --timeout=3600 --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --lax linux-postmarketos-samsung-i9500 2>&1 | tee "$RUNNER_TEMP/kernel-build.log" &
+          build_pid=$!
+          while kill -0 "$build_pid" 2>/dev/null; do
+            sleep 60
+            if kill -0 "$build_pid" 2>/dev/null; then
+              echo "=== kernel build heartbeat: $(date -u +%FT%TZ) ==="
+              ps -eo pid,ppid,stat,%cpu,%mem,etime,args --sort=-%cpu | head -n 20
+              echo "=== latest kernel build output ==="
+              tail -n 35 "$RUNNER_TEMP/kernel-build.log" || true
+              echo "=== disk and memory ==="
+              df -h "$RUNNER_TEMP"
+              free -h
+            fi
+          done
+          wait "$build_pid"
+          status=$?
+          set -e
+
+          echo "=== final kernel build log ==="
+          tail -n 500 "$RUNNER_TEMP/kernel-build.log" || true
+          if [ "$status" -ne 0 ]; then
+            echo "Kernel package build failed or timed out (status: $status)"
+            # "pmbootstrap log" runs tail -F and does not terminate on its own.
+            # Read the already-written log directly so diagnostics below always run.
+            echo "=== last 500 lines of pmbootstrap work log ==="
+            tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            echo "=== kernel build outputs ==="
+            find "$RUNNER_TEMP/pmb-work" -type f \( -name zImage -o -name vmlinux -o -name '*.apk' \) -printf '%p %s bytes\n' | tail -n 100 || true
+            echo "=== exact downloaded config fragment checksum ==="
+            sudo find "$RUNNER_TEMP/pmb-work/chroot_native" -type f -name 'config-postmarketos.fragment*' -exec sha512sum {} \; || true
+            echo "=== exact APKBUILD checksum declaration used inside chroot ==="
+            sudo grep -A5 '^sha512sums=' "$RUNNER_TEMP/pmb-work/chroot_native/home/pmos/build/APKBUILD" || true
+            exit 1
+          fi
+          echo "GT-I9500 kernel package build completed successfully"
+
+      - name: Build a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs
+        run: |
+          set -euo pipefail
+          echo "Building a full KDE Plasma Desktop X11 rootfs for postmarketOS v24.12 / Alpine v3.21, OpenRC; no device flashing"
+          echo "A one-time random password is generated for the non-interactive CI install and is not stored in the artifact manifest."
+          ROOTFS_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::$ROOTFS_PASSWORD"
+          # Keep the log in a file and follow it separately. Piping timeout
+          # through tee can leave the pipeline waiting on inherited pipe FDs
+          # from pmbootstrap child processes after timeout has already fired.
+          set +e
+          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --password="$ROOTFS_PASSWORD" > "$RUNNER_TEMP/rootfs-install.log" 2>&1 &
+          install_pid=$!
+          tail --pid="$install_pid" -n 0 -f "$RUNNER_TEMP/rootfs-install.log"
+          wait "$install_pid"
+          status=$?
+          set -e
+          unset ROOTFS_PASSWORD
+          if [ "$status" -ne 0 ]; then
+            echo "Rootfs installation failed (status: $status)"
+            echo "=== rootfs install output ==="
+            tail -n 300 "$RUNNER_TEMP/rootfs-install.log" || true
+            echo "=== pmbootstrap log ==="
+            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            echo "=== last 500 lines of pmbootstrap work log ==="
+            tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            echo "=== rootfs package and filesystem state ==="
+            find "$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500" -maxdepth 3 -type f -name 'APKINDEX*' -o -name 'world' 2>/dev/null | head -n 100 || true
+            df -h "$RUNNER_TEMP"
+            exit "$status"
+          fi
+          # Do not use "pmbootstrap initfs extract" here: that helper expects
+          # gzip archives, while this device experiment deliberately uses LZMA.
+          echo "=== Rootfs and initramfs outputs ==="
+          ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
+          INITRAMFS="$ROOTFS/boot/initramfs"
+          KERNEL_IMAGE="$ROOTFS/boot/vmlinuz-postmarketos-samsung-i9500"
+          KERNEL_CONFIG="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.config"
+          KERNEL_RELEASE="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.release"
+          SYSTEM_MAP="$ROOTFS/boot/System.map-postmarketos-samsung-i9500"
+          KERNEL_MODULES="$ROOTFS/usr/lib/modules"
+          echo "=== Checking installed KDE Plasma Desktop X11 package set ==="
+          APK_DB="$ROOTFS/lib/apk/db/installed"
+          test -s "$APK_DB"
+          for package in postmarketos-ui-plasma-desktop-openrc plasma-desktop plasma-workspace-x11 kwin xorg-server xf86-video-fbdev xf86-input-libinput; do
+            grep -Fqx "P:$package" "$APK_DB" || { echo "ERROR: missing required Plasma/X11 package $package"; exit 1; }
+          done
+          test -s "$ROOTFS/usr/share/plasma/shells/org.kde.plasma.desktop/metadata.json"
+          test -x "$ROOTFS/usr/bin/kwin_x11"
+          test -x "$ROOTFS/usr/bin/plasmashell"
+          test -s "$ROOTFS/usr/libexec/Xorg"
+          test -s "$ROOTFS/usr/lib/xorg/modules/drivers/fbdev_drv.so"
+          echo "KDE Plasma Desktop metadata, KWin, plasmashell, Xorg and fbdev driver are present."
+          echo "=== Checking installed GT-I9500 kernel package ==="
+          test -s "$KERNEL_IMAGE"
+          test -s "$KERNEL_CONFIG"
+          test -s "$KERNEL_RELEASE"
+          test -s "$SYSTEM_MAP"
+          test -d "$KERNEL_MODULES"
+          grep -Fqx 'CONFIG_ARCH_EXYNOS5=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_SOC_EXYNOS5410=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_MMC_BLOCK=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_BLK_DEV_LOOP=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_EFI_PARTITION=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_CRYPTO_CRC32C=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_LIBCRC32C=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_EXT4_FS=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_BLK_DEV_INITRD=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_RD_LZMA=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_CMDLINE_EXTEND=y' "$KERNEL_CONFIG"
+          ls -lh "$KERNEL_IMAGE" "$KERNEL_CONFIG" "$KERNEL_RELEASE" "$SYSTEM_MAP"
+          echo "=== Exporting kernel image, config, System.map and modules ==="
+          mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/kernel"
+          cp "$KERNEL_IMAGE" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/vmlinuz"
+          cp "$KERNEL_CONFIG" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.config"
+          cp "$KERNEL_RELEASE" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.release"
+          cp "$SYSTEM_MAP" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/System.map"
+          cp -a "$KERNEL_MODULES" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/vmlinuz"
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.config"
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.release"
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/System.map"
+          test -s "$INITRAMFS"
+          echo "=== Pruning optional filesystems and checking legacy 8 MiB BOOT fit ==="
+          python3 device/testing/device-samsung-i9500/prune-initramfs.py \
+            --input "$INITRAMFS" \
+            --kernel "$KERNEL_IMAGE" \
+            --output "$ROOTFS/tmp/initramfs-pruned" \
+            --partition-size 8388608 \
+            --page-size 2048
+          # The rootfs /boot directory is owned by root; the runner user cannot rename into it.
+          sudo mv "$ROOTFS/tmp/initramfs-pruned" "$INITRAMFS"
+          ls -lh "$INITRAMFS"
+          mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/boot"
+          cp "$INITRAMFS" "$RUNNER_TEMP/pmos-initramfs-artifact/boot/initramfs"
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/boot/initramfs"
+          echo "=== Assemble and verify Android legacy boot.img (offline only) ==="
+          python3 scripts/build-android-boot-image.py \
+            --kernel "$KERNEL_IMAGE" \
+            --ramdisk "$INITRAMFS" \
+            --output "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot.img" \
+            --manifest "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-image-manifest.json" \
+            --partition-size 8388608 \
+            --page-size 2048 \
+            --base 0x10000000 \
+            --kernel-offset 0x00008000 \
+            --ramdisk-offset 0x01000000 \
+            --second-offset 0x00F00000 \
+            --tags-offset 0x00000100 \
+            --name "GT-I9500" \
+            --cmdline "buildvariant=userdebug"
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot.img"
+          echo "=== Independent static GT-I9500 boot handoff audit ==="
+          python3 scripts/verify-gt-i9500-boot-handoff.py \
+            --boot-image "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot.img" \
+            --kernel-config "$KERNEL_CONFIG" \
+            --manifest "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-image-manifest.json" \
+            --partition-size 8388608 \
+            --page-size 2048
+          echo "=== Build separate opt-in USERDATA loop-root boot test image ==="
+          python3 scripts/build-android-boot-image.py \
+            --kernel "$KERNEL_IMAGE" \
+            --ramdisk "$INITRAMFS" \
+            --output "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-loop-test.img" \
+            --manifest "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-loop-test-manifest.json" \
+            --partition-size 8388608 \
+            --page-size 2048 \
+            --base 0x10000000 \
+            --kernel-offset 0x00008000 \
+            --ramdisk-offset 0x01000000 \
+            --second-offset 0x00F00000 \
+            --tags-offset 0x00000100 \
+            --name "GT-I9500" \
+            --cmdline "buildvariant=userdebug pmos.rootfs=userdata"
+          python3 scripts/verify-gt-i9500-boot-handoff.py \
+            --boot-image "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-loop-test.img" \
+            --kernel-config "$KERNEL_CONFIG" \
+            --manifest "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-loop-test-manifest.json" \
+            --partition-size 8388608 \
+            --page-size 2048 \
+            --expected-cmdline "buildvariant=userdebug pmos.rootfs=userdata"
+          echo "=== Exporting installed root filesystem for a separate ext4 partition ==="
+          mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs"
+          ROOTFS_ARCHIVE="$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz"
+          # The installed rootfs contains root-only files. Run tar as root, but
+          # redirect its output as the runner user so the artifact remains readable.
+          # Exclude /mnt: pmbootstrap bind-mounts its private abuild signing key there.
+          sudo tar -C "$ROOTFS" --numeric-owner --xattrs --acls --one-file-system \
+            --exclude='./dev/*' --exclude='./proc/*' --exclude='./sys/*' \
+            --exclude='./run/*' --exclude='./tmp/*' --exclude='./mnt/*' \
+            --exclude='./var/cache/apk/*' --exclude='./var/cache/distfiles/*' \
+            --exclude='./var/tmp/*' \
+            -czf - . > "$ROOTFS_ARCHIVE"
+          test -s "$ROOTFS_ARCHIVE"
+          gzip -t "$ROOTFS_ARCHIVE"
+          tar -tzf "$ROOTFS_ARCHIVE" > "$RUNNER_TEMP/rootfs-file-list.txt"
+          test "$(wc -l < "$RUNNER_TEMP/rootfs-file-list.txt")" -gt 100
+          grep -Fxq './etc/os-release' "$RUNNER_TEMP/rootfs-file-list.txt"
+          grep -Fxq './usr/share/deviceinfo/deviceinfo' "$RUNNER_TEMP/rootfs-file-list.txt"
+          grep -Fxq './usr/lib/modules/3.4.113/modules.dep' "$RUNNER_TEMP/rootfs-file-list.txt"
+          grep -Fxq './etc/mkinitfs/hooks-extra/00-i9500-userdata-loop-root.sh' "$RUNNER_TEMP/rootfs-file-list.txt"
+          grep -Fxq './etc/mkinitfs/hooks-cleanup/99-i9500-userdata-loop-root.sh' "$RUNNER_TEMP/rootfs-file-list.txt"
+          if grep -E '(^|/)(abuild-config|[^/]+\.rsa)$' "$RUNNER_TEMP/rootfs-file-list.txt"; then
+            echo "ERROR: rootfs archive unexpectedly contains an abuild private key"
+            exit 1
+          fi
+          echo "=== Building and host-validating a labeled ext4 pmOS_root image ==="
+          bash scripts/build-rootfs-ext4-image.sh \
+            "$ROOTFS_ARCHIVE" \
+            "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/pmos-root.ext4"
+          test -s "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/pmos-root.ext4"
+          (
+            cd "$RUNNER_TEMP/pmos-initramfs-artifact"
+            sha256sum kernel/vmlinuz kernel/kernel.config kernel/kernel.release kernel/System.map boot/initramfs boot/boot.img boot/boot-image-manifest.json boot/boot-loop-test.img boot/boot-loop-test-manifest.json rootfs/rootfs.tar.gz rootfs/pmos-root.ext4 > SHA256SUMS
+            {
+              echo "Target: Samsung Galaxy S4 GT-I9500 (ja3gxx)"
+              echo "Architecture: postmarketOS armv7 (32-bit hard-float ARM)"
+              echo "Kernel release: $(cat "$KERNEL_RELEASE")"
+              echo "Kernel image: kernel/vmlinuz"
+              echo "Initramfs: boot/initramfs (LZMA-alone, ext4-only pruned)"
+              echo "Root filesystem archive: rootfs/rootfs.tar.gz"
+              echo "Root filesystem image: rootfs/pmos-root.ext4 (ext4 label pmOS_root; KDE Plasma Desktop X11; host-validated only)"
+              echo "Kernel modules: kernel/modules/"
+              echo "UI: KDE Plasma Desktop X11 from postmarketOS v24.12 / Alpine v3.21 with OpenRC."\n              echo "The pruned kernel/initramfs payload was size-checked against the 8 MiB BOOT partition."
+              echo "Android boot image: boot/boot.img (legacy header v0; packaging-only static validation)"
+              echo "Boot image manifest: boot/boot-image-manifest.json"
+              echo "The image is not boot-tested and must not be flashed."
+              echo "The initramfs contains an opt-in USERDATA loop-root hook and switch_root cleanup hook; runtime loop-mount is not tested."
+              echo "Loop-root mode requires pmos.rootfs=userdata on the kernel command line and /data/pmos-root.ext4; it is disabled by default."
+              echo "No device is flashed."
+            } > BUILD-MANIFEST.txt
+          )
+          ls -lh "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz" "$RUNNER_TEMP/pmos-initramfs-artifact/SHA256SUMS" "$RUNNER_TEMP/pmos-initramfs-artifact/BUILD-MANIFEST.txt"
+          echo "Genuine postmarketOS rootfs, kernel and initramfs exports completed."
+
+      - name: Upload GT-I9500 kernel and postmarketOS initramfs outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-plasma-desktop-v2412-boot-assets
+          path: ${{ runner.temp }}/pmos-initramfs-artifact/
+          if-no-files-found: error
+          retention-days: 30
