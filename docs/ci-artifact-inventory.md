@@ -110,7 +110,11 @@ BUILD #51 successfully validated the complete rootfs export. Artifact ID `156962
 
 The device-specific fstab fix is installed in the current rootfs. Run #123 completed the rootfs install and static boot-image validation with the updated device package.
 
-## Current boot-image size finding\n\nThe live audit confirms BOOT and RECOVERY are each 8 MiB. Run #123 reproducibly generated a 7,782,400-byte Android legacy boot.img from a 4,159,976-byte kernel and 3,617,362-byte LZMA initramfs, leaving 606,208 bytes in BOOT p9. Header geometry, payload round-trip, checksums and static handoff checks passed. This remains packaging/static validation only; no physical boot has succeeded. See [boot image size and rootfs placement investigation](boot-image-size-fit.md).\n\n## What remains unverified
+## Current boot-image size finding
+
+The live audit confirms BOOT and RECOVERY are each 8 MiB. Run #123 reproducibly generated a 7,782,400-byte Android legacy boot.img from a 4,159,976-byte kernel and 3,617,362-byte LZMA initramfs, leaving 606,208 bytes in BOOT p9. Header geometry, payload round-trip, checksums and static handoff checks passed. This remains packaging/static validation only; no physical boot has succeeded. See [boot image size and rootfs placement investigation](boot-image-size-fit.md).
+
+## What remains unverified
 
 - Actual bootloader ATAG/DT handoff and runtime command line on the handset.
 - Whether the kernel reaches initramfs /init and discovers the intended rootfs on the phone.
