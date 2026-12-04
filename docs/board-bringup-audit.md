@@ -195,7 +195,7 @@ the kernel's own built-in initramfs decompressor.
 
 The candidate defconfig enables modules, swap, VT, gzip/LZMA initramfs support,
 ext4, procfs, sysfs, tmpfs, MMC block support, DesignWare MMC, Samsung serial,
-Exynos framebuffer, and the proprietary PowerVR SGX driver. The main userspace
+Exynos framebuffer, and the proprietary PowerVR SGX driver. It explicitly disables CONFIG_DRM, so the current kernel config does not provide a standard DRM/KMS interface for a Wayland compositor such as KWin. The vendor PowerVR SGX driver is not itself a DRM/KMS driver. The main userspace
 gaps are devtmpfs, VT console, and framebuffer console. These settings still
 need dependency checks and a reproducible build before they can be treated as
 final.
