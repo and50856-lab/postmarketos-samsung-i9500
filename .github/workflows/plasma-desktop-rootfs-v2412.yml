@@ -215,7 +215,7 @@ jobs:
           # the runner UID. Give the chroot build user write access to the cache
           # directory so abuild-fetch can create its *.lock and temporary files.
           DISTFILES_CACHE="$RUNNER_TEMP/pmb-work/cache_distfiles"
-          CHROOT_UID="$(sed -n 's/^chroot_uid_user = "\\([0-9][0-9]*\\)"$/\\1/p' "$RUNNER_TEMP/pmbootstrap/pmb/config/__init__.py")"
+          CHROOT_UID="$(awk -F'"' '/^chroot_uid_user = / {print $2; exit}' "$RUNNER_TEMP/pmbootstrap/pmb/config/__init__.py")"
           test -n "$CHROOT_UID"
           sudo mkdir -p "$DISTFILES_CACHE"
           sudo chown "$CHROOT_UID" "$DISTFILES_CACHE"
