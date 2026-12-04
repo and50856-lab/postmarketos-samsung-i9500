@@ -56,10 +56,11 @@ project state without checking Readme.txt sections 42–45 and current Actions.
 
 ## KDE Plasma Desktop feasibility
 
-- Current Alpine/Nura package indexes publish ARMv7 builds of the Plasma Desktop components, including KWin and Plasma Workspace: [Nura ARMv7 KDE package index](https://pkgs.nura.eco/packages?arch=&branch=main&maintainer=team%2Fkde&name=&origin=&page=2&repo=). The postmarketOS UI package is also listed for ARMv7 in Nura's build index.
-- OpenRC is not automatically disqualifying: the pmaports packaging change for Plasma Desktop moved Plasma Login Manager to the systemd subpackage and uses SDDM for OpenRC installations: [pmaports change 8c15baad17](https://gitlab.postmarketos.org/postmarketOS/pmaports/-/commit/8c15baad17). The exact UI package/dependency resolution still needs to be checked against the pmaports revision used by this port.
-- Current Plasma Desktop packaging no longer advertises X11 support; the packaged session is Wayland-oriented: [pmaports change 31b9f2fd87](https://gitlab.postmarketos.org/postmarketOS/pmaports/-/commit/31b9f2fd87).
-- The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX enabled (the vendor PowerVR driver). The kernel therefore does not currently provide a standard DRM/KMS path for KWin Wayland. Reusing the vendor SGX544 userspace stack with Alpine/postmarketOS Qt/KWin is unproven. A viable route may require a DRM/KMS-capable driver, or a deliberately older X11-capable Plasma/KWin stack; neither has been demonstrated. Software rendering on 2 GB RAM must not be assumed usable.
+- ARMv7 package support is confirmed in older, mutually compatible package snapshots. Nura's postmarketOS v24.12 index lists the Plasma Desktop UI package for ARMv7 and includes an OpenRC subpackage: [v24.12 ARMv7 UI package](https://pkgs.nura.eco/package/v24.12/postmarketos/armv7/postmarketos-ui-plasma-desktop-systemd).
+- Alpine v3.21/community has ARMv7 KWin 6.2.4-r1 with the X11 executable kwin_x11, and an ARMv7 plasma-workspace-x11 6.2.4-r0 package: [KWin ARMv7 contents](https://pkgs.alpinelinux.org/contents?arch=armv7&branch=v3.21&name=kwin-dbg&repo=community), [plasma-workspace-x11 ARMv7 package index](https://pkgs.alpinelinux.org/packages?arch=armv7&branch=v3.21&name=plasma-workspace-x11&repo=community).
+- This gives us a plausible legacy X11 route that does not require a DRM/KMS compositor: postmarketOS v24.12 / Alpine v3.21, OpenRC, Xorg using the framebuffer driver, KWin X11, with KWin compositing disabled initially. This is a package-level lead, not a proven working session; Xorg fbdev, input/mouse, KWin startup and performance still need testing.
+- Current main/edge Plasma Desktop packaging is Wayland-oriented and no longer advertises X11 support: [pmaports change 31b9f2fd87](https://gitlab.postmarketos.org/postmarketOS/pmaports/-/commit/31b9f2fd87). Do not assume current main is the right package snapshot for this old kernel.
+- The exact pinned GT-I9500 defconfig has CONFIG_DRM disabled and CONFIG_PVR_SGX enabled (the vendor PowerVR driver). A standard DRM/KMS path for KWin Wayland is therefore not currently present. Reusing the vendor SGX544 userspace stack with Alpine/postmarketOS Qt/KWin is unproven. The legacy X11/framebuffer route is the next path to probe before attempting DRM/KMS driver work.
 - Source: [pinned GT-I9500 defconfig](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/arch/arm/configs/lineageos_ja3gxx_defconfig#L2250-L2280).
 
 ## Kernel source and configuration
@@ -120,7 +121,8 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 ### 4. Hardware and desktop
 - [ ] Verify minimal boot, initramfs, devtmpfs and internal eMMC first.
 - [ ] Then investigate display/backlight, touch/keys, USB, Wi-Fi/BT, audio, sensors, charging/power and GPU.
-- [ ] Verify the exact Plasma Desktop UI dependency resolution against the current pmaports snapshot (OpenRC support exists in the packaging, but the installed package variant must be confirmed).
+- [ ] Run a CI-only dependency/rootfs probe using postmarketOS v24.12 / Alpine v3.21, ARMv7, OpenRC and the KDE Plasma Desktop X11 UI package.
+- [ ] Validate Xorg fbdev and KWin X11 with compositing disabled on the actual panel; only then consider the current Wayland/DRM path.
 - [ ] Only after a minimal system works, integrate the intended KDE Plasma Desktop and its graphics/input stack, including pointer and window management.
 
 ## Not yet achieved
