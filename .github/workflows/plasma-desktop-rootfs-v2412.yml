@@ -138,10 +138,20 @@ jobs:
           test -x "$NATIVE_CHROOT/sbin/apk"
           echo "=== Native buildroot tar before repair ==="
           sudo ls -l "$NATIVE_CHROOT/usr/bin/tar" "$NATIVE_CHROOT/bin/tar" "$NATIVE_CHROOT/bin/busybox" || true
-          echo "=== Install GNU tar explicitly; abuild needs it to create and sign APK archives ==="
-          sudo chroot "$NATIVE_CHROOT" /sbin/apk add --no-cache tar
-          echo "=== Verify tar executable inside native buildroot ==="
-          sudo chroot "$NATIVE_CHROOT" /bin/sh -ec 'command -v tar; ls -l /usr/bin/tar /bin/tar; tar --version | head -n 2'
+          echo "=== Remove pmbootstrap's self-referential BusyBox tar applet links ==="
+          sudo rm -f "$NATIVE_CHROOT/bin/tar" "$NATIVE_CHROOT/usr/bin/tar"
+          echo "=== Reinstall GNU tar explicitly; abuild needs it to create and sign APK archives ==="
+          sudo chroot "$NATIVE_CHROOT" /sbin/apk add --no-cache --reinstall tar
+          echo "=== Verify that the installed tar is a real GNU tar executable ==="
+          sudo chroot "$NATIVE_CHROOT" /bin/sh -ec '
+            TAR="$(command -v tar)"
+            test -n "$TAR"
+            test -x "$TAR"
+            test ! -L "$TAR"
+            "$TAR" --version | head -n 2 | grep -F "GNU tar"
+            echo "tar executable: $TAR"
+            ls -l "$TAR"
+          '
           echo "GNU tar is ready for abuild."
 
       - name: Build the metadata-only device package with pmbootstrap
