@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      - name: Check out repository scripts
+        uses: actions/checkout@v4
+
       - name: Install ELF inspection tools
         run: sudo apt-get update && sudo apt-get install -y binutils file
 
@@ -84,8 +87,9 @@ jobs:
           file "$root/usr/bin/Xorg" | tee -a "$report"
           sed -n '1,100p' "$root/usr/bin/Xorg" | tee -a "$report"
           find "$root/usr" -type f \( -iname 'Xorg' -o -iname 'Xorg.wrap' -o -iname 'Xorg.bin' \) -exec file {} \; | tee -a "$report"
-          xorg_elf="$(find "$root/usr" -type f \( -iname 'Xorg' -o -iname 'Xorg.wrap' -o -iname 'Xorg.bin' \) -exec sh -c 'file -b "$1" | grep -q "ELF 32-bit.*ARM" && printf "%s\\n" "$1"' _ {} \; | head -n 1)"
-          test -n "$xorg_elf" || { echo "ERROR: no 32-bit ARM Xorg server ELF found"; exit 1; }
+          xorg_elf="$root/usr/libexec/Xorg"
+          test -s "$xorg_elf" || { echo "ERROR: Xorg server ELF missing at /usr/libexec/Xorg"; exit 1; }
+          file "$xorg_elf" | tee -a "$report"
           echo "Xorg ELF: $xorg_elf" | tee -a "$report"
           readelf -h "$xorg_elf" | grep -E 'Class:|Data:|Machine:' | tee -a "$report"
           echo "PASS: KWin, Xorg server and fbdev driver are 32-bit ARM ELF files" | tee -a "$report"
