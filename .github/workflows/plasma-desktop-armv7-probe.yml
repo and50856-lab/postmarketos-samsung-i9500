@@ -43,7 +43,7 @@ jobs:
                 postmarketos-base-ui-plasma-openrc \
                 postmarketos-base-ui-x11 \
                 plasma-workspace-x11 kwin xorg-server \
-                xf86-video-fbdev xf86-input-libinput > /probe/apk-install.log 2>&1
+                xf86-video-fbdev xf86-input-libinput xvfb > /probe/apk-install.log 2>&1
               status=$?
               set -e
               cat /probe/apk-install.log
@@ -61,6 +61,7 @@ jobs:
                   /usr/bin/kwin_x11 \
                   /usr/bin/startplasma-x11 \
                   /usr/bin/Xorg \
+                  /usr/bin/Xvfb \
                   /usr/lib/xorg/modules/drivers/fbdev_drv.so \
                   /usr/lib/xorg/modules/input/libinput_drv.so; do
                   if [ -e "/probe/root$f" ]; then echo "FOUND $f"; else echo "MISSING $f"; fi
@@ -97,12 +98,50 @@ jobs:
             usr/bin/kwin_x11 \
             usr/libexec/Xorg \
             usr/lib/xorg/modules/drivers/fbdev_drv.so \
+            usr/bin/Xvfb \
             usr/lib/qt6/plugins/platforms/libqxcb.so \
             usr/lib/qt6/plugins/platforms/libqoffscreen.so | tee -a "$report"
-          echo "=== QEMU ARMv7 Xorg version check (no display access) ===" | tee -a "$report"
+          echo "=== QEMU ARMv7 Xorg version check ===" | tee -a "$report"
           timeout 30s qemu-arm-static -L "$root" "$root/usr/libexec/Xorg" -version 2>&1 | tee -a "$report"
-          echo "PASS: Xorg ARM server entry point executes under QEMU user emulation" | tee -a "$report"
-          echo "NOTE: KWin is not launched headlessly; its ARM ELF and full dependency closure are checked statically above." | tee -a "$report"
+          echo "=== QEMU ARMv7 Xvfb + KWin X11 smoke test (virtual display only) ===" | tee -a "$report"
+          export DISPLAY=:99
+          export XKB_CONFIG_ROOT="$root/usr/share/X11/xkb"
+          export QT_QPA_PLATFORM=xcb
+          export QT_QPA_PLATFORM_PLUGIN_PATH="$root/usr/lib/qt6/plugins/platforms"
+          export KWIN_COMPOSE=N
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg-runtime"
+          export HOME="$RUNNER_TEMP/arm-home"
+          mkdir -p "$XDG_RUNTIME_DIR" "$HOME/.config"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          cat > "$HOME/.config/kwinrc" <<'EOF'
+          [Compositing]
+          Enabled=false
+          EOF
+          qemu-arm-static -L "$root" "$root/usr/bin/Xvfb" :99 -screen 0 1080x1920x24 -nolisten tcp -noreset > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+          xvfb_pid=$!
+          cleanup_xvfb() { kill "$xvfb_pid" 2>/dev/null || true; wait "$xvfb_pid" 2>/dev/null || true; }
+          trap cleanup_xvfb EXIT
+          for _ in $(seq 1 30); do
+            [[ -S /tmp/.X11-unix/X99 ]] && break
+            kill -0 "$xvfb_pid" 2>/dev/null || { cat "$RUNNER_TEMP/xvfb.log"; exit 1; }
+            sleep 1
+          done
+          [[ -S /tmp/.X11-unix/X99 ]] || { cat "$RUNNER_TEMP/xvfb.log"; echo "ERROR: Xvfb socket did not appear"; exit 1; }
+          dbus_address="$(qemu-arm-static -L "$root" "$root/usr/bin/dbus-daemon" --session --fork --print-address=1)"
+          export DBUS_SESSION_BUS_ADDRESS="$dbus_address"
+          qemu-arm-static -L "$root" "$root/usr/bin/kwin_x11" --replace > "$RUNNER_TEMP/kwin.log" 2>&1 &
+          kwin_pid=$!
+          sleep 20
+          if ! kill -0 "$kwin_pid" 2>/dev/null; then
+            cat "$RUNNER_TEMP/kwin.log"
+            echo "ERROR: KWin exited during virtual X11 startup"
+            exit 1
+          fi
+          echo "PASS: KWin remained running for 20 seconds on ARMv7 under QEMU + Xvfb" | tee -a "$report"
+          kill "$kwin_pid" 2>/dev/null || true
+          wait "$kwin_pid" 2>/dev/null || true
+          cleanup_xvfb
+          trap - EXIT
 
 
       - name: Upload dependency-resolution report
