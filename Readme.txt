@@ -2680,6 +2680,44 @@ References:
 - GitHub Actions cache restore behavior:
   https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
 
+### Run #23 result and next correction
+
+Run #23 (`47294832086`, workflow commit `ca50b3c3bd3011b62c672fa864bb9bf6586b2d5a`)
+passed the host-side test after the cache directory was changed to
+owner `12345:300`, mode `2775`. However, abuild-fetch still failed inside
+the native chroot while creating the same kernel source lock file.
+
+The job log exposed an important missing step in the earlier diagnosis:
+pmbootstrap itself performs the following native-chroot setup after the host
+test and after mounting the host cache:
+
+- `chown root:abuild /var/cache/distfiles`
+- `chmod g+w /var/cache/distfiles`
+- `adduser pmos abuild`
+
+The log then shows abuild-fetch failing at
+`/var/cache/distfiles/linux-postmarketos-samsung-i9500-3.4.113.tar.gz.lock`.
+Thus the host-side test did not reproduce the final permissions or the
+actual supplementary groups used by the build process. The exact effective
+identity/permission mismatch is still not proven.
+
+Workflow commit `937796b247107d5d71c8d5205002a870e5b74d74` changes the
+diagnostic order:
+1. Run `pmbootstrap build_init --buildroot x86_64` explicitly so the native
+   chroot's normal account/group/cache setup has happened.
+2. Enter the initialized buildroot as root and print `id pmos`, the
+   `abuild` group entry and the mounted cache owner/mode.
+3. Make the mounted distfiles directory writable after pmbootstrap's own
+   ownership setup.
+4. Enter the same buildroot using `pmbootstrap chroot --buildroot x86_64
+   --user`, print the actual identity, and create/remove a test file at the
+   real `/var/cache/distfiles` path.
+5. Only if that real chroot test succeeds, start the kernel package build.
+
+This tests the actual build identity and actual bind mount, rather than
+simulating UID/GID from the host. Run #24 must show the account/group state
+and successful in-chroot write before its kernel fetch can be trusted.
+
 ### Current workflow correction
 
 Commit `ca50b3c3bd3011b62c672fa864bb9bf6586b2d5a` changes the pre-build
