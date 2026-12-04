@@ -42,7 +42,7 @@ jobs:
                 postmarketos-ui-plasma-desktop-openrc \
                 postmarketos-base-ui-plasma-openrc \
                 postmarketos-base-ui-x11 \
-                plasma-workspace-x11 kwin xorg-server \
+                plasma-workspace-x11 plasma-desktop kwin xorg-server \
                 xf86-video-fbdev xf86-input-libinput xvfb > /probe/apk-install.log 2>&1
               status=$?
               set -e
@@ -113,6 +113,8 @@ jobs:
           export QT_PLUGIN_PATH="$root/usr/lib/qt6/plugins"
           export XDG_DATA_DIRS="$root/usr/local/share:$root/usr/share"
           export XDG_CONFIG_DIRS="$root/etc/xdg"
+          echo "=== Plasma desktop shell metadata candidates ===" | tee -a "$report"
+          find "$root/usr/share/plasma" -path '*org.kde.plasma.desktop*' -type f -maxdepth 8 -print 2>/dev/null | tee -a "$report" || true
           export XDG_CURRENT_DESKTOP=KDE
           export KDE_FULL_SESSION=true
           export KDE_SESSION_VERSION=6
