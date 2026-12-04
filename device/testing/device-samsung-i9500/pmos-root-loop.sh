@@ -12,8 +12,11 @@ state_file=${PMOS_LOOPROOT_STATE_FILE:-/run/pmos-userdata-loop-root.state}
 error_file=${PMOS_LOOPROOT_ERROR_FILE:-/run/pmos-userdata-loop-root.error}
 wait_seconds=${PMOS_LOOPROOT_WAIT_SECONDS:-20}
 test_mode=${PMOS_LOOPROOT_TEST_MODE:-0}
-bootlog_dev=${PMOS_BOOTLOG_SD_DEV:-/dev/mmcblk1p1}
+bootlog_dev_override=${PMOS_BOOTLOG_SD_DEV:-}
 bootlog_mount=${PMOS_BOOTLOG_MOUNT:-/run/i9500-bootlog}
+bootlog_sys_block_root=${PMOS_BOOTLOG_SYS_BLOCK_ROOT:-/sys/block}
+bootlog_class_block_root=${PMOS_BOOTLOG_CLASS_BLOCK_ROOT:-/sys/class/block}
+bootlog_dev_root=${PMOS_BOOTLOG_DEV_ROOT:-/dev}
 bootlog_wait=${PMOS_BOOTLOG_WAIT_SECONDS:-5}
 bootlog_test_dir=${PMOS_BOOTLOG_TEST_DIR:-}
 
@@ -41,15 +44,36 @@ write_boot_log() {
 	fi
 
 	mkdir -p "$bootlog_mount" 2>/dev/null || return 1
-	attempt=0
-	while [ ! -b "$bootlog_dev" ] && [ "$attempt" -lt "$bootlog_wait" ]; do
-		sleep 1
-		attempt=$((attempt + 1))
-	done
-	[ -b "$bootlog_dev" ] || return 1
-	if ! mount -t vfat -o rw,nosuid,nodev,noexec "$bootlog_dev" "$bootlog_mount"; then
-		return 1
+	mounted=0
+	# Tests may inject a loop-backed FAT device. Production never trusts a
+	# fixed mmcblk number: it scans only MMC devices marked removable=1.
+	if [ "$test_mode" = 1 ] && [ -n "$bootlog_dev_override" ]; then
+		if [ -b "$bootlog_dev_override" ] &&
+			mount -t vfat -o rw,sync,nosuid,nodev,noexec "$bootlog_dev_override" "$bootlog_mount"; then
+			mounted=1
+		fi
+	else
+		for sysdev in "$bootlog_sys_block_root"/mmcblk*; do
+			[ -r "$sysdev/removable" ] || continue
+			[ "$(cat "$sysdev/removable" 2>/dev/null)" = "1" ] || continue
+			disk=${sysdev##*/}
+			for syspart in "$bootlog_class_block_root"/"$disk"p*; do
+				[ -r "$syspart/partition" ] || continue
+				part=${syspart##*/}
+				candidate="$bootlog_dev_root/$part"
+				[ -b "$candidate" ] || continue
+				if mount -t vfat -o rw,sync,nosuid,nodev,noexec "$candidate" "$bootlog_mount"; then
+					mounted=1
+					break
+				fi
+			done
+			[ "$mounted" -eq 1 ] && break
+		done
 	fi
+	[ "$mounted" -eq 1 ] || {
+		rmdir "$bootlog_mount" 2>/dev/null || true
+		return 1
+	}
 	log_target="$bootlog_mount/pmOS-boot-log.txt"
 	{
 		echo "===== GT-I9500 postmarketOS boot diagnostic ====="
