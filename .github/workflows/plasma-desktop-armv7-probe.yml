@@ -1,0 +1,70 @@
+name: Probe KDE Plasma Desktop X11 on ARMv7
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/plasma-desktop-armv7-probe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Prepare probe workspace
+        run: mkdir -p "$RUNNER_TEMP/plasma-probe/root"
+
+      - name: Resolve the v24.12 ARMv7 OpenRC Plasma Desktop stack
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "$RUNNER_TEMP/plasma-probe:/probe" \
+            alpine:3.21 sh -euxc '
+              cat > /tmp/repositories <<EOF
+          https://dl-cdn.alpinelinux.org/alpine/v3.21/main
+          https://dl-cdn.alpinelinux.org/alpine/v3.21/community
+          https://pkgs.nura.eco/v24.12/postmarketos
+          https://pkgs.nura.eco/v24.12/postmarketos:systemd
+          EOF
+              apk --root /probe/root --initdb --arch armv7 \
+                --repositories-file /tmp/repositories --allow-untrusted \
+                add --no-cache --no-scripts \
+                postmarketos-ui-plasma-desktop-openrc \
+                postmarketos-base-ui-plasma-openrc \
+                postmarketos-base-ui-x11 \
+                plasma-workspace-x11 kwin xorg-server \
+                xf86-video-fbdev xf86-input-libinput
+              apk --root /probe/root info -v > /probe/packages.txt
+              {
+                echo "RESULT=DEPENDENCIES_RESOLVED"
+                echo "ARCH=armv7"
+                echo "CHANNEL=postmarketOS v24.12 / Alpine v3.21"
+                echo "SERVICE_MANAGER=OpenRC"
+                echo "PACKAGE_COUNT=$(wc -l < /probe/packages.txt)"
+                echo "ROOTFS_SIZE=$(du -sh /probe/root | cut -f1)"
+                echo "KEY_BINARIES:"
+                for f in \
+                  /usr/bin/kwin_x11 \
+                  /usr/bin/kwin_wayland \
+                  /usr/bin/startplasma-x11 \
+                  /usr/bin/startplasma-wayland \
+                  /usr/bin/Xorg \
+                  /usr/lib/xorg/modules/drivers/fbdev_drv.so; do
+                  if [ -e "/probe/root$f" ]; then echo "FOUND $f"; else echo "MISSING $f"; fi
+                done
+              } | tee /probe/report.txt
+            '
+
+      - name: Upload dependency-resolution report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plasma-desktop-armv7-x11-probe
+          path: |
+            ${{ runner.temp }}/plasma-probe/report.txt
+            ${{ runner.temp }}/plasma-probe/packages.txt
+          if-no-files-found: warn
+          retention-days: 14
