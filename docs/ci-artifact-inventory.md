@@ -36,6 +36,17 @@ The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fe
 
 ### Probe #14 — KWin X11 virtual-session smoke test passed
 
+### Probe #17 — KWin + Plasma shell virtual-session smoke test passed
+
+- Workflow: [#17 / 47287520862](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47287520862)
+- Artifact ID: 15817459085; ZIP size 15,903 bytes.
+- Explicitly added `plasma-desktop`, which supplies the default `org.kde.plasma.desktop` shell metadata missing from the earlier package list.
+- Package set: 479 ARMv7/OpenRC packages; 1.4 GiB unpacked.
+- Seven target ELF files and 189 unique ARM ELF objects passed recursive dependency closure.
+- Under QEMU + Xvfb (virtual 1080×1920 display, compositing disabled), both `kwin_x11 --replace` and `plasmashell --replace` remained alive together for 20 seconds.
+- This is a virtual X11 userspace smoke test only. It does not test a full login manager, GT-I9500 framebuffer/PowerVR, touch/mouse, physical RAM usage or stability.
+
+
 - Workflow: [#14 / 47286665469](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47286665469)
 - Artifact ID: 15818167422; ZIP size 13,708 bytes.
 - Package set: 442 ARMv7/OpenRC packages; 891.8 MiB unpacked.
