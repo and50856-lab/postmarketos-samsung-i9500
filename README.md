@@ -50,7 +50,7 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Restore original BOOT p9 after diagnostic image #24; the full live partition SHA-256 matched the original backup. The user is rebooting; confirmation of the latest LineageOS start is pending.
 - [x] Add best-effort early-initramfs logging to /pmOS-boot-log.txt on the FAT32 microSD. The host integration test mounts a real loop-backed FAT32 filesystem, writes and reads the log successfully (workflow #24).
 - [x] Re-run pmbootstrap validation after correcting the stale SHA-512 checksum for the pinned VFAT kernel config fragment; run #120 completed successfully.
-- [ ] Build a fresh standalone diagnostic image from the run #120 kernel and initramfs, with persistent early-userspace logging to removable FAT32 microSD.
+- [x] Build standalone diagnostic image #28 from the run #120 kernel and initramfs, with persistent early-userspace logging to removable FAT32 microSD; CI packaging and static checks passed. Physical boot remains untested.
 - [ ] Diagnose the physical reboot loop. The root cause is still unknown; no further handset boot test is authorized yet.
 
 ### Still outstanding
@@ -63,11 +63,11 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - [x] Confirm the new USERDATA loop-root integration workflow passes, including nested loop devices, ext4 label discovery, cleanup mount move and failure cases.
 - [ ] Establish the exact cause of the BUILD #91 / diagnostic #24 reboot loops. The diagnostic image reached a verified write/read-back but failed to reach its shell; bootloader handoff and kernel entry remain unverified. The standalone diagnostic initramfs now records early `/init` entry and kernel snapshots to `/pmOS-boot-log.txt` on a removable VFAT microSD only; it never mounts eMMC or USERDATA.
 - [ ] Validate display, touch, USB, Wi-Fi, Bluetooth, audio, power management and GPU.
-- [ ] Investigate a usable KDE Plasma Desktop stack after a minimal boot works.
+- [ ] Continue toward the stated long-term graphical target: Plasma Mobile. First establish a minimal boot, then validate the display/touch/input and ARMv7-compatible graphics stack needed by Plasma Mobile.
 
 See [boot image size and rootfs placement investigation](docs/boot-image-size-fit.md) for the 8 MiB boot-partition fit calculation and USERDATA-backed rootfs design. The loop-root hooks and host integration tests are implemented; actual handset boot/mount behavior and microSD logging remain unverified.
 
-The stale VFAT fragment checksum and CI cache-permission issue are both resolved. Run #120 successfully built the VFAT-enabled ARMv7 kernel and postmarketOS rootfs and passed static Android boot-image checks. This still does not prove physical boot. The next experiment is a standalone diagnostic image with removable-microSD logging so a failed display/console can be distinguished from failure to reach early userspace.
+The stale VFAT fragment checksum and CI cache-permission issue are both resolved. Run #120 successfully built the VFAT-enabled ARMv7 kernel and postmarketOS rootfs and passed static Android boot-image checks. This still does not prove physical boot. The standalone diagnostic image #28 now includes removable-microSD logging so a failed display/console can be distinguished from failure to reach early userspace. It has not been physically boot-tested.
 
 See [porting status](docs/porting-status.md), [CI artifact inventory](docs/ci-artifact-inventory.md), [boot image analysis](docs/actual-boot-image-analysis.md), [postmarketOS initramfs artifact inspection](docs/pmos-initramfs-analysis.md), and [board bring-up audit](docs/board-bringup-audit.md).
 
