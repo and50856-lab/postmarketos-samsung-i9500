@@ -224,9 +224,9 @@ jobs:
           # the abuild group. Then inspect and test the exact in-chroot identity.
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build_init --buildroot x86_64
           echo "=== native chroot cache and account state ==="
-          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" chroot --buildroot x86_64 sh -c 'id pmos; getent group abuild; stat -c "owner=%u:%g mode=%a path=%n" /var/cache/distfiles; chmod 0777 /var/cache/distfiles; stat -c "owner=%u:%g mode=%a path=%n" /var/cache/distfiles'
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" chroot --buildroot x86_64 -- sh -c 'id pmos; getent group abuild; stat -c "owner=%u:%g mode=%a path=%n" /var/cache/distfiles; chmod 0777 /var/cache/distfiles; stat -c "owner=%u:%g mode=%a path=%n" /var/cache/distfiles'
           echo "=== verify source-cache write as the actual native-chroot build user ==="
-          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" chroot --buildroot x86_64 --user sh -c 'id; : > /var/cache/distfiles/.pmos-chroot-write-test; rm -f /var/cache/distfiles/.pmos-chroot-write-test'
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" chroot --buildroot x86_64 --user -- sh -c 'id; : > /var/cache/distfiles/.pmos-chroot-write-test; rm -f /var/cache/distfiles/.pmos-chroot-write-test'
           # Remove stale lock files regardless of whether cache restore stored
           # them as regular files or symlinks. Preserve .part downloads.
           sudo find "$DISTFILES_CACHE" -maxdepth 1 -name '*.lock' -printf '%y %M %u:%g %p\\n' -delete
