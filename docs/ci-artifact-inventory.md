@@ -1,6 +1,6 @@
 # CI build and artifact inventory — GT-I9500
 
-Last checked: 2026-12-03  
+Last checked: 2026-12-04  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500  
 Default branch: `main`  
 This inventory covers the complete tracked workflow-run index and focuses on the pmbootstrap/kernel milestones relevant to boot preparation; older diagnostic runs are summarized below.
@@ -19,8 +19,35 @@ This inventory covers the complete tracked workflow-run index and focuses on the
 | [#51](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47060213023) | Success | Full rootfs/kernel/initramfs artifact uploaded; all checksums pass and private signing key excluded |
 | [#52](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061701534) | Success | Validated the fstab source file was added; this commit did not yet install it through the device APKBUILD |
 | [#53](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47061707628) | In progress at review | Tests the device APKBUILD fstab installation fix |
+| [#120](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47278517193) | Success | ARMv7 kernel, rootfs, LZMA initramfs, 8 MiB boot-image assembly and static handoff audit | 
+| [#123](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282133296) | Success | Rebuilt after removable-only logger hardening; verified updated device APK checksum, kernel, rootfs, initramfs, ext4 rootfs image and static boot-image handoff |
 
 The #45/#46 job logs show the kernel source and Linaro GCC 5.5 toolchain were fetched and unpacked successfully. The failure occurred while compiling the host Kconfig tool: ccache could not create `/home/pmos/.ccache/tmp/cpp_stdout.tmp.*`. The package-owned ccache fix was confirmed by #47/#48, where the kernel build completed. Those runs then installed rootfs and generated mkinitfs successfully, but rootfs archive export failed because the tar command ran without root permissions. The rootfs chroot also contained a mounted private signing-key directory under `/mnt/pmbootstrap`, so the export now runs tar with sudo and explicitly excludes `/mnt`.
+
+## Latest successful pmbootstrap artifacts
+
+### BUILD #123 — latest complete artifact (2026-12-04)
+
+- Workflow run: [#123 / 47282133296](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282133296)
+- Artifact: gt-i9500-postmarketos-boot-assets
+- Artifact ID: 15815229562
+- ZIP size: 84,414,691 bytes
+- SHA-256: 9e35afade7e08ab16462a45b17ae056f7feb170bd3172524d6748ccbc631750a
+- Kernel zImage: 4,159,976 bytes.
+- LZMA initramfs: 3,617,362 bytes.
+- Android legacy boot.img: 7,782,400 bytes; BOOT p9 capacity 8,388,608 bytes; remaining margin 606,208 bytes.
+- Rootfs ext4 image: 1 GiB, label pmOS_root; host-side ext4 validation passed.
+- The updated pmos-root-loop.sh SHA-512 was accepted by APKBUILD and the device package built successfully.
+- All static handoff checks passed. This is not a physical boot test and must not be flashed without a separate approved recovery plan.
+
+### Diagnostic image #28
+
+- Workflow run: [#28 / 47280543250](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47280543250)
+- Artifact: gt-i9500-early-userspace-diagnostic
+- Artifact ID: 15815720747
+- ZIP size: 21,755,824 bytes.
+- Uses the successful #120 kernel and a standalone early-userspace logger that writes only to a removable FAT32 microSD if the initramfs reaches /init.
+- Static packaging passed; the image has not been physically boot-tested.
 
 ## Successful pmbootstrap artifacts
 
@@ -69,14 +96,14 @@ The current `.github/workflows/pmbootstrap-validation.yml` contains steps to exp
 
 BUILD #51 successfully validated the complete rootfs export. Artifact ID `15696249173`, ZIP size 272,438,760 bytes, SHA-256 `0dd239da875c6e599b861a0d68a64cc53a4a2c7f630081794353d6af34b074cd`. The ZIP includes a 238,146,107-byte rootfs tarball and all kernel/initramfs assets; all six SHA256SUMS entries pass. The private signing-key mount is excluded. See [BUILD #51 artifact inspection](build-51-artifact-analysis.md).
 
-The next CI check is the fstab fix: BUILD #51 rootfs has only comments in `/etc/fstab`, so initramfs waits for a `pmOS_boot` partition after mounting `pmOS_root`. Runs #52/#53 test installing a tmpfs `/tmp` entry so that this fallback is skipped for the Android-boot.img layout.
+The device-specific fstab fix is installed in the current rootfs. Run #123 completed the rootfs install and static boot-image validation with the updated device package.
 
-## New boot-image size finding\n\nThe live audit confirms BOOT and RECOVERY are each 8 MiB. BUILD #51 kernel (4,139,232 bytes) plus gzip initramfs (6,578,273 bytes), with the 2,048-byte Android page geometry, would require 10,723,328 bytes and cannot fit. A PC-side LZMA + ext4-only pruning proof of concept reduced the ramdisk to 3,614,480 bytes and yields a calculated 7,757,824-byte Android boot image, leaving 630,784 bytes. This is not yet generated reproducibly by CI or boot-tested. See [boot image size and rootfs placement investigation](boot-image-size-fit.md).\n\n## What remains unverified
+## Current boot-image size finding\n\nThe live audit confirms BOOT and RECOVERY are each 8 MiB. Run #123 reproducibly generated a 7,782,400-byte Android legacy boot.img from a 4,159,976-byte kernel and 3,617,362-byte LZMA initramfs, leaving 606,208 bytes in BOOT p9. Header geometry, payload round-trip, checksums and static handoff checks passed. This remains packaging/static validation only; no physical boot has succeeded. See [boot image size and rootfs placement investigation](boot-image-size-fit.md).\n\n## What remains unverified
 
-- Complete downloadable rootfs archive from the current workflow.
-- Android boot-image assembly and validation.
-- Actual bootloader ATAG/DT handoff and runtime command line.
-- Initramfs handoff and eMMC discovery on the handset.
-- Any successful boot or working hardware feature.
+- Actual bootloader ATAG/DT handoff and runtime command line on the handset.
+- Whether the kernel reaches initramfs /init and discovers the intended rootfs on the phone.
+- Physical boot of diagnostic image #28 and the production postmarketOS rootfs.
+- Display/backlight, touchscreen/mouse, Xorg framebuffer, KWin X11, GPU, Wi-Fi, audio, power management and other hardware features.
+- A successful physical postmarketOS boot.
 
 A green CI run means its listed build checks passed. It does not mean the phone has booted postmarketOS.
