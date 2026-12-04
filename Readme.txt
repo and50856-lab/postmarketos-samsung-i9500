@@ -2472,20 +2472,24 @@ is still pending; do not mark the package build verified until that run finishes
 ### KDE Plasma Desktop on ARMv7 — preliminary package check
 
 The project's target remains the classic KDE Plasma Desktop, not Plasma Mobile.
-Initial package research found:
+Current package research found:
 - Alpine edge publishes plasma-desktop for ARMv7:
   https://pkgs.alpinelinux.org/package/edge/community/armv7/plasma-desktop
-- The currently indexed Alpine edge KWin package results do not show an ARMv7
-  build, while the older Alpine v3.22 repository did publish KWin 6.3.6 for
-  ARMv7:
-  https://pkgs.alpinelinux.org/package/v3.22/community/armv7/kwin
+- Nura's main package index publishes ARMv7 builds of KWin 6.8.3 and
+  Plasma Workspace 6.8.3:
+  https://pkgs.nura.eco/packages?arch=&branch=main&maintainer=team%2Fkde&name=&origin=&page=2&repo=
+- Nura's main ARMv7 repository publishes the Plasma base UI and its OpenRC
+  variant. The desktop UI package visible in the current ARMv7 listing is
+  the systemd-specific variant:
+  https://pkgs.nura.eco/packages?arch=armv7&branch=main&maintainer=&name=&origin=&page=54&repo=
 
-This indicates a possible version/repository mismatch in the compositor
-dependency chain. It is not yet proof that the complete Plasma Desktop
-session can be installed with the exact pmaports snapshot used by this port.
-Before changing pmbootstrap's ui=none build setting, check a consistent
-ARMv7 package snapshot, KWin/Qt6 dependency resolution, the PowerVR SGX544MP3
-graphics path and the 2 GiB memory budget.
+So the KDE runtime components are available for ARMv7; the earlier apparent
+KWin version gap was caused by looking only at the Alpine edge package index
+instead of Nura's postmarketOS package repository. This still does not prove
+that the exact desktop UI integration can be selected with this port's
+OpenRC setup. Before changing pmbootstrap's ui=none build setting, verify
+the current pmaports UI definition/service setup, then test KWin against the
+PowerVR SGX544MP3 graphics path and the 2 GiB memory budget.
 
 ### Current safety boundary
 
