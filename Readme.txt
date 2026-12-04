@@ -2518,8 +2518,8 @@ availability lead. The current Nura main ARMv7 base-ui-x11 package explicitly
 depends on xf86-video-fbdev and xf86-input-libinput, and an ARMv7 OpenRC Xfce
 UI package uses Xorg, confirming that the fbdev X11 infrastructure exists in
 the package ecosystem:
-https://pkgs.nura.eco/package/main/postmarketos/armv7/postmarketos-base-ui-x11
-https://pkgs.nura.eco/package/main/postmarketos/armv7/postmarketos-ui-xfce4-openrc
+https://pkgs.nura.eco/package/v24.12/postmarketos/armv7/postmarketos-base-ui-x11
+https://pkgs.nura.eco/package/v24.12/postmarketos/armv7/postmarketos-ui-xfce4-openrc
 Actual panel/input/mouse support, KWin X11 startup and performance still need
 testing.
 
