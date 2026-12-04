@@ -155,7 +155,7 @@ jobs:
           # distfile from an older run. Remove every cached copy of this pinned
           # fragment so abuild must fetch the exact immutable raw-GitHub URL again.
           echo "=== Removing stale cached config fragment distfiles ==="
-          find "$RUNNER_TEMP/pmb-work" -type f -name 'config-postmarketos.fragment*' -print -delete
+          sudo find "$RUNNER_TEMP/pmb-work" -type f -name 'config-postmarketos.fragment*' -print -delete
 
           set +e
           timeout --signal=INT --kill-after=60s 50m "$PMBOOTSTRAP" --timeout=3600 --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --lax linux-postmarketos-samsung-i9500 2>&1 | tee "$RUNNER_TEMP/kernel-build.log" &
