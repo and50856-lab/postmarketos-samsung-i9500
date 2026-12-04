@@ -359,6 +359,13 @@ jobs:
           echo "Checking APK metadata before rootfs installation"
           tar -xOf "$INITRAMFS_APK" .PKGINFO | grep -E '^(pkgname|pkgver|arch) = '
           echo "pmbootstrap ARMv7 package repository contains the patched initramfs APK"
+          echo "=== Re-index local packages after the forced noarch rebuild ==="
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" index
+          echo "=== Verify the local package index resolves the patched initramfs package ==="
+          find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'APKINDEX*' -print
+          INDEX_FILE="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'APKINDEX*' -print -quit)"
+          test -n "$INDEX_FILE"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" postmarketos-initramfs
 
       - name: Build a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs
         run: |
@@ -371,7 +378,7 @@ jobs:
           # through tee can leave the pipeline waiting on inherited pipe FDs
           # from pmbootstrap child processes after timeout has already fired.
           set +e
-          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --add=plasma-desktop --password="$ROOTFS_PASSWORD" > "$RUNNER_TEMP/rootfs-install.log" 2>&1 &
+          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --add=plasma-desktop,postmarketos-initramfs --password="$ROOTFS_PASSWORD" > "$RUNNER_TEMP/rootfs-install.log" 2>&1 &
           install_pid=$!
           tail --pid="$install_pid" -n 0 -f "$RUNNER_TEMP/rootfs-install.log"
           wait "$install_pid"
@@ -386,8 +393,15 @@ jobs:
             tail -n 400 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== last 500 lines of pmbootstrap work log ==="
             tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            echo "=== installed initramfs package record (if package transaction reached it) ==="
+            ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
+            if [ -s "$ROOTFS/lib/apk/db/installed" ]; then
+              awk 'BEGIN { RS=""; ORS="\\n\\n" } /^P:postmarketos-initramfs$/ { print }' "$ROOTFS/lib/apk/db/installed" || true
+              echo "=== installed mkinitfs file list ==="
+              sed -n '1,160p' "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files" 2>/dev/null || true
+            fi
             echo "=== rootfs package and filesystem state ==="
-            find "$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500" -maxdepth 3 -type f -name 'APKINDEX*' -o -name 'world' 2>/dev/null | head -n 100 || true
+            find "$ROOTFS" -maxdepth 3 -type f \( -name 'APKINDEX*' -o -name 'world' \) 2>/dev/null | head -n 100 || true
             df -h "$RUNNER_TEMP"
             exit "$status"
           fi
@@ -401,9 +415,16 @@ jobs:
           KERNEL_RELEASE="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.release"
           SYSTEM_MAP="$ROOTFS/boot/System.map-postmarketos-samsung-i9500"
           KERNEL_MODULES="$ROOTFS/usr/lib/modules"
-          echo "=== Checking installed KDE Plasma Desktop X11 package set ==="
+          echo "=== Verifying the locally rebuilt initramfs package was installed ==="
           APK_DB="$ROOTFS/lib/apk/db/installed"
           test -s "$APK_DB"
+          awk 'BEGIN { RS=""; found=0 } /^P:postmarketos-initramfs$/ { print; if ($0 ~ /V:3\\.4\\.7-r1/) found=1 } END { if (!found) exit 1 }' "$APK_DB"
+          grep -Fxq "/sbin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"
+          if grep -Fxq "/usr/bin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"; then
+            echo "ERROR: rootfs still contains the stale /usr/bin/blkid file list"
+            exit 1
+          fi
+          echo "=== Checking installed KDE Plasma Desktop X11 package set ==="
           for package in postmarketos-ui-plasma-desktop-openrc plasma-desktop plasma-workspace-x11 kwin xorg-server xf86-video-fbdev xf86-input-libinput; do
             grep -Fqx "P:$package" "$APK_DB" || { echo "ERROR: missing required Plasma/X11 package $package"; exit 1; }
           done
