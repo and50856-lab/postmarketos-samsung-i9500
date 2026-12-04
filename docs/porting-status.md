@@ -3,13 +3,13 @@
 Last reviewed: 2026-12-04  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-## Historical milestone — BUILD #69 (superseded by the 2026-12-03 #106 / #24 results)
+## Historical milestone — BUILD #69 (superseded by pmbootstrap #123 / diagnostic #29)
 
 CI now generates a complete Android legacy boot.img from the built ARMv7 kernel and pruned LZMA initramfs. The 7,757,824-byte image fits the 8 MiB BOOT partition with 630,784 bytes of static margin. Header geometry, payload round-trip, legacy SHA-1 ID and artifact checksums pass. Static comparison against the supplied stock boot-image metadata confirms matching legacy header version, page size, kernel/ramdisk load addresses and second-stage size. The candidate kernel source's ATAG offset also matches the generated header tags address. This is packaging and static source/config compatibility only; the Samsung bootloader handoff and actual device boot remain unverified.
 
 Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47078066638
 
-## Current verified state — pmbootstrap #123 and diagnostic #28 (2026-12-04)
+## Current verified state — pmbootstrap #123 and diagnostic #29 (2026-12-04)
 
 - pmbootstrap validation run #123 passed after the production USERDATA-hook
   logger was hardened to scan only removable MMC. The updated device package
@@ -24,10 +24,15 @@ Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/470
   BOOT partition, leaving 606,208 bytes of margin. Kernel zImage is 4,159,976
   bytes; LZMA initramfs is 3,617,362 bytes. Static GT-I9500 boot handoff,
   kernel config and payload checksum checks passed.
-- Standalone diagnostic image #28 was built from the successful #120 kernel
-  and initramfs. Artifact #15815720747:
-  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47280543250/artifacts/15815720747
-  It has not been boot-tested on the physical handset.
+- Standalone diagnostic image #29 was rebuilt from the exact #123 kernel.
+  Source run ID and kernel SHA-256 are embedded in SOURCE-BUILD.txt. The kernel
+  is 4,159,976 bytes (SHA-256
+  bb6a3bb55e24c55796adaed9c9dfcbaeab6849950d2bbcb7451aee656c08370b); the
+  diagnostic boot.img is 5,445,632 bytes, leaving 2,942,976 bytes in BOOT p9.
+  Artifact #15816965789 (ZIP 21,749,467 bytes; SHA-256
+  c65fccb2c777bdce8f651a0fa2eae6ff68135d0ac4e54ccb9cd4bae6a7cd5c9b):
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47284047216/artifacts/15816965789
+  Static handoff checks passed; it has not been boot-tested on the physical handset.
 - USERDATA loop-root host integration tests passed (workflow #31), including
   the removable-only logger test. The test uses two FAT32 loop devices to
   verify that a non-removable eMMC-like device is never selected for logging.
