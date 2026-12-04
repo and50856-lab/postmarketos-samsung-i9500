@@ -114,12 +114,12 @@ jobs:
           files_text = files_text.replace("/usr/bin/blkid", "/sbin/blkid")
           files_path.write_text(files_text)
           apkbuild = apkbuild_path.read_text()
-          checksum_pattern = re.compile(r"(?m)^([0-9a-f]{128})([ \\t]+00-initramfs-base\\.files)$")
+          checksum_pattern = re.compile(r"(?m)^([0-9a-f]{128})([ \t]+00-initramfs-base\.files)$")
           if len(checksum_pattern.findall(apkbuild)) != 1:
               raise SystemExit("Could not locate unique SHA-512 entry for 00-initramfs-base.files")
           digest = hashlib.sha512(files_path.read_bytes()).hexdigest()
-          apkbuild = checksum_pattern.sub(digest + r"\\2", apkbuild)
-          pkgrel_pattern = re.compile(r"(?m)^pkgrel=(\\d+)$")
+          apkbuild = checksum_pattern.sub(digest + r"\2", apkbuild)
+          pkgrel_pattern = re.compile(r"(?m)^pkgrel=(\d+)$")
           match = pkgrel_pattern.search(apkbuild)
           if not match:
               raise SystemExit("Could not locate postmarketos-initramfs pkgrel")
