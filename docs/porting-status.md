@@ -40,8 +40,11 @@ Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/470
   is not an ARM64 ABI or CPU mode. The rootfs image builder disables
   metadata_csum because the pinned kernel does not support it for RW mounts.
 - BUILD #91 and diagnostic image #24 caused physical reboot-loop symptoms.
-  The original BOOT p9 was restored and SHA-256 verified. The cause remains
-  unknown. No successful postmarketOS boot is confirmed.
+  The original BOOT p9 was restored from the verified microSD backup and its
+  SHA-256 matched. The restore command has been executed. The latest reboot
+  after the #24 restore still needs confirmation; the earlier restore after
+  BUILD #91 did boot LineageOS. The cause remains unknown. No successful
+  postmarketOS boot is confirmed.
 - No phone partitions have been modified by CI. Preserve LineageOS, TWRP,
   BOOT/RECOVERY backups and USERDATA; no further phone writes are authorized.
 
