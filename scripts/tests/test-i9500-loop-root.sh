@@ -9,6 +9,7 @@ OUTER_LOOP=""
 INNER_LOOP=""
 BAD_LOOP=""
 BOOTLOG_LOOP=""
+EMMC_LOOP=""
 MOUNTED=""
 
 cleanup() {
@@ -16,6 +17,7 @@ cleanup() {
   if [[ -n "$INNER_LOOP" ]]; then losetup --detach "$INNER_LOOP" 2>/dev/null; fi
   if [[ -n "$BAD_LOOP" ]]; then losetup --detach "$BAD_LOOP" 2>/dev/null; fi
   if [[ -n "$BOOTLOG_LOOP" ]]; then losetup --detach "$BOOTLOG_LOOP" 2>/dev/null; fi
+  if [[ -n "$EMMC_LOOP" ]]; then losetup --detach "$EMMC_LOOP" 2>/dev/null; fi
   for mount_path in "$WORK/sysroot/.pmos-userdata" "$WORK/mnt-hook" "$WORK/mnt-seed" "$WORK/bootlog-mount"; do
     if findmnt -rn -M "$mount_path" >/dev/null 2>&1; then
       umount "$mount_path" 2>/dev/null || umount -l "$mount_path" 2>/dev/null
@@ -170,6 +172,43 @@ grep -Fq "Event: INITRAMFS_HOOK_ENTERED" "$WORK/bootlog-mount/pmOS-boot-log.txt"
 grep -Fq "Event: FATAL: USERDATA block device did not appear" "$WORK/bootlog-mount/pmOS-boot-log.txt"
 umount "$WORK/bootlog-mount"
 echo "PASS: real FAT32 microSD-style filesystem receives and retains boot log"
+
+# Production logging must ignore a FAT-formatted non-removable eMMC partition
+# and write only to a FAT32 partition under an MMC device marked removable=1.
+truncate -s 64M "$WORK/fake-emmc.img"
+mkfs.vfat -F 32 "$WORK/fake-emmc.img" >/dev/null
+EMMC_LOOP="$(losetup --find --show "$WORK/fake-emmc.img")"
+mkdir -p "$WORK/fake-sys/block/mmcblk0" "$WORK/fake-sys/block/mmcblk1" \
+  "$WORK/fake-class/mmcblk0p1" "$WORK/fake-class/mmcblk1p1" "$WORK/fake-dev"
+printf '0\n' > "$WORK/fake-sys/block/mmcblk0/removable"
+printf '1\n' > "$WORK/fake-sys/block/mmcblk1/removable"
+printf '1\n' > "$WORK/fake-class/mmcblk0p1/partition"
+printf '1\n' > "$WORK/fake-class/mmcblk1p1/partition"
+ln -s "$EMMC_LOOP" "$WORK/fake-dev/mmcblk0p1"
+ln -s "$BOOTLOG_LOOP" "$WORK/fake-dev/mmcblk1p1"
+printf 'buildvariant=userdebug\n' > "$WORK/cmdline"
+env \
+  PMOS_LOOPROOT_CMDLINE_FILE="$WORK/cmdline" \
+  PMOS_LOOPROOT_USERDATA_DEV="$WORK/not-a-block-device" \
+  PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \
+  PMOS_LOOPROOT_STATE_FILE="$WORK/state" \
+  PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \
+  PMOS_LOOPROOT_WAIT_SECONDS=0 \
+  PMOS_BOOTLOG_MOUNT="$WORK/bootlog-mount" \
+  PMOS_BOOTLOG_SYS_BLOCK_ROOT="$WORK/fake-sys/block" \
+  PMOS_BOOTLOG_CLASS_BLOCK_ROOT="$WORK/fake-class" \
+  PMOS_BOOTLOG_DEV_ROOT="$WORK/fake-dev" \
+  sh "$HOOK"
+mount -t vfat "$BOOTLOG_LOOP" "$WORK/bootlog-mount"
+grep -Fq "Event: INITRAMFS_HOOK_ENTERED" "$WORK/bootlog-mount/pmOS-boot-log.txt"
+umount "$WORK/bootlog-mount"
+mount -t vfat "$EMMC_LOOP" "$WORK/bootlog-mount"
+if [[ -e "$WORK/bootlog-mount/pmOS-boot-log.txt" ]]; then
+  echo "ERROR: production boot logger wrote to non-removable eMMC" >&2
+  exit 1
+fi
+umount "$WORK/bootlog-mount"
+echo "PASS: production boot logger writes only to removable MMC, never non-removable eMMC"
 
 # A block device with no ext4 filesystem must fail at the USERDATA mount step.
 truncate -s 16M "$WORK/invalid-userdata.img"
