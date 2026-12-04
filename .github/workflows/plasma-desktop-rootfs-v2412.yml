@@ -391,7 +391,7 @@ jobs:
           MKINITFS_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'postmarketos-mkinitfs-*.apk' -print -quit)"
           test -n "$MKINITFS_APK"
           echo "Verifying the compatibility symlink is really inside the mkinitfs APK"
-          tar -xOf "$MKINITFS_APK" data.tar.gz | tar -tvzf - | grep -F 'usr/bin/blkid -> /sbin/blkid'
+          tar -tvf "$MKINITFS_APK" | grep -F 'usr/bin/blkid -> /sbin/blkid'
           echo "Patched postmarketos-mkinitfs package: $MKINITFS_APK"
 
           echo "The v24.12 initramfs file list uses /sbin/blkid; add a temporary /usr/bin compatibility symlink for staged APK triggers."
