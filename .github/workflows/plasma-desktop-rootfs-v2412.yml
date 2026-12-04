@@ -93,7 +93,9 @@ jobs:
           set -euo pipefail
           echo "Initializing pmbootstrap with default answers (bounded input)"
           set +e
-          { printf 'v24.12\n'; for _ in $(seq 1 64); do printf '\n'; done; } | "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" -y init --shallow-initial-clone 2>&1 | tee "$RUNNER_TEMP/pmbootstrap-init.log"
+          # init prompts for work path, pmaports path, then release channel.
+          # Keep the first two defaults and explicitly select v24.12 third.
+          { printf '\n\n'; printf 'v24.12\n'; for _ in $(seq 1 64); do printf '\n'; done; } | "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" -y init --shallow-initial-clone 2>&1 | tee "$RUNNER_TEMP/pmbootstrap-init.log"
           status=${PIPESTATUS[1]}
           set -e
           if [ "$status" -ne 0 ]; then
