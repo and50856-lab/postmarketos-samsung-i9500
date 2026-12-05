@@ -90,7 +90,7 @@ jobs:
           source = path.read_text()
           needle = '    pmb.helpers.run.root(["ln", "-s", "/native/lib/" + musl, musl_link])\n'
           replacement = (
-              '    pmb.helpers.run.root(["mkdir", "-p", musl_link.rsplit("/", 1)[0]])\n'
+              '    pmb.helpers.run.root(["mkdir", "-p", os.fspath(musl_link.parent)])\n'
               + needle
           )
           if source.count(needle) != 1:
@@ -98,7 +98,7 @@ jobs:
           path.write_text(source.replace(needle, replacement, 1))
           print("Patched pmbootstrap to create the foreign buildroot musl-loader parent directory")
           PY
-          grep -n -B2 -A2 'musl_link.rsplit' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/mount.py"
+          grep -n -B2 -A2 'musl_link.parent' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/mount.py"
           # pmbootstrap normally upgrades locally built APKs only after its
           # main apk add transaction. Package triggers run during that first
           # transaction, so install the locally rebuilt mkinitfs APK in the
