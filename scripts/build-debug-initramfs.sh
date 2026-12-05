@@ -156,7 +156,7 @@ echo "Detected memory:"
 grep -E 'MemTotal|MemFree|MemAvailable' /proc/meminfo 2>/dev/null || true
 echo
 echo "Detected CPU:"
-grep -E '^(Processor|model name|CPU architecture|BogoMIPS)' /proc/cpuinfo 2>/dev/null | head -n 8 || true
+grep -E '^(Processor|model name|CPU architecture|BogoMIPS)' /proc/cpuinfo 2>/dev/null | sed -n '1,8p' || true
 echo
 echo "Block devices (read-only listing):"
 cat /proc/partitions 2>/dev/null || true
