@@ -1,8 +1,8 @@
-name: Legacy ARMHF kernel APK experiment (historical)
+name: Standalone ARMv7 kernel APK experiment (manual)
 
 on:
-  # Historical ARMHF experiment only. The active target is postmarketOS armv7
-  # and is built/validated by pmbootstrap-validation.yml.
+  # Manual cross-build fallback for the active postmarketOS armv7 target.
+  # The primary supported build remains pmbootstrap-validation.yml.
   workflow_dispatch:
 
 permissions:
@@ -21,21 +21,21 @@ jobs:
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/input:ro" \
             -v "$RUNNER_TEMP/kernel-apk-output:/output" \
-            alpine:edge sh -euxc '
+            alpine:3.21 sh -euxc '
               apk add --no-cache abuild alpine-sdk bash bc bison curl flex git gcompat openssl-dev perl python3 xz
-              mkdir -p /work/aport /work/repo /tmp/armhf-root
+              mkdir -p /work/aport /work/repo /tmp/armv7-root
               cp -a /input/device/testing/linux-postmarketos-samsung-i9500/. /work/aport/
               # This package has no target-side makedepends. Create an empty
               # ARMHF package database; do not fetch target indexes just to
               # initialise the cross-build sysroot.
               mkdir -p /tmp/armhf-root/etc/apk
-              apk --root /tmp/armhf-root --arch armhf add --initdb
+              apk --root /tmp/armv7-root --arch armv7 --initdb add
               cd /work/aport
               export PACKAGER="postmarketOS CI <ci@example.invalid>"
               export REPODEST=/work/repo
-              export CARCH=armhf
+              export CARCH=armv7
               export CHOST=armv7-alpine-linux-musleabihf
-              export CBUILDROOT=/tmp/armhf-root
+              export CBUILDROOT=/tmp/armv7-root
               abuild-keygen -a -n
               export PACKAGER_PRIVKEY="$(find /root/.config/abuild -maxdepth 1 -type f -name "*.rsa" ! -name "*.rsa.pub" -print -quit)"
               test -n "$PACKAGER_PRIVKEY"
@@ -47,7 +47,7 @@ jobs:
               apk_file="$(find /work/repo -type f -name "*.apk" -print -quit)"
               test -n "$apk_file"
               # Reject packages with host architecture metadata or an invalid kernel payload.
-              tar -xOzf "$apk_file" .PKGINFO | grep -Fx "arch = armhf"
+              tar -xOzf "$apk_file" .PKGINFO | grep -Fx "arch = armv7"
               mkdir -p /tmp/apk-verify
               tar -xzf "$apk_file" -C /tmp/apk-verify boot/vmlinuz-postmarketos-samsung-i9500 usr/lib/modules/3.4.113 usr/share/kernel/postmarketos-samsung-i9500
               file /tmp/apk-verify/boot/vmlinuz-postmarketos-samsung-i9500 | grep -F "ARM boot executable zImage"
