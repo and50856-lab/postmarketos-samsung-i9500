@@ -370,7 +370,7 @@ jobs:
               "# The OpenRC modules service reads /usr/lib/modules-load.d at boot.\n"
               "# Enable it in sysinit instead of probing the GitHub runner kernel.\n"
               "if [ -x /sbin/rc-update ] && [ -e /etc/init.d/modules ]; then\n"
-              "    /sbin/rc-update add modules sysinit || true\n"
+              "    /sbin/rc-update add modules boot || true\n"
               "fi\n"
               "exit 0\n"
           )
@@ -655,7 +655,7 @@ jobs:
           grep -Fq "modules-load.d/kio-fuse.conf" "$PMAPORTS/main/kio-fuse/APKBUILD"
           grep -Fxq "exit 0" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
           grep -Fq "OpenRC modules service" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
-          grep -Fq "rc-update add modules sysinit" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
+          grep -Fq "rc-update add modules boot" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
           timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kio-fuse
           KIO_FUSE_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'kio-fuse-*.apk' -print -quit)"
           test -n "$KIO_FUSE_APK"
@@ -664,7 +664,7 @@ jobs:
           KIO_FUSE_POST_INSTALL="$(tar -xOf "$KIO_FUSE_APK" .post-install)"
           printf '%s\n' "$KIO_FUSE_POST_INSTALL"
           grep -Fq "OpenRC modules service" <<<"$KIO_FUSE_POST_INSTALL"
-          grep -Fq "rc-update add modules sysinit" <<<"$KIO_FUSE_POST_INSTALL"
+          grep -Fq "rc-update add modules boot" <<<"$KIO_FUSE_POST_INSTALL"
           if grep -Eq '^[[:space:]]*modprobe[[:space:]]+fuse' <<<"$KIO_FUSE_POST_INSTALL"; then
             echo "ERROR: kio-fuse APK still tries to modprobe the build host during rootfs installation"
             exit 1
@@ -879,7 +879,8 @@ jobs:
           grep -Fqx 'CONFIG_FUSE_FS=m' "$KERNEL_CONFIG"
           test -s "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf"
           grep -Fxq "fuse" "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf"
-          test -e "$ROOTFS/etc/runlevels/sysinit/modules"
+          test -e "$ROOTFS/etc/runlevels/boot/modules"
+          test "$(readlink "$ROOTFS/etc/runlevels/boot/modules")" = "/etc/init.d/modules"
           grep -Fqx 'CONFIG_CMDLINE_EXTEND=y' "$KERNEL_CONFIG"
           ls -lh "$KERNEL_IMAGE" "$KERNEL_CONFIG" "$KERNEL_RELEASE" "$SYSTEM_MAP"
           echo "=== Exporting kernel image, config, System.map and modules ==="
