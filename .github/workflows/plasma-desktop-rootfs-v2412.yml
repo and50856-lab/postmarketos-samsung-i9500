@@ -156,7 +156,7 @@ jobs:
               [ -d "$dir" ] || continue
               find "$dir" -type f -name '*.files' -print | while IFS= read -r list; do
                   while IFS= read -r entry || [ -n "$entry" ]; do
-                      case "$entry" in ""|\#*) continue ;; esac
+                      case "$entry" in ""|#*) continue ;; esac
                       src=${entry%%:*}
                       case "$src" in
                           /sbin/*|/usr/sbin/*)
@@ -192,7 +192,7 @@ jobs:
           path.write_text(source.replace(needle, replacement, 1))
           print("Patched pmbootstrap initfs.build to validate/fix the actual rootfs file list immediately before mkinitfs")
           PY
-          grep -n -B2 -A3 'Alpine v3.21 ARMv7 installs blkid and btrfs' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/initfs.py"
+          grep -n -B2 -A3 'partially usr-merged rootfs' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/initfs.py"
           python3 -m py_compile "$RUNNER_TEMP/pmbootstrap/pmb/chroot/initfs.py"
           echo "Verified patched pmbootstrap initfs.py Python syntax before installation"
           python3 -m venv "$RUNNER_TEMP/pmb-venv"
