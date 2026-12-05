@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pmbootstrap-validation.yml/runs?status=success&per_page=50" --jq ".workflow_runs[] | select(.head_branch == \"$GITHUB_REF_NAME\") | .id" | head -n 1)"
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pmbootstrap-validation.yml/runs?status=success&per_page=50" --jq ".workflow_runs | map(select(.head_branch == \"$GITHUB_REF_NAME\")) | .[0].id // empty")"
           test -n "$run_id"
           echo "Using successful GT-I9500 pmbootstrap run: $run_id"
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-postmarketos-boot-assets --dir "$RUNNER_TEMP/pmos-artifact"
