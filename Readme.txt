@@ -3517,3 +3517,12 @@ No physical boot has been tested. No phone partitions have been written or flash
 - Fix committed in `1cf5123499c06bc31e4264e7635cdcd05b32673e`: immediately before mkinitfs, create `/usr/bin/btrfs -> /sbin/btrfs` only if the canonical path is absent, then assert it is executable. The post-install checks verify the alias target while retaining the real `/sbin` directory and original binary.
 - This is a compatibility alias, not a move or replacement of the Alpine binary. Run #136 was superseded after its diagnostic quoting failure in #135; the corrected fix is being validated by the next workflow run. Do not call it successful until mkinitfs completes.
 - No bootable artifact has yet been confirmed and no phone partition was written or flashed.
+
+
+## 2026-12-05: mkinitfs Btrfs compatibility and diagnostic correction
+
+- Build run #137 (`1cf5123`) confirmed that `/sbin/btrfs` is a real executable and `/usr/bin/btrfs -> /sbin/btrfs` resolves correctly inside the ARMv7 rootfs. The installed initramfs-extra file list contains `/sbin/btrfs` and no stale `/usr/bin/btrfs` entry.
+- Run #137 did **not** validate mkinitfs: the preflight diagnostic stopped first because Alpine BusyBox `od` rejected the combined `-tx1c` format (`invalid type string 'x1c'`). This was a diagnostic-command failure, not a Btrfs or kernel failure.
+- Commit `3e371a6` replaces that unsupported `od` invocation with `sed -n 'l'`, which displays escaped line endings without relying on GNU `od` extensions. The Btrfs compatibility symlink and real `/sbin` directory are unchanged.
+- Build run #138 (`3e371a6`) is the active validation run. The next required proof is successful `mkinitfs` execution and inspection of the generated initramfs archive to confirm the Btrfs executable is present at the expected path.
+- No bootable artifact is claimed until the complete workflow succeeds. No phone partition was modified or flashed.
