@@ -2985,7 +2985,9 @@ The Plasma workflow now:
   that setting and refreshes the corresponding SHA-512 checksum.
 
 Kernel APKBUILD source/checksum validation passed in run #21 on commit
-`b95af3908f04`.
+`b95af3908f04`. Independent validation run #127
+(`47492709174`) has also completed the ARMv7 kernel build with the
+FUSE-enabled config; its separate `ui=none` rootfs validation is running.
 
 ### Current verification status
 
