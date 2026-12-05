@@ -28,6 +28,8 @@ jobs:
         run: |
           TOOLCHAIN_URL="https://developer.arm.com/-/cdn-downloads/permalink/legacy-linaro-gnu-toolchains/5.5-2017.10/gcc-linaro-5.5.0-2017.10-x86_64_arm-linux-gnueabihf.tar.xz"
           curl -fL "$TOOLCHAIN_URL" -o /tmp/arm-toolchain.tar.xz
+          EXPECTED_TOOLCHAIN_SHA512=587c1b55fe446f1440a343fe880095186f84bfd500f27fceb14cb3af7109f909af2e14121fac79bd48f9d2c01891d7f931188c9cfc7fddaa17d01b3e00219a88
+          echo "$EXPECTED_TOOLCHAIN_SHA512  /tmp/arm-toolchain.tar.xz" | sha512sum --check -
           mkdir -p "$RUNNER_TEMP/arm-toolchain"
           tar -xJf /tmp/arm-toolchain.tar.xz -C "$RUNNER_TEMP/arm-toolchain" --strip-components=1
           echo "$RUNNER_TEMP/arm-toolchain/bin" >> "$GITHUB_PATH"
