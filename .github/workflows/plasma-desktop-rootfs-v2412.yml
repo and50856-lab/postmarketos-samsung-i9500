@@ -170,6 +170,7 @@ jobs:
           # back to /usr/bin/<tool> (the symlink itself), causing ELOOP in
           # depmod, udevadm and modprobe during APK triggers.
           # A real /sbin directory plus /bin -> /usr/bin preserves these links.
+          # This is intentional compatibility for Alpine v3.21 packages, not a workaround to skip kmod.
           python3 - "$RUNNER_TEMP/pmaports/pmaports.cfg" <<'PY'
           import re
           import sys
