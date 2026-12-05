@@ -157,17 +157,27 @@ jobs:
           # Do not package a second blkid command provider: defer this early
           # trigger; pmbootstrap's explicit initfs stage runs after installation.
           trigger = trigger_path.read_text()
-          guard = 'if [ -x /sbin/blkid ] && grep -Fxq "/sbin/blkid" /usr/share/mkinitfs/files/00-initramfs-base.files; then\n\t/usr/sbin/mkinitfs\nelse\n\techo "Skipping early mkinitfs trigger: initramfs package is not ready yet"\nfi'
-          if "/usr/sbin/mkinitfs" not in trigger:
-              raise SystemExit("Could not locate mkinitfs trigger invocation")
-          if guard not in trigger:
-              trigger = trigger.replace("/usr/sbin/mkinitfs", guard, 1)
-          trigger_path.write_text(trigger)
+          lines = trigger.splitlines()
+          invocations = [
+              i for i, line in enumerate(lines)
+              if re.fullmatch(r"\\s*(?:exec\\s+)?/usr/sbin/mkinitfs\\s*", line)
+          ]
+          if len(invocations) != 1:
+              raise SystemExit(f"Expected one plain mkinitfs trigger invocation, found {len(invocations)}")
+          i = invocations[0]
+          lines[i:i + 1] = [
+              'if [ -x /sbin/blkid ] && grep -Fxq "/sbin/blkid" /usr/share/mkinitfs/files/00-initramfs-base.files; then',
+              '\t/usr/sbin/mkinitfs',
+              'else',
+              '\techo "Skipping early mkinitfs trigger: initramfs package is not ready yet"',
+              'fi',
+          ]
+          trigger_path.write_text("\\n".join(lines) + "\\n")
           mkinitfs = mkinitfs_apkbuild_path.read_text()
-          pkgrel_match = re.search(r"(?m)^pkgrel=(\\d+)$", mkinitfs)
+          pkgrel_match = re.search(r"(?m)^pkgrel=(\d+)$", mkinitfs)
           if not pkgrel_match:
               raise SystemExit("Could not locate postmarketos-mkinitfs pkgrel")
-          mkinitfs = re.sub(r"(?m)^pkgrel=\\d+$", f"pkgrel={int(pkgrel_match.group(1)) + 1}", mkinitfs, count=1)
+          mkinitfs = re.sub(r"(?m)^pkgrel=\d+$", f"pkgrel={int(pkgrel_match.group(1)) + 1}", mkinitfs, count=1)
           mkinitfs_apkbuild_path.write_text(mkinitfs)
           print("Patched mkinitfs trigger to defer until the patched initramfs files and /sbin/blkid are installed; no duplicate blkid provider")
           PY
