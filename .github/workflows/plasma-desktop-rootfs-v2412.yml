@@ -126,11 +126,23 @@ jobs:
           echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
           echo "pmbootstrap channel metadata: $(git -C "$RUNNER_TEMP/pmaports" rev-parse origin/main)"
           git -C "$RUNNER_TEMP/pmaports" remote -v
+          # kio-fuse is an Alpine aports package, not a pmaports package.
+          # Vendor its exact v3.21-stable aport into the local pmaports overlay
+          # so pmbootstrap builds our patched APK instead of the upstream binary.
+          ALPINE_APORTS_COMMIT="5fb084e042cc5bc951490a8ff88ea8e03bd5f7d4"
+          mkdir -p "$RUNNER_TEMP/pmaports/main/kio-fuse"
+          for file in APKBUILD kio-fuse.post-install modules-load.conf kio-fuse.desktop; do
+            curl --fail --silent --show-error --location --retry 3 \
+              "https://raw.githubusercontent.com/alpinelinux/aports/$ALPINE_APORTS_COMMIT/community/kio-fuse/$file" \
+              -o "$RUNNER_TEMP/pmaports/main/kio-fuse/$file"
+            test -s "$RUNNER_TEMP/pmaports/main/kio-fuse/$file"
+          done
+          echo "Vendored Alpine kio-fuse from aports commit $ALPINE_APORTS_COMMIT into pmaports/main/kio-fuse"
           # Alpine v3.21 ships the blkid binary at /sbin/blkid. The v24.12
           # initramfs file list still points at /usr/bin/blkid, so mkinitfs
           # cannot build its initramfs. Apply the upstream-aligned path fix
           # and bump the local aport pkgrel to force a rebuild in this CI run.
-          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/postmarketos-mkinitfs.trigger" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" "$RUNNER_TEMP/pmaports/community/kio-fuse/APKBUILD" "$RUNNER_TEMP/pmaports/community/kio-fuse/kio-fuse.post-install" <<'PY'
+          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/postmarketos-mkinitfs.trigger" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/kio-fuse/APKBUILD" "$RUNNER_TEMP/pmaports/main/kio-fuse/kio-fuse.post-install" <<'PY'
           import hashlib
           import re
           import sys
@@ -411,11 +423,11 @@ jobs:
         run: |
           set -euo pipefail
           echo "Building kio-fuse with its installation-time modprobe deferred to the device boot"
-          grep -Fxq "fuse" "$PMAPORTS/community/kio-fuse/modules-load.conf"
-          grep -Fq "modules-load.d/kio-fuse.conf" "$PMAPORTS/community/kio-fuse/APKBUILD"
-          grep -Fxq "exit 0" "$PMAPORTS/community/kio-fuse/kio-fuse.post-install"
-          grep -Fq "OpenRC modules service" "$PMAPORTS/community/kio-fuse/kio-fuse.post-install"
-          grep -Fq "rc-update add modules sysinit" "$PMAPORTS/community/kio-fuse/kio-fuse.post-install"
+          grep -Fxq "fuse" "$PMAPORTS/main/kio-fuse/modules-load.conf"
+          grep -Fq "modules-load.d/kio-fuse.conf" "$PMAPORTS/main/kio-fuse/APKBUILD"
+          grep -Fxq "exit 0" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
+          grep -Fq "OpenRC modules service" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
+          grep -Fq "rc-update add modules sysinit" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
           timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kio-fuse
           KIO_FUSE_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'kio-fuse-*.apk' -print -quit)"
           test -n "$KIO_FUSE_APK"
