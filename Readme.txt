@@ -2986,14 +2986,24 @@ Kernel APKBUILD source/checksum validation passed in run #21 on commit
 
 ### Current verification status
 
-The corrected full Plasma workflow is run #61
-(`47492839147`), currently in progress. It has passed job setup and checkout;
-the cache-restore step is running. The local kio-fuse package build, complete
-Plasma rootfs transaction, mkinitfs, boot-image checks and artifact upload
-remain unverified until this run completes.
+Run #61 (`47492839147`) exposed a second workflow-path mistake: Alpine's
+`community/kio-fuse` directory is not part of the postmarketOS-only pmaports
+checkout. The source-overlay step failed before package builds. The workflow
+now fetches the four kio-fuse aport files from pinned Alpine aports commit
+`5fb084e042cc5bc951490a8ff88ea8e03bd5f7d4` and vendors them under the local
+pmaports `main/kio-fuse` overlay so pmbootstrap can build the patched package.
+
+The corrected full Plasma workflow is now run #62
+(`47492967818`), currently in progress. Job setup and checkout have passed;
+the cache-restore step is running. Source-overlay validation, local kio-fuse
+build, complete Plasma rootfs transaction, mkinitfs, boot-image checks and
+artifact upload remain unverified until this run completes.
 
 Run #61:
 https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492839147
+
+Run #62:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492967818
 
 No physical handset partitions were touched. No flashing, formatting or
 USERDATA modification was performed.
