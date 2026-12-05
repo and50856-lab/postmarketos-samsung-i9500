@@ -68,8 +68,8 @@ REQUIRED_PATHS = {
 }
 REQUIRED_REGULAR_EXECUTABLES = {
     # Require util-linux binaries rather than only BusyBox applet symlinks.
-    "mount": {"bin/mount", "usr/bin/mount"},
-    "umount": {"bin/umount", "usr/bin/umount"},
+    "mount": {"bin/mount", "usr/bin/mount", "sbin/mount", "usr/sbin/mount"},
+    "umount": {"bin/umount", "usr/bin/umount", "sbin/umount", "usr/sbin/umount"},
 }
 
 
