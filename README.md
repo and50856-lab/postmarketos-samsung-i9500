@@ -162,3 +162,17 @@ files as root, copies the four single-file kernel outputs with
 export-only directory back to the Actions runner. The installed rootfs is not
 changed by this ownership handoff. This fix is pending a fresh full CI run;
 no boot image has yet been validated by this run.
+
+### Run #128: mkinitfs archive missing at export
+
+Run #128 fixed the root-owned kernel export: the four kernel files and the
+modules tree were exported successfully and handed back to the Actions runner.
+The next stage failed because `device-samsung-i9500/prune-initramfs.py` could
+not open the expected `$ROOTFS/boot/initramfs` (FileNotFoundError). Thus the
+run has a successful kernel export but no verified initramfs/boot.img artifact.
+The rootfs install command reported success, but the CI log does not expose the
+mkinitfs/boot-deploy internal output, so the exact reason the archive is absent
+is not yet established. The next run now prints the complete rootfs /boot
+listing, searches for any generated initramfs archive, and reports relevant
+`/etc/deviceinfo` compression/boot-deploy settings before failing. Do not
+silently substitute another filename or package a guessed archive.
