@@ -1,10 +1,11 @@
-name: Validate GT-I9500 kernel APKBUILD sources
+name: Validate GT-I9500 device and kernel APKBUILD sources
 
 on:
   workflow_dispatch:
   push:
     paths:
       - "device/testing/linux-postmarketos-samsung-i9500/**"
+      - "device/testing/device-samsung-i9500/**"
       - ".github/workflows/kernel-apkbuild-check.yml"
 
 permissions:
@@ -32,3 +33,19 @@ jobs:
               diff -u /workspace/device/testing/linux-postmarketos-samsung-i9500/APKBUILD /tmp/aport/APKBUILD
             '
           git diff --exit-code -- device/testing/linux-postmarketos-samsung-i9500/APKBUILD
+
+      - name: Check device APKBUILD source checksums in Alpine v3.21
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            alpine:3.21 sh -euxc '
+              apk add --no-cache abuild alpine-sdk bash
+              adduser -D builder
+              addgroup builder abuild
+              cp -a /workspace/device/testing/device-samsung-i9500 /tmp/device-aport
+              chown -R builder:builder /tmp/device-aport
+              su -s /bin/sh builder -c "export PACKAGER=\"postmarketOS CI <ci@example.invalid>\"; cd /tmp/device-aport; abuild checksum"
+              diff -u /workspace/device/testing/device-samsung-i9500/APKBUILD /tmp/device-aport/APKBUILD
+            '
+          git diff --exit-code -- device/testing/device-samsung-i9500/APKBUILD
