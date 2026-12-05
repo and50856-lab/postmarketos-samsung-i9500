@@ -54,6 +54,7 @@ REQUIRED = {
 REQUIRED_PATHS = {
     "busybox": {"bin/busybox", "usr/bin/busybox"},
     "blkid": {"sbin/blkid", "usr/sbin/blkid", "usr/bin/blkid"},
+    "dmsetup": {"sbin/dmsetup", "usr/sbin/dmsetup", "usr/bin/dmsetup"},
     "losetup": {"sbin/losetup", "usr/sbin/losetup", "usr/bin/losetup"},
     # util-linux mount/umount are required for the cleanup hook's
     # --make-rprivate and MS_MOVE operations across switch_root.
@@ -67,7 +68,8 @@ REQUIRED_PATHS = {
     "resize2fs": {"sbin/resize2fs", "usr/sbin/resize2fs", "usr/bin/resize2fs"},
 }
 REQUIRED_REGULAR_EXECUTABLES = {
-    # Require util-linux binaries rather than only BusyBox applet symlinks.
+    # Require real binaries rather than only BusyBox applet symlinks.
+    "dmsetup": {"sbin/dmsetup", "usr/sbin/dmsetup", "usr/bin/dmsetup"},
     "mount": {"bin/mount", "usr/bin/mount", "sbin/mount", "usr/sbin/mount"},
     "umount": {"bin/umount", "usr/bin/umount", "sbin/umount", "usr/sbin/umount"},
 }
