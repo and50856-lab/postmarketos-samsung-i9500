@@ -5,7 +5,7 @@ KERNEL_DIR="${1:-kernel}"
 OUT_DIR="${2:-out}"
 ARTIFACT_DIR="${3:-artifacts}"
 JOBS="${JOBS:-2}"
-CROSS_COMPILE="${CROSS_COMPILE:-arm-linux-gnueabi-}"
+CROSS_COMPILE="${CROSS_COMPILE:-arm-linux-gnueabihf-}"
 ROOT_DIR="$(pwd)"
 [[ -d "$KERNEL_DIR" ]] || { echo "ERROR: kernel source directory not found: $KERNEL_DIR"; exit 2; }
 [[ "$KERNEL_DIR" = /* ]] || KERNEL_DIR="$ROOT_DIR/$KERNEL_DIR"
