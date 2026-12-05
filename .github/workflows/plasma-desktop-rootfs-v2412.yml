@@ -770,7 +770,7 @@ jobs:
             echo "=== installed initramfs package record (if package transaction reached it) ==="
             ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
             if [ -s "$ROOTFS/lib/apk/db/installed" ]; then
-              awk 'BEGIN { RS=""; ORS="\n\n" } /^P:postmarketos-initramfs$/ { print }' "$ROOTFS/lib/apk/db/installed" || true
+              awk 'BEGIN { RS=""; ORS="\n\n" } { n=split($0, fields, "\n"); for (i=1; i<=n; i++) if (fields[i]=="P:postmarketos-initramfs") { print; break } }' "$ROOTFS/lib/apk/db/installed" || true
               echo "=== installed mkinitfs file list ==="
               sed -n '1,160p' "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files" 2>/dev/null || true
             fi
@@ -792,8 +792,11 @@ jobs:
           echo "=== Verifying the locally rebuilt initramfs package was installed ==="
           APK_DB="$ROOTFS/lib/apk/db/installed"
           test -s "$APK_DB"
-          awk 'BEGIN { RS=""; found=0 } /^P:postmarketos-initramfs$/ { print; if (index($0, "V:3.4.7-r1")) found=1 } END { if (!found) exit 1 }' "$APK_DB"
+          awk 'BEGIN { RS=""; ORS="\n\n"; found=0 } { pkg=0; version=0; n=split($0, fields, "\n"); for (i=1; i<=n; i++) { if (fields[i]=="P:postmarketos-initramfs") pkg=1; if (fields[i]=="V:3.4.7-r1") version=1 } if (pkg) { print; if (version) found=1 } } END { if (!found) exit 1 }' "$APK_DB"
           grep -Fxq "/sbin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"
+          test -L "$ROOTFS/sbin"
+          test "$(readlink "$ROOTFS/sbin")" = "usr/bin"
+          test -x "$ROOTFS/usr/bin/blkid"
           test -x "$ROOTFS/sbin/blkid"
           if grep -Fxq "/usr/bin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"; then
             echo "ERROR: rootfs still contains the stale /usr/bin/blkid file list"
