@@ -19,6 +19,10 @@ bootlog_class_block_root=${PMOS_BOOTLOG_CLASS_BLOCK_ROOT:-/sys/class/block}
 bootlog_dev_root=${PMOS_BOOTLOG_DEV_ROOT:-/dev}
 bootlog_wait=${PMOS_BOOTLOG_WAIT_SECONDS:-5}
 bootlog_test_dir=${PMOS_BOOTLOG_TEST_DIR:-}
+case "$bootlog_wait" in
+	''|*[!0-9]*) bootlog_wait=5 ;;
+esac
+bootlog_wait_first=1
 
 # Persist a compact boot-stage snapshot to the microSD root. This is best
 # effort: it never blocks boot if the card, VFAT driver, or mount is unavailable.
@@ -44,32 +48,47 @@ write_boot_log() {
 	fi
 
 	mkdir -p "$bootlog_mount" 2>/dev/null || return 1
-	mounted=0
-	# Tests may inject a loop-backed FAT device. Production never trusts a
-	# fixed mmcblk number: it scans only MMC devices marked removable=1.
-	if [ "$test_mode" = 1 ] && [ -n "$bootlog_dev_override" ]; then
-		if [ -b "$bootlog_dev_override" ] &&
-			mount -t vfat -o rw,sync,nosuid,nodev,noexec "$bootlog_dev_override" "$bootlog_mount"; then
-			mounted=1
-		fi
-	else
-		for sysdev in "$bootlog_sys_block_root"/mmcblk*; do
-			[ -r "$sysdev/removable" ] || continue
-			[ "$(cat "$sysdev/removable" 2>/dev/null)" = "1" ] || continue
-			disk=${sysdev##*/}
-			for syspart in "$bootlog_class_block_root"/"$disk"p*; do
-				[ -r "$syspart/partition" ] || continue
-				part=${syspart##*/}
-				candidate="$bootlog_dev_root/$part"
-				[ -b "$candidate" ] || continue
-				if mount -t vfat -o rw,sync,nosuid,nodev,noexec "$candidate" "$bootlog_mount"; then
-					mounted=1
-					break
-				fi
-			done
-			[ "$mounted" -eq 1 ] && break
-		done
+	wait_limit=0
+	if [ "$bootlog_wait_first" -eq 1 ]; then
+		wait_limit=$bootlog_wait
+		bootlog_wait_first=0
 	fi
+	attempt=0
+	mounted=0
+	# On the first log event, allow removable MMC a short time to enumerate.
+	# Later events rescan once without adding another multi-second boot delay.
+	while [ "$attempt" -le "$wait_limit" ]; do
+		mounted=0
+		# Tests may inject a loop-backed FAT device. Production never trusts a
+		# fixed mmcblk number: it scans only MMC devices marked removable=1.
+		if [ "$test_mode" = 1 ] && [ -n "$bootlog_dev_override" ]; then
+			if [ -b "$bootlog_dev_override" ] &&
+				mount -t vfat -o rw,sync,nosuid,nodev,noexec "$bootlog_dev_override" "$bootlog_mount"; then
+				mounted=1
+			fi
+		else
+			for sysdev in "$bootlog_sys_block_root"/mmcblk*; do
+				[ -r "$sysdev/removable" ] || continue
+				[ "$(cat "$sysdev/removable" 2>/dev/null)" = "1" ] || continue
+				disk=${sysdev##*/}
+				for syspart in "$bootlog_class_block_root"/"$disk"p*; do
+					[ -r "$syspart/partition" ] || continue
+					part=${syspart##*/}
+					candidate="$bootlog_dev_root/$part"
+					[ -b "$candidate" ] || continue
+					if mount -t vfat -o rw,sync,nosuid,nodev,noexec "$candidate" "$bootlog_mount"; then
+						mounted=1
+						break
+					fi
+				done
+				[ "$mounted" -eq 1 ] && break
+			done
+		fi
+		[ "$mounted" -eq 1 ] && break
+		[ "$attempt" -lt "$wait_limit" ] || break
+		sleep 1
+		attempt=$((attempt + 1))
+	done
 	[ "$mounted" -eq 1 ] || {
 		rmdir "$bootlog_mount" 2>/dev/null || true
 		return 1
