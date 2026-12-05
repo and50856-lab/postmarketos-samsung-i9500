@@ -3,6 +3,39 @@
 Last reviewed: 2026-12-04  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
+## Current audit update — 2026-12-05
+
+The historical sections below describe earlier milestones. The current
+implementation has since added the USERDATA loop-root hooks, standalone
+diagnostic Android boot images, and an expanded source/packaging audit.
+
+- Device package version: 0.5-r0; device APKBUILD source checksums passed
+  Alpine abuild validation.
+- Kernel package: 3.4.113-r1; standalone ARMv7 kernel build #30 passed.
+- USERDATA loop-root host integration test #35 passed, including the
+  documented `mount --move` cleanup path and removable-only logger.
+- Diagnostic boot-image workflow #36 passed static legacy-header, SHA-1 ID,
+  payload and BOOT-size checks. It is not a physical boot test.
+- Plasma X11 QEMU/Xvfb probe #17 passed with 479 ARMv7 packages.
+- Kernel source audit #164 passed against the immutable source commit.
+- Full Plasma rootfs workflow #108 and no-UI pmbootstrap validation #153
+  were in progress at the last check; neither is counted as passed.
+- BUILD #91 and diagnostic image #24 were physically attempted and caused
+  reboot loops. No successful postmarketOS boot is confirmed; the latest
+  restore/reboot confirmation remains outstanding.
+
+Corrections from the file-by-file review include: mandatory `deviceinfo_year`,
+quoted machine-info pretty hostname, corrected kernel APKBUILD shell
+continuation, hard-float cross-compiler default, explicit initramfs loop/mount
+dependencies and file-list entries, libmount/libuuid checks, and explicit
+VFAT/procfs/sysfs/tmpfs kernel configuration assertions.
+
+Official interfaces checked include the postmarketOS deviceinfo reference,
+systemd machine-info format, Alpine v3.21 ARMv7 package contents for losetup /
+mount / umount, util-linux mount(8), AOSP legacy boot image header, mkinitfs
+hook behavior, and the pinned Exynos5410 kernel source.
+
+
 ## Historical milestone — BUILD #69 (superseded by pmbootstrap #123 / diagnostic #29)
 
 CI now generates a complete Android legacy boot.img from the built ARMv7 kernel and pruned LZMA initramfs. The 7,757,824-byte image fits the 8 MiB BOOT partition with 630,784 bytes of static margin. Header geometry, payload round-trip, legacy SHA-1 ID and artifact checksums pass. Static comparison against the supplied stock boot-image metadata confirms matching legacy header version, page size, kernel/ramdisk load addresses and second-stage size. The candidate kernel source's ATAG offset also matches the generated header tags address. This is packaging and static source/config compatibility only; the Samsung bootloader handoff and actual device boot remain unverified.
