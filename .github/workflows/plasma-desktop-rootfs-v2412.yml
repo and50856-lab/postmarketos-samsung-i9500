@@ -393,7 +393,11 @@ jobs:
           set -euo pipefail
           echo "Starting metadata package build (hard limit: 8 minutes)"
           set +e
-          timeout --signal=INT --kill-after=30s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --ignore-depends device-samsung-i9500
+          # Strict mode zaps both buildroots after each dependency package. The
+          # ARMv7 cross bootstrap builds musl-armv7 first; keep the foreign
+          # buildroot alive so its abuild installation remains available for
+          # the device package immediately afterward.
+          timeout --signal=INT --kill-after=30s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --lax --arch=armv7 --ignore-depends device-samsung-i9500
           status=$?
           set -e
           if [ "$status" -ne 0 ]; then
