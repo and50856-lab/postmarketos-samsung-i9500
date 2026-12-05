@@ -146,9 +146,45 @@ jobs:
           path = Path(os.environ["RUNNER_TEMP"]) / "pmbootstrap/pmb/chroot/initfs.py"
           source = path.read_text()
           needle = '    pmb.chroot.root(["mkinitfs"], chroot)\n'
-          replacement = """    # Alpine v3.21 ARMv7 installs blkid and btrfs under /sbin.
-              # Normalize both mkinitfs file lists in the actual rootfs immediately before mkinitfs.
-              pmb.chroot.root(["sh", "-c", "set -eu; test -x /sbin/blkid; test -x /sbin/btrfs; if [ ! -e /usr/bin/btrfs ]; then cp -f /sbin/btrfs /usr/bin/btrfs; fi; test -f /usr/bin/btrfs; test ! -L /usr/bin/btrfs; test -x /usr/bin/btrfs; cmp -s /sbin/btrfs /usr/bin/btrfs; for dir in /usr/share/mkinitfs /etc/mkinitfs; do if [ -d $dir ]; then find $dir -type f -name '*.files' -exec sed -i -e 's#^/usr/bin/blkid$#/sbin/blkid#' -e 's#^/usr/bin/btrfs$#/sbin/btrfs#' {} +; fi; done; echo active-mkinitfs-file-list-references; echo btrfs-path-resolution-immediately-before-mkinitfs; ls -ld /sbin /usr/bin /sbin/btrfs /usr/bin/btrfs 2>&1 || true; echo resolved-sbin-btrfs; readlink -f /sbin/btrfs || true; echo file-list-with-escaped-line-endings; sed -n 'l' /usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files; echo all-mkinitfs-references-to-btrfs; grep -R -n -F btrfs /usr/share/mkinitfs /etc/mkinitfs /etc/postmarketos-mkinitfs 2>/dev/null || true; grep -R -n -F /usr/bin/blkid /usr/share/mkinitfs /etc/mkinitfs || true; grep -R -n -F /usr/bin/btrfs /usr/share/mkinitfs /etc/mkinitfs || true; ! grep -R -F /usr/bin/blkid /usr/share/mkinitfs /etc/mkinitfs; ! grep -R -F /usr/bin/btrfs /usr/share/mkinitfs /etc/mkinitfs; grep -R -F /sbin/blkid /usr/share/mkinitfs /etc/mkinitfs; grep -R -F /sbin/btrfs /usr/share/mkinitfs /etc/mkinitfs"], chroot)
+          replacement = """    # Alpine v3.21 keeps /sbin and /usr/sbin as real directories on this
+              # partially usr-merged rootfs. mkinitfs 2.6.1 canonicalizes those
+              # paths to /usr/bin, so stage byte-identical regular executables
+              # there for every binary named by its file lists before mkinitfs.
+              pmb.chroot.root(["sh", "-c", r'''
+          set -eu
+          for dir in /usr/share/mkinitfs /etc/mkinitfs /etc/postmarketos-mkinitfs; do
+              [ -d "$dir" ] || continue
+              find "$dir" -type f -name '*.files' -print | while IFS= read -r list; do
+                  while IFS= read -r entry || [ -n "$entry" ]; do
+                      case "$entry" in ""|\#*) continue ;; esac
+                      src=${entry%%:*}
+                      case "$src" in
+                          /sbin/*|/usr/sbin/*)
+                              if [ ! -f "$src" ] || [ ! -x "$src" ]; then
+                                  echo "ERROR: mkinitfs file list references missing executable $src ($list)" >&2
+                                  exit 1
+                              fi
+                              dest="/usr/bin/${src##*/}"
+                              if ! cmp -s "$src" "$dest"; then
+                                  rm -f "$dest"
+                                  cat "$src" > "$dest"
+                                  chmod 0755 "$dest"
+                              fi
+                              test -f "$dest"
+                              test ! -L "$dest"
+                              test -x "$dest"
+                              cmp -s "$src" "$dest"
+                              echo "usr-merge staged: $src -> $dest"
+                              ;;
+                      esac
+                  done < "$list"
+              done
+          done
+          echo "=== canonicalized mkinitfs executable paths ==="
+          ls -l /usr/bin/btrfs /usr/bin/dmsetup /usr/bin/e2fsck /usr/bin/fsck.vfat /usr/bin/modprobe /usr/bin/switch_root /usr/bin/udevd 2>&1 || true
+          echo "=== mkinitfs file-list references ==="
+          grep -R -n -E '^/(sbin|usr/sbin)/' /usr/share/mkinitfs /etc/mkinitfs /etc/postmarketos-mkinitfs 2>/dev/null || true
+          '''], chroot)
               pmb.chroot.root(["mkinitfs"], chroot)
           """
           if source.count(needle) != 1:
