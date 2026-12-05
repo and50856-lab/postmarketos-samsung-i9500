@@ -80,6 +80,25 @@ jobs:
           path.write_text(source[:start] + replacement + source[end:])
           PY
           grep -n -A5 -B2 "Device rootfs chroots retain usr-merge" "$RUNNER_TEMP/pmbootstrap/pmb/chroot/init.py"
+          # pmbootstrap binds the native musl loader into the foreign buildroot.
+          # With split-/usr buildroots, /lib may not exist yet; mkdir the
+          # destination directory before creating the loader symlink.
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "pmbootstrap/pmb/chroot/mount.py"
+          source = path.read_text()
+          needle = '    pmb.helpers.run.root(["ln", "-s", "/native/lib/" + musl, musl_link])\n'
+          replacement = (
+              '    pmb.helpers.run.root(["mkdir", "-p", musl_link.rsplit("/", 1)[0]])\n'
+              + needle
+          )
+          if source.count(needle) != 1:
+              raise SystemExit("Could not locate unique native musl loader symlink command")
+          path.write_text(source.replace(needle, replacement, 1))
+          print("Patched pmbootstrap to create the foreign buildroot musl-loader parent directory")
+          PY
+          grep -n -B2 -A2 'musl_link.rsplit' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/mount.py"
           # pmbootstrap normally upgrades locally built APKs only after its
           # main apk add transaction. Package triggers run during that first
           # transaction, so install the locally rebuilt mkinitfs APK in the
