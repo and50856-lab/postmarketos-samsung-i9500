@@ -54,14 +54,14 @@ done
 grep -E '^(CONFIG_(ARCH_EXYNOS|SOC_EXYNOS5410|MACH_JA|UNIVERSAL5410_3G_REV00|MMC_DW|EXT4_FS|DEVTMPFS|VT_CONSOLE|FRAMEBUFFER_CONSOLE))=|^# CONFIG_(DEVTMPFS|VT_CONSOLE|FRAMEBUFFER_CONSOLE) is not set' "$OUT_DIR/.config" || true
 
 echo "=== Build compressed ARM kernel and loadable modules ==="
-# The pinned Android-era vendor tree emits several GCC 5 diagnostics
-# (static objects referenced by non-static inline functions, legacy crypto
-# qualifiers, boolean comparisons, etc.). Its Makefile promotes warnings to
-# errors. Keep the source unchanged and demote warnings for this experimental
-# compatibility build; the CI log still records them. This is not a warning-
-# free or production-hardened kernel build.
-make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error" zImage
-make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error" modules
+# The pinned Android-era vendor tree emits multiple GCC 5 warnings.
+# Its Makefile promotes warnings globally and also promotes bool-compare
+# specifically; GCC gives the specific -Werror=bool-compare priority over the
+# generic -Wno-error. Demote legacy warnings for this compatibility build while
+# keeping them visible in CI logs. This is not a warning-free or production-
+# hardened kernel build.
+make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error -Wno-error=bool-compare" zImage
+make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error -Wno-error=bool-compare" modules
 
 IMAGE="$OUT_DIR/arch/arm/boot/zImage"
 [[ -s "$IMAGE" ]] || { echo "ERROR: zImage missing or empty: $IMAGE"; exit 1; }
