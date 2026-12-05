@@ -86,14 +86,15 @@ run_hook() {
   }
 }
 
-# Normal boot.img has no opt-in parameter; the hook must stay completely inert.
+# Normal boot.img has no opt-in parameter; rootfs activation must stay inert.
+# The optional logger may still write a diagnostic to removable microSD.
 printf 'buildvariant=userdebug\n' > "$WORK/cmdline"
 run_hook "$OUTER_LOOP" 0
 [[ ! -e "$WORK/state" && ! -e "$WORK/error" ]]
 grep -Fq "Event: INITRAMFS_HOOK_ENTERED" "$WORK/bootlog/pmOS-boot-log.txt"
 grep -Fq "Event: USERDATA loop-root mode not requested; hook remains inert" "$WORK/bootlog/pmOS-boot-log.txt"
 ! findmnt -rn -M "$WORK/mnt-hook" >/dev/null 2>&1
-echo "PASS: hook logs initramfs entry but remains storage-inert without pmos.rootfs=userdata"
+echo "PASS: no USERDATA/loop-root activation without opt-in; removable-media logging remains optional"
 printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
 
 # Success: mount USERDATA, attach its rootfs file, and expose pmOS_root by label.
