@@ -210,16 +210,17 @@ jobs:
                   f"Unexpected blkid entries: /usr/bin/blkid={old_count}, /sbin/blkid={new_count}"
               )
           apkbuild = apkbuild_path.read_text()
-          # util-linux-misc does not pull in the separate mount/umount
-          # subpackages. The loop-root cleanup hook needs util-linux mount's
-          # --make-rprivate operation and umount for its failure path.
+          # The USERDATA loop-root hook calls losetup; v24.12's
+          # postmarketos-initramfs does not depend on it (newer upstream does).
+          # Add it explicitly rather than relying on the Plasma UI to pull in
+          # util-linux. The cleanup hook also needs mount/umount subpackages.
           depends_pattern = re.compile(r'(?ms)^depends="(.*?)"$')
           depends_match = depends_pattern.search(apkbuild)
           if not depends_match:
               raise SystemExit("Could not locate postmarketos-initramfs depends block")
           depends_body = depends_match.group(1)
           depends_names = {token.split("[", 1)[0] for token in depends_body.split()}
-          added_dependencies = [name for name in ("mount", "umount") if name not in depends_names]
+          added_dependencies = [name for name in ("losetup", "mount", "umount") if name not in depends_names]
           if added_dependencies:
               depends_body = depends_body.rstrip() + "".join(f"\n\t{name}" for name in added_dependencies)
               apkbuild = apkbuild[:depends_match.start(1)] + depends_body + apkbuild[depends_match.end(1):]
