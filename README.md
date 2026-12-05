@@ -146,3 +146,19 @@ For a portable handoff between development sessions, see [`Readme.txt`](Readme.t
 - Fixed in workflow commit `f4ca8baa9f735b80c5f9684fba05302c5289d106`: use GNU `cp -a --no-preserve=ownership` for this export only. This keeps recursive structure, symlinks, modes and timestamps while not attempting a privileged chown. The original rootfs remains untouched; the later rootfs archive still preserves target ownership.
 - GNU Coreutils documents `-a` as archive copying and `--no-preserve=ownership` as the way to omit owner/group preservation.
 - The next CI run must validate the export and all subsequent boot-image, rootfs archive, ext4-image and artifact-upload steps. No physical device boot or flashing is implied.
+
+### Run #127: kernel export still ran as the unprivileged runner
+
+The full Plasma Desktop X11 rootfs transaction, `mkinitfs`, OpenRC modules
+service checks, KDE/Xorg package checks and Exynos5410 kernel-config checks all
+passed. Run #127 then stopped immediately after the kernel-export section
+header, before initramfs pruning or Android `boot.img` assembly. The previous
+change only disabled ownership preservation on the recursive modules copy;
+it did not make the other kernel files readable to the runner or make the
+whole export operation privilege-safe. The workflow now checks the source
+files as root, copies the four single-file kernel outputs with
+`sudo install -m 0644`, copies the modules tree with
+`sudo cp -a --no-preserve=ownership`, and finally changes ownership of the
+export-only directory back to the Actions runner. The installed rootfs is not
+changed by this ownership handoff. This fix is pending a fresh full CI run;
+no boot image has yet been validated by this run.
