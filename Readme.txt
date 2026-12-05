@@ -3433,3 +3433,28 @@ Remaining validation:
 The next CI run must prove module export succeeds and continue through initramfs pruning, Android boot.img assembly and static handoff audits, rootfs archive validation, ext4 image construction/host validation, checksums, manifest generation and artifact upload.
 
 No physical boot has been tested. No phone partitions have been written or flashed.
+
+66. RUN #127: ROOT-OWNED KERNEL EXPORT PERMISSIONS
+- Run #127 (2026-12-05), commit f4ca8baa9f735b80c5f9684fba05302c5289d106,
+  completed the ARMv7 kernel build, full KDE Plasma Desktop X11 rootfs
+  installation, mkinitfs, OpenRC modules service checks, Plasma/Xorg package
+  checks and Exynos5410 kernel config checks.
+- It failed immediately after the log line
+  "=== Exporting kernel image, config, System.map and modules ===". The run
+  did not reach initramfs pruning, Android boot.img assembly, ext4 rootfs image
+  creation or artifact upload.
+- The previous fix only used cp -a --no-preserve=ownership for the modules
+  directory. That did not cover the four single-file kernel exports, which
+  were still copied as the unprivileged runner from a root-owned pmbootstrap
+  chroot. The log did not include the failing subcommand's stderr, so the exact
+  first failing copy was not directly printed; treat root-owned export access
+  as the actionable cause rather than claiming a specific file was proven.
+- Workflow correction: test the source files with sudo; export vmlinuz,
+  kernel.config, kernel.release and System.map with sudo install -m 0644;
+  copy the modules tree with sudo cp -a --no-preserve=ownership; then sudo
+  chown -R the export-only kernel directory to the runner UID/GID so the
+  artifact uploader can read it. The installed target rootfs ownership and
+  files are not modified by this export handoff.
+- The correction is committed but still requires a new full CI run. Do not
+  mark the Plasma rootfs/boot artifact as successful until the next run
+  reaches boot.img validation, ext4 rootfs image validation and artifact upload.
