@@ -3234,3 +3234,46 @@ https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47511020
 This is a targeted correction awaiting CI verification, not a successful build.
 No phone partitions were written; no flashing, formatting or USERDATA changes
 were performed.
+
+
+## 63. 2026-12-05 — Plasma rootfs #119 reaches mkinitfs; final kernel/OpenRC checks
+
+Run #119 (47511284555) fixed the generated Python quoting error and completed
+the kernel build, patched package builds, the complete ARMv7 Plasma Desktop
+rootfs installation and mkinitfs. The log explicitly confirmed the
+postmarketos-initramfs 3.4.7-r1 package, the corrected /sbin/blkid and
+/sbin/btrfs file lists, a real /sbin directory, kmod/eudev command paths,
+and Plasma/KWin/Xorg/fbdev files.
+
+The run then exited in the final GT-I9500 kernel validation block before
+artifact export. The old checks were a series of silent test and grep
+commands, so the exact failing assertion was not printed. Do not claim that
+the kernel config or kernel files were independently validated by this run.
+
+### OpenRC modules service correction
+
+Alpine's own mkinitfs initramfs-init.in enables the modules service in the
+boot runlevel (after sysinit). The OpenRC package for Alpine v3.21 ARMHF
+supplies /etc/init.d/modules. The workflow now creates the
+/etc/runlevels/boot/modules symlink only after the full rootfs package
+transaction, avoiding a possible package post-install ordering race.
+
+The next workflow revision also makes every kernel file/config check report
+the exact missing path or config option instead of silently exiting. This
+will distinguish a missing kernel package file from a wrong Kconfig assertion.
+
+Relevant sources:
+- Alpine v3.21 ARMHF OpenRC package contents:
+  https://pkgs.alpinelinux.org/contents?arch=armhf&branch=v3.21&name=openrc&repo=main
+- Alpine mkinitfs default runlevel setup:
+  https://github.com/alpinelinux/mkinitfs/blob/master/initramfs-init.in
+- Alpine OpenRC runlevel documentation:
+  https://docs.alpinelinux.org/user-handbook/0.1a/Working/openrc.html
+
+Commits:
+- fa6048cb3881 — defer OpenRC modules runlevel link creation until rootfs install ends
+- 0904a55368f4 — document the post-install ordering correction
+- current workflow revision adds explicit diagnostics for kernel files and Kconfig checks
+
+This is still CI-only. No new on-device boot has been demonstrated and no phone
+partition has been written.
