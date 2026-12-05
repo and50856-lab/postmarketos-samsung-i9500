@@ -174,14 +174,14 @@ jobs:
           # rather than a separately checksummed source. Rewrite the digest
           # only when APKBUILD actually declares such an entry.
           trigger_checksum_pattern = re.compile(
-              r"(?m)^([0-9a-f]{128})([ \\t]+[^\\n]*trigger[^\\n]*)$"
+              r"(?m)^([0-9a-f]{128})([ \t]+[^\n]*trigger[^\n]*)$"
           )
           trigger_checksum_matches = trigger_checksum_pattern.findall(mkinitfs)
           if len(trigger_checksum_matches) > 1:
               raise SystemExit("Multiple trigger checksum entries found in postmarketos-mkinitfs APKBUILD")
           if trigger_checksum_matches:
               trigger_digest = hashlib.sha512(trigger_path.read_bytes()).hexdigest()
-              mkinitfs = trigger_checksum_pattern.sub(trigger_digest + r"\\2", mkinitfs, count=1)
+              mkinitfs = trigger_checksum_pattern.sub(trigger_digest + r"\2", mkinitfs, count=1)
           else:
               print("No standalone trigger checksum entry; leaving APKBUILD source checksums unchanged")
           pkgrel_match = re.search(r"(?m)^pkgrel=(\d+)$", mkinitfs)
