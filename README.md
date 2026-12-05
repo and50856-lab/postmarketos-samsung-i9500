@@ -137,3 +137,12 @@ For a portable handoff between development sessions, see [`Readme.txt`](Readme.t
 - Audited the remaining post-install steps: initramfs replacement already uses `sudo mv`; rootfs export already uses `sudo tar` with runner-owned output redirection; ext4 staging/extraction and mount operations are explicitly privileged in `scripts/build-rootfs-ext4-image.sh`. The initramfs pruner writes only to rootfs `/tmp`, then the privileged move replaces `/boot/initramfs`.
 - Alpine's official handbook confirms that an enabled service is represented by a symlink in `/etc/runlevels/<runlevel>` pointing to `/etc/init.d/<service>`; this is the intended OpenRC layout.
 - Next CI run must still validate every step after the runlevel link, including kernel checks, both Android boot image static audits, rootfs tar verification, ext4 image construction, checksums and artifact upload. No device flashing or physical boot is implied.
+
+
+### Run #126: kernel-module export ownership
+
+- The rootfs, initramfs, KDE/Plasma checks, and Exynos5410 kernel checks all passed. The workflow then failed while exporting `/usr/lib/modules` into the runner-owned artifact directory.
+- Cause: `cp -a` also attempts to preserve source ownership. The installed module tree is root-owned, while the GitHub Actions runner is unprivileged; preserving root ownership into its own artifact directory is not permitted.
+- Fixed in workflow commit `f4ca8baa9f735b80c5f9684fba05302c5289d106`: use GNU `cp -a --no-preserve=ownership` for this export only. This keeps recursive structure, symlinks, modes and timestamps while not attempting a privileged chown. The original rootfs remains untouched; the later rootfs archive still preserves target ownership.
+- GNU Coreutils documents `-a` as archive copying and `--no-preserve=ownership` as the way to omit owner/group preservation.
+- The next CI run must validate the export and all subsequent boot-image, rootfs archive, ext4-image and artifact-upload steps. No physical device boot or flashing is implied.
