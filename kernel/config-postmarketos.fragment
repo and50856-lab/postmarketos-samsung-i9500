@@ -21,3 +21,6 @@ CONFIG_SYSFS=y
 CONFIG_TMPFS=y
 CONFIG_UNIX=y
 CONFIG_INET=y
+
+# KIO-FUSE requires the kernel FUSE filesystem module; kio-fuse loads it at boot.
+CONFIG_FUSE_FS=m
