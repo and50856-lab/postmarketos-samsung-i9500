@@ -178,7 +178,7 @@ jobs:
               [ -d "$dir" ] || continue
               find "$dir" -type f -name '*.files' -print | while IFS= read -r list; do
                   while IFS= read -r entry || [ -n "$entry" ]; do
-                      case "$entry" in ""|#*) continue ;; esac
+                      case "$entry" in ""|"#"*) continue ;; esac
                       src=${entry%%:*}
                       case "$src" in
                           /sbin/*|/usr/sbin/*)
