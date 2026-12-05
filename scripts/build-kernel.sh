@@ -60,8 +60,8 @@ echo "=== Build compressed ARM kernel and loadable modules ==="
 # errors. Keep the source unchanged and demote warnings for this experimental
 # compatibility build; the CI log still records them. This is not a warning-
 # free or production-hardened kernel build.
-make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error -Wno-error=bool-compare" zImage
-make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error -Wno-error=bool-compare" modules
+make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error" zImage
+make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error" modules
 
 IMAGE="$OUT_DIR/arch/arm/boot/zImage"
 [[ -s "$IMAGE" ]] || { echo "ERROR: zImage missing or empty: $IMAGE"; exit 1; }
