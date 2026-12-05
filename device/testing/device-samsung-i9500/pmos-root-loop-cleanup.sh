@@ -42,7 +42,7 @@ mkdir -p "$sysroot/.pmos-userdata" || fail "could not create persistent USERDATA
 if ! mount --make-rprivate /; then
 	fail "could not make the initramfs mount tree private before preserving USERDATA"
 fi
-if mount -o move "$userdata_mount" "$sysroot/.pmos-userdata"; then
+if mount --move "$userdata_mount" "$sysroot/.pmos-userdata"; then
 	rm -f "$state_file"
 	echo "[i9500-loop-root] USERDATA mount moved into $sysroot/.pmos-userdata"
 else
