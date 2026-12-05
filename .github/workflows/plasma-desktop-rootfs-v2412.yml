@@ -867,28 +867,57 @@ jobs:
           test -s "$ROOTFS/usr/lib/xorg/modules/drivers/fbdev_drv.so"
           echo "KDE Plasma Desktop metadata, KWin, plasmashell, Xorg and fbdev driver are present."
           echo "=== Checking installed GT-I9500 kernel package ==="
-          test -s "$KERNEL_IMAGE"
-          test -s "$KERNEL_CONFIG"
-          test -s "$KERNEL_RELEASE"
-          test -s "$SYSTEM_MAP"
-          test -d "$KERNEL_MODULES"
-          grep -Fqx 'CONFIG_ARCH_EXYNOS5=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_SOC_EXYNOS5410=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_MMC_BLOCK=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_BLK_DEV_LOOP=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_EFI_PARTITION=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_CRYPTO_CRC32C=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_LIBCRC32C=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_EXT4_FS=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_BLK_DEV_INITRD=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_RD_LZMA=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_FUSE_FS=m' "$KERNEL_CONFIG"
-          test -s "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf"
-          grep -Fxq "fuse" "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf"
-          test -e "$ROOTFS/etc/runlevels/boot/modules"
-          test "$(readlink "$ROOTFS/etc/runlevels/boot/modules")" = "/etc/init.d/modules"
-          grep -Fqx 'CONFIG_CMDLINE_EXTEND=y' "$KERNEL_CONFIG"
-          ls -lh "$KERNEL_IMAGE" "$KERNEL_CONFIG" "$KERNEL_RELEASE" "$SYSTEM_MAP"
+          require_nonempty_file() {
+            if [ ! -s "$1" ]; then
+              echo "ERROR: required non-empty file is missing: $1"
+              ls -la "$(dirname "$1")" 2>/dev/null || true
+              return 1
+            fi
+          }
+          require_kernel_config() {
+            if ! grep -Fqx "$1" "$KERNEL_CONFIG"; then
+              echo "ERROR: required kernel config option is absent or has the wrong value: $1"
+              option_name="$(printf '%s' "$1" | cut -d= -f1)"
+              grep -E "^(\${option_name}=|# \${option_name} is not set)" "$KERNEL_CONFIG" || true
+              return 1
+            fi
+          }
+          require_nonempty_file "$KERNEL_IMAGE"
+          require_nonempty_file "$KERNEL_CONFIG"
+          require_nonempty_file "$KERNEL_RELEASE"
+          require_nonempty_file "$SYSTEM_MAP"
+          if [ ! -d "$KERNEL_MODULES" ]; then
+            echo "ERROR: kernel modules directory is missing: $KERNEL_MODULES"
+            ls -la "$ROOTFS/usr/lib" || true
+            exit 1
+          fi
+          for option in \
+            CONFIG_ARCH_EXYNOS5=y \
+            CONFIG_SOC_EXYNOS5410=y \
+            CONFIG_MMC_BLOCK=y \
+            CONFIG_BLK_DEV_LOOP=y \
+            CONFIG_EFI_PARTITION=y \
+            CONFIG_CRYPTO_CRC32C=y \
+            CONFIG_LIBCRC32C=y \
+            CONFIG_EXT4_FS=y \
+            CONFIG_BLK_DEV_INITRD=y \
+            CONFIG_RD_LZMA=y \
+            CONFIG_FUSE_FS=m \
+            CONFIG_CMDLINE_EXTEND=y; do
+            require_kernel_config "$option"
+          done
+          require_nonempty_file "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf"
+          grep -Fxq "fuse" "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf" || {
+            echo "ERROR: kio-fuse modules-load.d file does not request fuse"
+            cat "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf" || true
+            exit 1
+          }
+          if [ ! -L "$ROOTFS/etc/runlevels/boot/modules" ] || [ "$(readlink "$ROOTFS/etc/runlevels/boot/modules")" != "/etc/init.d/modules" ]; then
+            echo "ERROR: OpenRC modules service is not enabled in boot runlevel"
+            ls -la "$ROOTFS/etc/init.d/modules" "$ROOTFS/etc/runlevels/boot" 2>/dev/null || true
+            exit 1
+          fi
+          echo "Verified required Exynos5410 kernel configuration and OpenRC FUSE module loading."
           echo "=== Exporting kernel image, config, System.map and modules ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/kernel"
           cp "$KERNEL_IMAGE" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/vmlinuz"
