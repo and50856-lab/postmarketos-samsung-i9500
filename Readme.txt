@@ -3001,6 +3001,19 @@ now fetches the four kio-fuse aport files from pinned Alpine aports commit
 `5fb084e042cc5bc951490a8ff88ea8e03bd5f7d4` and vendors them under the local
 pmaports `main/kio-fuse` overlay so pmbootstrap can build the patched package.
 
+Independent validation run #127 (`47492709174`) finished successfully
+with `ui=none`: ARMv7 kernel, real postmarketOS rootfs, mkinitfs, LZMA
+initramfs pruning, Android legacy boot-image packaging, static handoff audits,
+ext4 rootfs creation/read-only host validation, and artifact upload all passed.
+The artifact is 85,242,179 bytes (85.2 MB) and is explicitly not a Plasma
+build or a phone boot test.
+
+Run #127:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492709174
+
+Artifact:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492709174/artifacts/15921776433
+
 The corrected full Plasma workflow is now run #62
 (`47492967818`), currently in progress. These stages have passed:
 job setup, checkout, cache restore, host dependencies, pmbootstrap install,
