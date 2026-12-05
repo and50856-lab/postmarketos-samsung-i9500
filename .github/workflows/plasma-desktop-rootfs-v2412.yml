@@ -223,12 +223,12 @@ jobs:
           # initramfs file list still points at /usr/bin/blkid, so mkinitfs
           # cannot build its initramfs. Apply the upstream-aligned path fix
           # and bump the local aport pkgrel to force a rebuild in this CI run.
-          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/postmarketos-mkinitfs.trigger" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/kio-fuse/APKBUILD" "$RUNNER_TEMP/pmaports/main/kio-fuse/kio-fuse.post-install" <<'PY'
+          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-extra-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/postmarketos-mkinitfs.trigger" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/kio-fuse/APKBUILD" "$RUNNER_TEMP/pmaports/main/kio-fuse/kio-fuse.post-install" <<'PY'
           import hashlib
           import re
           import sys
           from pathlib import Path
-          files_path, apkbuild_path, trigger_path, mkinitfs_apkbuild_path, kio_fuse_apkbuild_path, kio_fuse_post_install_path = map(Path, sys.argv[1:])
+          files_path, extra_files_path, apkbuild_path, trigger_path, mkinitfs_apkbuild_path, kio_fuse_apkbuild_path, kio_fuse_post_install_path = map(Path, sys.argv[1:])
           files_text = files_path.read_text()
           old_count = files_text.splitlines().count("/usr/bin/blkid")
           new_count = files_text.splitlines().count("/sbin/blkid")
@@ -279,11 +279,33 @@ jobs:
               print("Added explicit initramfs dependencies: " + ", ".join(added_dependencies))
           else:
               print("postmarketos-initramfs already depends on mount and umount")
-          checksum_pattern = re.compile(r"(?m)^([0-9a-f]{128})([ \t]+00-initramfs-base\.files)$")
-          if len(checksum_pattern.findall(apkbuild)) != 1:
-              raise SystemExit("Could not locate unique SHA-512 entry for 00-initramfs-base.files")
-          digest = hashlib.sha512(files_path.read_bytes()).hexdigest()
-          apkbuild = checksum_pattern.sub(digest + r"\2", apkbuild)
+          # Alpine v3.21 ARMv7 installs btrfs at /sbin/btrfs, not /usr/bin/btrfs.
+          # v24.12's initramfs-extra list has the stale path; correct it and
+          # refresh its APKBUILD checksum so mkinitfs can include the binary.
+          extra_files_text = extra_files_path.read_text()
+          old_btrfs_count = extra_files_text.splitlines().count("/usr/bin/btrfs")
+          new_btrfs_count = extra_files_text.splitlines().count("/sbin/btrfs")
+          if old_btrfs_count == 1 and new_btrfs_count == 0:
+              extra_files_text = extra_files_text.replace("/usr/bin/btrfs", "/sbin/btrfs")
+              extra_files_path.write_text(extra_files_text)
+              print("Corrected stale /usr/bin/btrfs path to Alpine v3.21 /sbin/btrfs")
+          elif old_btrfs_count == 0 and new_btrfs_count == 1:
+              print("Initramfs-extra file list already uses /sbin/btrfs")
+          else:
+              raise SystemExit(
+                  f"Unexpected btrfs entries: /usr/bin/btrfs={old_btrfs_count}, /sbin/btrfs={new_btrfs_count}"
+              )
+          for filename, source_path in (
+              ("00-initramfs-base.files", files_path),
+              ("00-initramfs-extra-base.files", extra_files_path),
+          ):
+              checksum_pattern = re.compile(
+                  rf"(?m)^([0-9a-f]{{128}})([ \t]+{re.escape(filename)})$"
+              )
+              if len(checksum_pattern.findall(apkbuild)) != 1:
+                  raise SystemExit(f"Could not locate unique SHA-512 entry for {filename}")
+              digest = hashlib.sha512(source_path.read_bytes()).hexdigest()
+              apkbuild = checksum_pattern.sub(digest + r"\2", apkbuild)
           # The source file changed, so bump postmarketos-initramfs itself.
           # Without this, pmbootstrap keeps selecting the upstream r0 APK and
           # the rootfs silently receives the stale /usr/bin/blkid file list.
