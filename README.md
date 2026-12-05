@@ -176,3 +176,36 @@ is not yet established. The next run now prints the complete rootfs /boot
 listing, searches for any generated initramfs archive, and reports relevant
 `/etc/deviceinfo` compression/boot-deploy settings before failing. Do not
 silently substitute another filename or package a guessed archive.
+
+
+### Run #131: mkinitfs reached, but stale Btrfs path remains (2026-12-05)
+
+Run #131 restored the explicit pmbootstrap `mkinitfs` invocation after the
+initramfs file-list normalization. This exposed the real generator error:
+
+```text
+hookfiles: unable to process hook file "/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files": unable to add "/usr/bin/btrfs"
+failed to generate: initramfs
+```
+
+The ARMv7 binary is present at `/sbin/btrfs`. The failure log's post-failure
+rootfs inspection showed the installed extra file list containing
+`/sbin/btrfs`, even though mkinitfs had reported trying to add
+`/usr/bin/btrfs`. The earlier workflow only normalized two assumed file-list
+paths; it did not inspect every active `*.files` list under both
+`/usr/share/mkinitfs` and `/etc/mkinitfs`. The discrepancy means the exact
+stale active list was not yet isolated, so this is not marked as a proven
+single-file root cause.
+
+Workflow commit `e17e16f8f4cf7f6ff23d7d90348355c4cd9b588e` broadens the
+pre-mkinitfs normalization to every `*.files` file in both configuration trees,
+prints remaining stale references, and refuses to run mkinitfs if either
+`/usr/bin/blkid` or `/usr/bin/btrfs` remains. The pre-install APK validation
+now also inspects the actual `files-extra` payload and requires
+`/sbin/btrfs`. Run #133 is the validation run for this change; its result is
+still pending. Run #132 was superseded/cancelled before executing the build.
+
+Sources: upstream mkinitfs documentation describes processing file lists from
+its configured directories; Alpine v3.21 ARMHF's `btrfs-progs` package installs
+`/sbin/btrfs`, not `/usr/bin/btrfs`. No bootable artifact or physical-device
+boot is claimed. No phone partition has been written.
