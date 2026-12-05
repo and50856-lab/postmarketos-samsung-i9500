@@ -368,7 +368,7 @@ jobs:
           kio_fuse_post_install_path.write_text(
               "#!/bin/sh\n"
               "# The OpenRC modules service reads /usr/lib/modules-load.d at boot.\n"
-              "# Enable it in sysinit instead of probing the GitHub runner kernel.\n"
+              "# Enable it in the boot runlevel, matching Alpine's default initramfs setup.\n"
               "if [ -x /sbin/rc-update ] && [ -e /etc/init.d/modules ]; then\n"
               "    /sbin/rc-update add modules boot || true\n"
               "fi\n"
