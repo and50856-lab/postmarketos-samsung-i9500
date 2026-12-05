@@ -103,7 +103,7 @@ jobs:
           if source.count(needle) != 1:
               raise SystemExit("Could not locate unique pmbootstrap APK add command")
           path.write_text(source.replace(needle, replacement, 1))
-          print("Patched pmbootstrap to install local postmarketos-mkinitfs in the main APK transaction")
+          print("Patched pmbootstrap to install local mkinitfs and kio-fuse APKs in the main transaction")
           PY
           grep -n -A9 -B2 'local_overrides' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/apk.py"
           python3 -m venv "$RUNNER_TEMP/pmb-venv"
@@ -416,6 +416,13 @@ jobs:
           test -n "$KIO_FUSE_APK"
           echo "Verifying patched kio-fuse APK metadata and retained runtime module loader"
           tar -xOf "$KIO_FUSE_APK" .PKGINFO | grep -E '^(pkgname|pkgver|arch) = '
+          KIO_FUSE_POST_INSTALL="$(tar -xOf "$KIO_FUSE_APK" .post-install)"
+          printf '%s\n' "$KIO_FUSE_POST_INSTALL"
+          grep -Fq "FUSE is loaded at boot" <<<"$KIO_FUSE_POST_INSTALL"
+          if grep -Eq '^[[:space:]]*modprobe[[:space:]]+fuse' <<<"$KIO_FUSE_POST_INSTALL"; then
+            echo "ERROR: kio-fuse APK still tries to modprobe the build host during rootfs installation"
+            exit 1
+          fi
           echo "Patched kio-fuse package: $KIO_FUSE_APK"
 
       - name: Build patched postmarketOS initramfs package
