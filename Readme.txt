@@ -2904,12 +2904,17 @@ https://gitlab.postmarketos.org/postmarketOS/pmaports/-/commit/6b56b58193
   the checked-out v24.12 APKBUILD did not contain that expected entry.
   This was a workflow patch-script assumption, not a kernel or rootfs failure.
 - Run #53 (`47491545153`) was cancelled by a newer push.
-- Run #54 (`47491554791`) is currently in progress. At the last check, all
-  setup, pmbootstrap initialization, cross-compiler generation, device package
-  parsing, GNU tar repair and metadata package stages had passed; the ARMv7
-  kernel build was running. The Plasma rootfs stage had not started yet.
-- Do not mark the Plasma Desktop build green until #54 (or a later run) passes
-  the actual Plasma rootfs install, mkinitfs, boot-image checks and artifact
+- Run #54 (`47491554791`) completed with failure after the Plasma
+  transaction reached all 1124 planned packages. Kernel build and the earlier
+  packaging stages passed; rootfs installation still failed, so no Plasma
+  artifact was produced.
+- Run #54 exposed a host-kernel side effect in Alpine v3.21 `kio-fuse`
+  5.1.0-r1: its post-install script invokes `modprobe fuse`. The log showed
+  `modprobe: FATAL: Module fuse not found in directory
+  /lib/modules/7.0.0-1018-aws`, i.e. it was probing the GitHub runner kernel
+  during offline cross-rootfs assembly rather than the GT-I9500 kernel.
+- Do not mark the Plasma Desktop build green until a later run passes the
+  actual Plasma rootfs install, mkinitfs, boot-image checks and artifact
   upload.
 
 Run #54:
@@ -2927,3 +2932,66 @@ https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47491554
   phone partition write, flash, format or USERDATA modification was performed.
   Do not flash either artifact without a separate recovery review and explicit
   user approval.
+
+
+## 59. 2026-12-05 — isolate kio-fuse FUSE module loading from the CI host
+
+### Failure diagnosis
+
+Plasma workflow run #54 completed the ARMv7 kernel build and reached the
+full KDE Plasma package transaction (1124 planned packages). The transaction
+failed with one reported error. The only explicit fatal module-loading error
+in the package log was from `kio-fuse` 5.1.0-r1:
+
+```
+modprobe: FATAL: Module fuse not found in directory /lib/modules/7.0.0-1018-aws
+```
+
+The Alpine v3.21 `kio-fuse` APKBUILD declares
+`install="kio-fuse.post-install"`; that script invokes `modprobe fuse`.
+This is inappropriate during offline cross-rootfs construction because the
+command sees the GitHub runner's kernel, not the target phone's kernel.
+
+The package already ships `modules-load.conf` containing `fuse` under
+`/usr/lib/modules-load.d/kio-fuse.conf`. OpenRC's modules-load service
+supports this directory, so the module can be loaded on the target at boot
+without probing the build host during package installation.
+
+References:
+- Alpine v3.21 kio-fuse APKBUILD:
+  https://github.com/alpinelinux/aports/blob/3.21-stable/community/kio-fuse/APKBUILD
+- Alpine v3.21 kio-fuse post-install:
+  https://github.com/alpinelinux/aports/blob/3.21-stable/community/kio-fuse/kio-fuse.post-install
+- OpenRC modules-load.d support:
+  https://git.vlhl.dev/navi/openrc.git/tree/NEWS.md?h=master&id=3fd3bfc76dccc3752f4af949ad4076dab26357fb
+
+### Correction committed
+
+The Plasma workflow now:
+- patches the local kio-fuse post-install script to avoid running
+  `modprobe` during offline rootfs assembly;
+- retains the package's existing boot-time
+  `/usr/lib/modules-load.d/kio-fuse.conf`;
+- increments the local kio-fuse package release and builds a local ARMv7 APK;
+- verifies the generated APK's post-install script and substitutes that local
+  APK into pmbootstrap's main package transaction;
+- enables `CONFIG_FUSE_FS=m` in the GT-I9500 kernel config fragment;
+- pins the kernel APKBUILD's config-fragment URL to the commit containing
+  that setting and refreshes the corresponding SHA-512 checksum.
+
+Kernel APKBUILD source/checksum validation passed in run #21 on commit
+`b95af3908f04`.
+
+### Current verification status
+
+The corrected full Plasma workflow is run #60
+(`47492761380`), currently in progress. It has passed job setup and checkout;
+the cache-restore step is running. The new kio-fuse package build, complete
+Plasma rootfs transaction, mkinitfs, boot-image checks and artifact upload
+remain unverified until this run completes.
+
+Run #60:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492761380
+
+No physical handset partitions were touched. No flashing, formatting or
+USERDATA modification was performed.
