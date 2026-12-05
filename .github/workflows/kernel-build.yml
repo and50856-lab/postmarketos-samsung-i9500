@@ -35,7 +35,11 @@ jobs:
 
       - name: Fetch pinned LineageOS 16.0 kernel source
         run: |
-          git clone --depth=1 --branch cm-14.1-phonas https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410.git kernel-src
+          KERNEL_REV=aa57b6327ea617be33c9f14007fa6acde2a53469
+          git init kernel-src
+          git -C kernel-src remote add origin https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410.git
+          git -C kernel-src fetch --depth=1 origin "$KERNEL_REV"
+          git -C kernel-src checkout --detach FETCH_HEAD
 
       - name: Verify source revision
         run: |
