@@ -80,7 +80,7 @@ where explicitly dated. Build and runtime claims are separated below.
     device package's Plasma OpenRC base dependency; it is a no-full-desktop
     validation, not a completely UI-free package graph.
 
-## Device package files
+## Repository and device package files
 
 11. `README.md` — refreshed current Plasma/CI milestones, clarified the two
     physical reboot-loop attempts and distinguished static diagnostic images
