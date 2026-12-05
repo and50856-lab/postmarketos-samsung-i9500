@@ -104,7 +104,7 @@ jobs:
           if source.count(needle) != 1:
               raise SystemExit("Could not locate unique pmbootstrap APK add command")
           path.write_text(source.replace(needle, replacement, 1))
-          print("Patched pmbootstrap to install local mkinitfs and kio-fuse APKs in the main transaction")
+          print("Patched pmbootstrap to install local mkinitfs, kio-fuse and Plasma OpenRC APKs in the main transaction")
           PY
           grep -n -A9 -B2 'local_overrides' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/apk.py"
           python3 -m venv "$RUNNER_TEMP/pmb-venv"
@@ -262,10 +262,13 @@ jobs:
               r"(?m)^([0-9a-f]{128})([ \t]+postmarketos-base-ui-plasma-openrc\.post-install)$"
           )
           matches = checksum.findall(apkbuild)
-          if len(matches) != 1:
-              raise SystemExit("Could not locate unique Plasma OpenRC post-install SHA-512 checksum")
-          digest = hashlib.sha512(hook_path.read_bytes()).hexdigest()
-          apkbuild = checksum.sub(digest + r"\2", apkbuild, count=1)
+          if len(matches) > 1:
+              raise SystemExit("Multiple Plasma OpenRC post-install SHA-512 checksum entries found")
+          if matches:
+              digest = hashlib.sha512(hook_path.read_bytes()).hexdigest()
+              apkbuild = checksum.sub(digest + r"\2", apkbuild, count=1)
+          else:
+              print("Plasma OpenRC hook is a local install script, not a checksummed source; pkgrel bump will force rebuild")
           pkgrel = re.search(r"(?m)^pkgrel=(\d+)$", apkbuild)
           if not pkgrel:
               raise SystemExit("Could not locate Plasma shared package pkgrel")
