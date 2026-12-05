@@ -82,107 +82,112 @@ where explicitly dated. Build and runtime claims are separated below.
 
 ## Device package files
 
-11. `device/README.md` — rewritten to reflect the actual device package,
+11. `README.md` — refreshed current Plasma/CI milestones, clarified the two
+    physical reboot-loop attempts and distinguished static diagnostic images
+    from a successful handset boot.
+12. `Readme.txt` — appended the current audit findings and run snapshot while
+    retaining older numbered sections as chronological history.
+13. `device/README.md` — rewritten to reflect the actual device package,
     rootfs hook, CI milestones, physical reboot-loop history and safety
     limits. Cross-checked against the deviceinfo, mkinitfs and Alpine package
     references below.
-12. `device/testing/device-samsung-i9500/APKBUILD` — checked local source
+14. `device/testing/device-samsung-i9500/APKBUILD` — checked local source
     hashes, package versioning, package dependencies and install paths.
     Source checksum validation passed in workflow #30.
-13. `device/testing/device-samsung-i9500/deviceinfo` — corrected the year
+15. `device/testing/device-samsung-i9500/deviceinfo` — corrected the year
     property and checked architecture, chassis, display, legacy Android
     page-size/load-offset metadata, compression and initramfs-extra setting
     against the official postmarketOS deviceinfo reference.
-14. `device/testing/device-samsung-i9500/fstab` — checked the tmpfs /tmp
+16. `device/testing/device-samsung-i9500/fstab` — checked the tmpfs /tmp
     entry and the v24.12 empty-fstab /boot fallback workaround against the
     pinned initramfs flow. It does not mount or format a phone partition.
-15. `device/testing/device-samsung-i9500/machine-info` — quoted the
+17. `device/testing/device-samsung-i9500/machine-info` — quoted the
     pretty-hostname value and checked the systemd machine-info assignment
     format.
-16. `device/testing/device-samsung-i9500/pmos-root-loop-cleanup.sh` —
+18. `device/testing/device-samsung-i9500/pmos-root-loop-cleanup.sh` —
     checked propagation isolation, `mount --move`, state validation and
     failure-stop behavior against util-linux mount(8) and Linux mount
     semantics. The move syntax was corrected.
-17. `device/testing/device-samsung-i9500/pmos-root-loop.sh` — checked the
+19. `device/testing/device-samsung-i9500/pmos-root-loop.sh` — checked the
     opt-in command-line guard, USERDATA path, ext4 label/type checks, loop
     attach/detach, error paths and removable-only VFAT logger. It now waits
     briefly for removable media on the first log event. It uses no obsolete
     `losetup -v` option.
-18. `device/testing/device-samsung-i9500/prune-initramfs.py` — checked
+20. `device/testing/device-samsung-i9500/prune-initramfs.py` — checked
     newc CPIO parsing/repacking, required commands, shared-library presence,
     compression handling and 8 MiB BOOT size calculation. Required executable
     paths now cover Alpine v3.21 and usr-merged layouts.
-19. `device/testing/linux-postmarketos-samsung-i9500/APKBUILD` — checked
+21. `device/testing/linux-postmarketos-samsung-i9500/APKBUILD` — checked
     pinned source/toolchain URLs and checksums, ARMv7 hard-float cross prefix,
     Kconfig fragment merge, required config assertions, zImage/modules
     packaging and the corrected make/KCFLAGS shell syntax.
 
 ## Documentation and configuration
 
-20. `docs/actual-boot-image-analysis.md` — checked legacy header field
+22. `docs/actual-boot-image-analysis.md` — checked legacy header field
     interpretation and retained as a dated analysis; later boot attempts and
     newer static images are recorded in current status documents.
-21. `docs/board-bringup-audit.md` — checked source/board facts against the
+23. `docs/board-bringup-audit.md` — checked source/board facts against the
     pinned Exynos5410 kernel tree; retained as historical bring-up notes.
-22. `docs/boot-image-size-fit.md` — checked AOSP page alignment, kernel and
+24. `docs/boot-image-size-fit.md` — checked AOSP page alignment, kernel and
     ramdisk offsets, partition budget and later loop-root updates. Older
     “not yet built” statements are historical and superseded by current CI.
-23. `docs/build-51-artifact-analysis.md` — checked artifact hashes and
+25. `docs/build-51-artifact-analysis.md` — checked artifact hashes and
     manifest as a historical BUILD #51 inspection; not treated as current
     bootability evidence.
-24. `docs/ci-artifact-inventory.md` — refreshed with current branch runs
+26. `docs/ci-artifact-inventory.md` — refreshed with current branch runs
     #127, #34/#36, #35, #30, #17, #108 and #153. Historical rows remain.
-25. `docs/device-audit.md` — refreshed with read-only device facts, the
+27. `docs/device-audit.md` — refreshed with read-only device facts, the
     known BOOT/USERDATA identifiers, collection procedure and explicit
     physical-test/restore caveats. No raw EFS or personal-file access.
-26. `docs/kernel-config-audit.md` — checked candidate defconfig options
+28. `docs/kernel-config-audit.md` — checked candidate defconfig options
     against the pinned kernel Kconfig tree; candidate defaults are
     distinguished from the final merged postmarketOS fragment.
-27. `docs/pmos-initramfs-analysis.md` — checked hook ordering, fstab
+29. `docs/pmos-initramfs-analysis.md` — checked hook ordering, fstab
     fallback, root discovery and cleanup/switch_root design against the
     postmarketOS v24.12 initramfs source behavior.
-28. `docs/porting-status.md` — added a current audit/status block above
+30. `docs/porting-status.md` — added a current audit/status block above
     historical milestone notes; old dates and run numbers remain historical.
-29. `docs/xorg-i9500-fbdev-test.conf` — checked Xorg Device/Screen/InputClass
+31. `docs/xorg-i9500-fbdev-test.conf` — checked Xorg Device/Screen/InputClass
     syntax and the fbdev/libinput intent. It remains a test configuration,
     not proof of panel or touch support.
-30. `kernel/README.md` — checked pinned kernel identity, config/build flow,
+32. `kernel/README.md` — checked pinned kernel identity, config/build flow,
     artifact limits and explicit no-flash/no-boot-tested caveats.
-31. `kernel/config-postmarketos.fragment` — checked requested options against
+33. `kernel/config-postmarketos.fragment` — checked requested options against
     the pinned Linux 3.4 Kconfig tree; procfs/sysfs/tmpfs/VFAT are explicitly
     enabled for the initramfs and removable-media logger.
 
 ## Build and verification scripts
 
-32. `scripts/audit-kernel.sh` — checked board/SoC and vendor driver
+34. `scripts/audit-kernel.sh` — checked board/SoC and vendor driver
     assertions against the pinned Exynos5410 source. Kernel audit #164 passed.
-33. `scripts/build-android-boot-image.py` — checked AOSP legacy v0 header
+35. `scripts/build-android-boot-image.py` — checked AOSP legacy v0 header
     layout, page alignment, load addresses, SHA-1 ID calculation, payload
     round-trip and partition-size guard. The ID verifier now reads the AOSP
     id[8] field rather than cmdline.
-34. `scripts/build-debug-initramfs.sh` — checked Alpine ARMHF diagnostic
+36. `scripts/build-debug-initramfs.sh` — checked Alpine ARMHF diagnostic
     root, BusyBox init, module loading, console/framebuffer setup and
     removable-only diagnostic logging. This is a minimal diagnostic
     userspace, not the production postmarketOS rootfs.
-35. `scripts/build-kernel.sh` — checked pinned-source build, Kconfig merge,
+37. `scripts/build-kernel.sh` — checked pinned-source build, Kconfig merge,
     compiler invocation, config extraction, module install and archive checks.
     The default compiler prefix now matches the Linaro hard-float toolchain.
-36. `scripts/build-rootfs-ext4-image.sh` — checked ext4 creation, label,
+38. `scripts/build-rootfs-ext4-image.sh` — checked ext4 creation, label,
     feature flags, capacity reserve, e2fsck and read-only/no-journal mount
     verification against e2fsprogs behavior and the target kernel's ext4
     support.
-37. `scripts/collect-device-info.ps1` — checked ADB discovery, one-device
+39. `scripts/collect-device-info.ps1` — checked ADB discovery, one-device
     guard, read-only queries, serial redaction and report output. It does not
     issue flash, format or raw block-write commands.
-38. `scripts/tests/check-i9500-ext4-compat.py` — checked ext4 feature macro
+40. `scripts/tests/check-i9500-ext4-compat.py` — checked ext4 feature macro
     parsing and required kernel options against the pinned Linux ext4 headers.
-39. `scripts/tests/test-i9500-loop-root.sh` — checked real loop devices,
+41. `scripts/tests/test-i9500-loop-root.sh` — checked real loop devices,
     nested ext4 filesystems, label discovery, failure cleanup, mount movement
     and removable-only VFAT logging. Workflow #35 passed.
-40. `scripts/verify-arm-elf-deps.py` — checked ELF32/ARM machine and
+42. `scripts/verify-arm-elf-deps.py` — checked ELF32/ARM machine and
     interpreter parsing, DT_NEEDED recursion, library symlink handling and
     missing-library reporting. Used by the successful Plasma probe.
-41. `scripts/verify-gt-i9500-boot-handoff.py` — checked legacy boot header,
+43. `scripts/verify-gt-i9500-boot-handoff.py` — checked legacy boot header,
     manifest/payload checks, Exynos config requirements and 8 MiB fit.
     Required procfs/sysfs/tmpfs/VFAT options were added.
 
