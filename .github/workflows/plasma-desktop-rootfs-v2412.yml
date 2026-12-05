@@ -182,7 +182,7 @@ jobs:
               if pattern.search(config):
                   config = pattern.sub(f"{key}=True", config, count=1)
               else:
-              config = config.replace("[pmaports]", f"[pmaports]\n{key}=True", 1)
+                  config = config.replace("[pmaports]", f"[pmaports]\n{key}=True", 1)
           path.write_text(config)
           for key in ("supported_usr_merge", "supported_bin_merge"):
               if not re.search(rf"(?m)^{re.escape(key)}=True$", config):
