@@ -832,7 +832,21 @@ jobs:
           test -L "$ROOTFS/etc/runlevels/boot/modules"
           test "$(readlink "$ROOTFS/etc/runlevels/boot/modules")" = "/etc/init.d/modules"
           echo "Enabled Alpine OpenRC modules service in the boot runlevel (root-owned rootfs; symlink created with sudo)."
+          echo "=== Inspecting mkinitfs output directory before pruning ==="
+          if [ -d "$ROOTFS/boot" ]; then
+            sudo find "$ROOTFS/boot" -maxdepth 2 -printf '%M %u:%g %s %p -> %l\\n' | sort
+          else
+            echo "ERROR: rootfs /boot directory is absent"
+          fi
+          echo "=== Searching rootfs for generated initramfs archives ==="
+          sudo find "$ROOTFS" -xdev -maxdepth 5 -type f \\( -name 'initramfs*' -o -name '*initfs*' \\) -printf '%M %u:%g %s %p\\n' | sort
           INITRAMFS="$ROOTFS/boot/initramfs"
+          if ! sudo test -s "$INITRAMFS"; then
+            echo "ERROR: mkinitfs did not leave the expected /boot/initramfs archive."
+            echo "Deviceinfo compression and boot-deploy configuration:"
+            sudo grep -E '^(deviceinfo_initfs_compression|deviceinfo_initfs_extra_compression|deviceinfo_create_initfs_extra|deviceinfo_generate_systemd_boot)=' "$ROOTFS/etc/deviceinfo" 2>/dev/null || true
+            exit 1
+          fi
           KERNEL_IMAGE="$ROOTFS/boot/vmlinuz-postmarketos-samsung-i9500"
           KERNEL_CONFIG="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.config"
           KERNEL_RELEASE="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.release"
