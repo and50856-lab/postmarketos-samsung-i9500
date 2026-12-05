@@ -2940,8 +2940,8 @@ https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47491554
 
 Plasma workflow run #54 completed the ARMv7 kernel build and reached the
 full KDE Plasma package transaction (1124 planned packages). The transaction
-failed with one reported error. The only explicit fatal module-loading error
-in the package log was from `kio-fuse` 5.1.0-r1:
+failed with one reported error. The only explicit fatal-looking module-loading message in the package
+log was emitted while installing `kio-fuse` 5.1.0-r1:
 
 ```
 modprobe: FATAL: Module fuse not found in directory /lib/modules/7.0.0-1018-aws
@@ -2949,8 +2949,11 @@ modprobe: FATAL: Module fuse not found in directory /lib/modules/7.0.0-1018-aws
 
 The Alpine v3.21 `kio-fuse` APKBUILD declares
 `install="kio-fuse.post-install"`; that script invokes `modprobe fuse`.
-This is inappropriate during offline cross-rootfs construction because the
-command sees the GitHub runner's kernel, not the target phone's kernel.
+This is an inappropriate host-kernel probe during offline cross-rootfs
+construction. However, the upstream script ends with `exit 0`, so this
+message alone does **not** prove that it caused APK's final `1 error`.
+The patch below removes the host probe as a defensive cross-build correction;
+run #62 must confirm whether this also removes the transaction failure.
 
 The package already ships `modules-load.conf` containing `fuse` under
 `/usr/lib/modules-load.d/kio-fuse.conf`. OpenRC's `modules` service reads
