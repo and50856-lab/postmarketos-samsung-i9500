@@ -933,7 +933,11 @@ jobs:
           cp "$KERNEL_CONFIG" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.config"
           cp "$KERNEL_RELEASE" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.release"
           cp "$SYSTEM_MAP" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/System.map"
-          cp -a "$KERNEL_MODULES" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
+          # This is an export directory owned by the Actions runner, not the target rootfs.
+          # Preserve modes, timestamps and symlinks, but do not try to chown copied
+          # root-owned module files to root (the unprivileged runner cannot do that).
+          cp -a --no-preserve=ownership "$KERNEL_MODULES" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
+          test -d "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/vmlinuz"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.config"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.release"
