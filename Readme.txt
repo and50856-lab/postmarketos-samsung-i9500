@@ -3393,3 +3393,43 @@ No other unprivileged write into the installed rootfs was found in the audited p
 ### Remaining verification
 
 The next run must pass the OpenRC link creation and continue through final kernel/config checks, initramfs pruning, Android legacy boot image assembly and static handoff audits, rootfs tar validation, ext4 image creation and host validation, SHA256SUMS/BUILD-MANIFEST generation, and artifact upload. The run #125 log proves rootfs installation and `mkinitfs` completed, but no final artifact was produced by that run. No device partitions were accessed or written.
+
+
+======================================================================
+67. CI RUN #126: ROOT-OWNED KERNEL MODULE EXPORT
+======================================================================
+
+Run #126 reached the post-install export stage. The following all passed:
+- Full KDE Plasma Desktop X11 rootfs installation (1124-package transaction).
+- mkinitfs generation.
+- OpenRC modules service symlink creation in /etc/runlevels/boot.
+- Installed initramfs package and Alpine /sbin command-path checks.
+- KDE/Plasma/Xorg/fbdev package and file checks.
+- GT-I9500 Exynos5410 kernel configuration and FUSE module-load checks.
+
+The job then stopped immediately after:
+  === Exporting kernel image, config, System.map and modules ===
+
+The first four kernel files are copied with ordinary cp. The module tree was copied with:
+  cp -a "$KERNEL_MODULES" "$ARTIFACT/kernel/modules"
+
+Root cause:
+GNU cp -a is archive mode and attempts to preserve source ownership as well as modes, timestamps and symlinks. pmbootstrap installed the module tree as root, but the GitHub Actions runner is unprivileged. It cannot preserve root ownership in its own artifact directory, so cp -a returns failure. This is an artifact-export ownership mismatch, not a kernel build or rootfs installation failure.
+
+Fix committed in workflow:
+  cp -a --no-preserve=ownership "$KERNEL_MODULES" "$ARTIFACT/kernel/modules"
+
+This retains recursive archive copying, symbolic links, file modes and timestamps, but deliberately does not attempt to change owner/group on the copied artifact. The original rootfs is not modified. The later rootfs tar export still runs with sudo and retains target filesystem ownership.
+
+GNU Coreutils documentation:
+https://www.gnu.org/software/coreutils/manual/coreutils.html
+The manual defines -a/--archive and --no-preserve=attribute_list, including ownership.
+
+Commits:
+- Workflow fix: f4ca8baa9f735b80c5f9684fba05302c5289d106
+- README update: 3231369091ff233b23cb80768b721edaaae159a8
+
+Remaining validation:
+The next CI run must prove module export succeeds and continue through initramfs pruning, Android boot.img assembly and static handoff audits, rootfs archive validation, ext4 image construction/host validation, checksums, manifest generation and artifact upload.
+
+No physical boot has been tested. No phone partitions have been written or flashed.
