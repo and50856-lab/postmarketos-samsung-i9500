@@ -593,7 +593,39 @@ jobs:
           unset ROOTFS_PASSWORD
           if [ "$status" -ne 0 ]; then
             echo "Rootfs installation failed (status: $status)"
-            echo "=== rootfs install output ==="
+            echo "=== full-log error extraction (including failures before the final package batch) ==="
+            python3 - "$RUNNER_TEMP/rootfs-install.log" "$RUNNER_TEMP/pmb-work/log.txt" <<'PY'
+            import re
+            import sys
+            from pathlib import Path
+            pattern = re.compile(
+                r"ERROR:|script exited with error|\\b[0-9]+ errors?;|"
+                r"failed to generate|unable to|does not exist|not found|FATAL|"
+                r"returned non-zero|Traceback",
+                re.IGNORECASE,
+            )
+            for filename in sys.argv[1:]:
+                path = Path(filename)
+                print(f"--- {path} ---")
+                if not path.is_file():
+                    print("log file missing")
+                    continue
+                lines = path.read_text(errors="replace").splitlines()
+                hits = [i for i, line in enumerate(lines) if pattern.search(line)]
+                if not hits:
+                    print("No matching diagnostic lines")
+                    continue
+                shown = set()
+                for i in hits:
+                    lo, hi = max(0, i - 5), min(len(lines), i + 7)
+                    if any(n in shown for n in range(lo, hi)):
+                        continue
+                    print(f"--- context around line {i + 1} ---")
+                    for n in range(lo, hi):
+                        print(f"{n + 1}: {lines[n]}")
+                        shown.add(n)
+            PY
+            echo "=== rootfs install output (tail) ==="
             tail -n 300 "$RUNNER_TEMP/rootfs-install.log" || true
             echo "=== pmbootstrap log ==="
             tail -n 400 "$RUNNER_TEMP/pmb-work/log.txt" || true
