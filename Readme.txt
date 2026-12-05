@@ -3161,3 +3161,76 @@ The review covered all 43 pre-existing tracked repository files; this report was
 remain historical; the current state is summarized above and in
 `docs/porting-status.md`. A green CI run is still required for the full
 Plasma rootfs pipeline.
+
+
+## 62. 2026-12-05 — diagnose stale btrfs path in the installed initramfs package
+
+### Run #116 result
+
+Full Plasma rootfs workflow #116 failed at the final explicit `mkinitfs`
+stage, after the 1137-package rootfs transaction had completed. The earlier
+kmod/eudev symlink-loop failure did not recur. Kernel, kio-fuse,
+postmarketos-mkinitfs, postmarketos-initramfs and Plasma OpenRC package build
+steps all completed.
+
+Failure:
+
+```
+hookfiles: unable to process hook file
+"/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files":
+unable to add "/usr/bin/btrfs":
+stat /usr/bin/btrfs: no such file or directory
+```
+
+The CI source-overlay script reported that its pmaports working-tree copy of
+`00-initramfs-extra-base.files` already contained `/sbin/btrfs`, and bumped
+the local `postmarketos-initramfs` package to 3.4.7-r1. However, the actual
+rootfs still received a file list containing `/usr/bin/btrfs`. The existing
+APK payload assertion checked only `00-initramfs-base.files` (the blkid
+list), not the separate `files-extra` list. Therefore the source-level
+btrfs correction was not proven to have reached the installed package. The
+exact reason for that packaging discrepancy remains unconfirmed.
+
+### Verified path distinction
+
+The Alpine v3.21 ARMHF package catalog identifies `btrfs-progs` as the
+target package; the package contents must be checked for the exact architecture
+rather than inferred from another architecture or Alpine branch. The
+postmarketOS initramfs-extra list is a separate file list from the base
+initramfs list. Do not conflate `/usr/bin/btrfs` (the stale path reported by
+mkinitfs) with the package's actual installed binary location.
+
+References:
+- Alpine v3.21 package index:
+  https://pkgs.alpinelinux.org/packages?branch=v3.21&name=btrfs-progs
+- postmarketOS v24.12 initramfs package metadata:
+  https://pkgs.postmarketos.org/package/v24.12/postmarketos/aarch64/postmarketos-initramfs
+- Alpine abuild APKBUILD documentation (source files, checksums and package()
+  install behavior):
+  https://github.com/alpinelinux/abuild/blob/master/APKBUILD.5.scd
+
+### Correction committed for run #118
+
+The workflow now patches the actual rootfs file lists inside pmbootstrap's
+`initfs.build()` immediately before invoking `mkinitfs`:
+
+- requires executable `/sbin/blkid` and `/sbin/btrfs`;
+- normalizes the base initramfs blkid path;
+- normalizes the initramfs-extra btrfs path;
+- rejects duplicate or conflicting entries;
+- after rootfs installation, asserts that the installed extra file list contains
+  exactly the expected `/sbin/btrfs` entry and that the binary exists;
+- failure diagnostics now print both the base and extra file lists and the
+  candidate btrfs binary paths.
+
+Commits:
+- `90036be62a2e` — normalize btrfs path in actual rootfs before mkinitfs
+- `4ee061f30c1d` — correct quoting in the generated pmbootstrap Python patch
+
+Run #117 was superseded by the follow-up commit. Run #118
+(`47511020319`) was queued at the last check:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47511020319
+
+This is a targeted correction awaiting CI verification, not a successful build.
+No phone partitions were written; no flashing, formatting or USERDATA changes
+were performed.
