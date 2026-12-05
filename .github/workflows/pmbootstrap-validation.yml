@@ -100,7 +100,7 @@ jobs:
             echo "=== pmbootstrap internal log ==="
             "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
             echo "=== work directory ==="
-            find "$RUNNER_TEMP/pmb-work" -maxdepth 2 -type f -printf '%p %s bytes\n' | head -n 100 || true
+            find "$RUNNER_TEMP/pmb-work" -maxdepth 2 -type f -printf '%p %s bytes\n' | sed -n '1,100p' || true
             exit "$status"
           fi
 
@@ -226,7 +226,7 @@ jobs:
             echo "=== last 500 lines of pmbootstrap work log ==="
             tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== rootfs package and filesystem state ==="
-            find "$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500" -maxdepth 3 -type f -name 'APKINDEX*' -o -name 'world' 2>/dev/null | head -n 100 || true
+            find "$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500" -maxdepth 3 -type f \( -name 'APKINDEX*' -o -name 'world' \) 2>/dev/null | sed -n '1,100p' || true
             df -h "$RUNNER_TEMP"
             exit "$status"
           fi
