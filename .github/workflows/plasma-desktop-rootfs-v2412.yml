@@ -834,12 +834,12 @@ jobs:
           echo "Enabled Alpine OpenRC modules service in the boot runlevel (root-owned rootfs; symlink created with sudo)."
           echo "=== Inspecting mkinitfs output directory before pruning ==="
           if [ -d "$ROOTFS/boot" ]; then
-            sudo find "$ROOTFS/boot" -maxdepth 2 -printf '%M %u:%g %s %p -> %l\\n' | sort
+            sudo find "$ROOTFS/boot" -maxdepth 2 -printf '%M %u:%g %s %p -> %l\n' | sort
           else
             echo "ERROR: rootfs /boot directory is absent"
           fi
           echo "=== Searching rootfs for generated initramfs archives ==="
-          sudo find "$ROOTFS" -xdev -maxdepth 5 -type f \\( -name 'initramfs*' -o -name '*initfs*' \\) -printf '%M %u:%g %s %p\\n' | sort
+          sudo find "$ROOTFS" -xdev -maxdepth 5 -type f \( -name 'initramfs*' -o -name '*initfs*' \) -printf '%M %u:%g %s %p\n' | sort
           INITRAMFS="$ROOTFS/boot/initramfs"
           if ! sudo test -s "$INITRAMFS"; then
             echo "ERROR: mkinitfs did not leave the expected /boot/initramfs archive."
