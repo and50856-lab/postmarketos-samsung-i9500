@@ -148,7 +148,7 @@ jobs:
           needle = '    pmb.chroot.root(["mkinitfs"], chroot)\n'
           replacement = """    # Alpine v3.21 ARMv7 installs blkid and btrfs under /sbin.
               # Normalize both mkinitfs file lists in the actual rootfs immediately before mkinitfs.
-              pmb.chroot.root(["sh", "-c", "set -eu; test -x /sbin/blkid; test -x /sbin/btrfs; if [ ! -e /usr/bin/btrfs ]; then ln -s /sbin/btrfs /usr/bin/btrfs; fi; test -x /usr/bin/btrfs; for dir in /usr/share/mkinitfs /etc/mkinitfs; do if [ -d $dir ]; then find $dir -type f -name '*.files' -exec sed -i -e 's#^/usr/bin/blkid$#/sbin/blkid#' -e 's#^/usr/bin/btrfs$#/sbin/btrfs#' {} +; fi; done; echo active-mkinitfs-file-list-references; echo btrfs-path-resolution-immediately-before-mkinitfs; ls -ld /sbin /usr/bin /sbin/btrfs /usr/bin/btrfs 2>&1 || true; echo resolved-sbin-btrfs; readlink -f /sbin/btrfs || true; echo file-list-with-escaped-line-endings; sed -n 'l' /usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files; echo all-mkinitfs-references-to-btrfs; grep -R -n -F btrfs /usr/share/mkinitfs /etc/mkinitfs /etc/postmarketos-mkinitfs 2>/dev/null || true; grep -R -n -F /usr/bin/blkid /usr/share/mkinitfs /etc/mkinitfs || true; grep -R -n -F /usr/bin/btrfs /usr/share/mkinitfs /etc/mkinitfs || true; ! grep -R -F /usr/bin/blkid /usr/share/mkinitfs /etc/mkinitfs; ! grep -R -F /usr/bin/btrfs /usr/share/mkinitfs /etc/mkinitfs; grep -R -F /sbin/blkid /usr/share/mkinitfs /etc/mkinitfs; grep -R -F /sbin/btrfs /usr/share/mkinitfs /etc/mkinitfs"], chroot)
+              pmb.chroot.root(["sh", "-c", "set -eu; test -x /sbin/blkid; test -x /sbin/btrfs; if [ ! -e /usr/bin/btrfs ]; then cp -f /sbin/btrfs /usr/bin/btrfs; fi; test -f /usr/bin/btrfs; test ! -L /usr/bin/btrfs; test -x /usr/bin/btrfs; cmp -s /sbin/btrfs /usr/bin/btrfs; for dir in /usr/share/mkinitfs /etc/mkinitfs; do if [ -d $dir ]; then find $dir -type f -name '*.files' -exec sed -i -e 's#^/usr/bin/blkid$#/sbin/blkid#' -e 's#^/usr/bin/btrfs$#/sbin/btrfs#' {} +; fi; done; echo active-mkinitfs-file-list-references; echo btrfs-path-resolution-immediately-before-mkinitfs; ls -ld /sbin /usr/bin /sbin/btrfs /usr/bin/btrfs 2>&1 || true; echo resolved-sbin-btrfs; readlink -f /sbin/btrfs || true; echo file-list-with-escaped-line-endings; sed -n 'l' /usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files; echo all-mkinitfs-references-to-btrfs; grep -R -n -F btrfs /usr/share/mkinitfs /etc/mkinitfs /etc/postmarketos-mkinitfs 2>/dev/null || true; grep -R -n -F /usr/bin/blkid /usr/share/mkinitfs /etc/mkinitfs || true; grep -R -n -F /usr/bin/btrfs /usr/share/mkinitfs /etc/mkinitfs || true; ! grep -R -F /usr/bin/blkid /usr/share/mkinitfs /etc/mkinitfs; ! grep -R -F /usr/bin/btrfs /usr/share/mkinitfs /etc/mkinitfs; grep -R -F /sbin/blkid /usr/share/mkinitfs /etc/mkinitfs; grep -R -F /sbin/btrfs /usr/share/mkinitfs /etc/mkinitfs"], chroot)
               pmb.chroot.root(["mkinitfs"], chroot)
           """
           if source.count(needle) != 1:
@@ -870,11 +870,14 @@ jobs:
             exit 1
           fi
           test -x "$ROOTFS/sbin/btrfs"
-          test -L "$ROOTFS/usr/bin/btrfs"
-          test "$(readlink "$ROOTFS/usr/bin/btrfs")" = "/sbin/btrfs"
+          test -f "$ROOTFS/usr/bin/btrfs"
+          test ! -L "$ROOTFS/usr/bin/btrfs"
+          cmp -s "$ROOTFS/sbin/btrfs" "$ROOTFS/usr/bin/btrfs"
           # mkinitfs detects usr-merge from /bin and /lib, then canonicalizes
-          # /sbin/btrfs to /usr/bin/btrfs. Keep the real Alpine binary in /sbin
-          # and provide the canonical merged-usr compatibility alias.
+          # /sbin/btrfs to /usr/bin/btrfs. Keep Alpine's original binary in /sbin
+          # and stage a regular copy at the canonical merged-usr path. A regular
+          # file avoids symlink recursion when mkinitfs creates /sbin -> /usr/bin
+          # inside the generated initramfs.
           # /sbin must remain a real directory: kmod/eudev's relative
           # ../bin symlinks break if /sbin is merged directly into /usr/bin.
           test -d "$ROOTFS/sbin"
