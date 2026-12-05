@@ -127,12 +127,12 @@ jobs:
           # initramfs file list still points at /usr/bin/blkid, so mkinitfs
           # cannot build its initramfs. Apply the upstream-aligned path fix
           # and bump the local aport pkgrel to force a rebuild in this CI run.
-          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" <<'PY'
+          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/postmarketos-mkinitfs.trigger" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" <<'PY'
           import hashlib
           import re
           import sys
           from pathlib import Path
-          files_path, apkbuild_path, mkinitfs_apkbuild_path = map(Path, sys.argv[1:])
+          files_path, apkbuild_path, trigger_path, mkinitfs_apkbuild_path = map(Path, sys.argv[1:])
           files_text = files_path.read_text()
           old_count = files_text.splitlines().count("/usr/bin/blkid")
           new_count = files_text.splitlines().count("/sbin/blkid")
@@ -152,67 +152,24 @@ jobs:
               raise SystemExit("Could not locate unique SHA-512 entry for 00-initramfs-base.files")
           digest = hashlib.sha512(files_path.read_bytes()).hexdigest()
           apkbuild = checksum_pattern.sub(digest + r"\2", apkbuild)
-          # Keep a temporary compatibility path for the first mkinitfs trigger
-          # during pmbootstrap's staged rootfs package installation. The final
-          # initramfs file list uses /sbin/blkid, but an earlier trigger can run
-          # while the previous package file list still references /usr/bin/blkid.
-          package_marker = "package() {\n"
-          compatibility_link = (
-              '\t# Alpine v3.21 moved blkid to /sbin; keep the old path valid '
-              'for staged APK triggers.\n'
-              '\tmkdir -p "$pkgdir/usr/bin"\n'
-              '\tln -s /sbin/blkid "$pkgdir/usr/bin/blkid"\n'
-          )
-          if apkbuild.count(package_marker) != 1:
-              raise SystemExit("Could not locate unique postmarketos-initramfs package() function")
-          if compatibility_link.strip() not in apkbuild:
-              apkbuild = apkbuild.replace(package_marker, package_marker + compatibility_link, 1)
-          pkgrel_pattern = re.compile(r"(?m)^pkgrel=(\d+)$")
-          match = pkgrel_pattern.search(apkbuild)
-          if not match:
-              raise SystemExit("Could not locate postmarketos-initramfs pkgrel")
-          new_pkgrel = int(match.group(1)) + 1
-          apkbuild = pkgrel_pattern.sub(f"pkgrel={new_pkgrel}", apkbuild, count=1)
-          apkbuild_path.write_text(apkbuild)
-          print(f"Patched postmarketos-initramfs pkgrel={new_pkgrel}, 00-initramfs-base.files sha512={digest}")
-
-          # The mkinitfs package trigger can run before postmarketos-initramfs
-          # is upgraded. Make blkid an earlier dependency and ship the legacy
-          # path from the trigger-owning package itself.
+          # The mkinitfs trigger may run before the initramfs package has
+          # installed its file list and blkid binary in the staged rootfs.
+          # Do not package a second blkid command provider: defer this early
+          # trigger; pmbootstrap's explicit initfs stage runs after installation.
+          trigger = trigger_path.read_text()
+          guard = 'if [ -x /sbin/blkid ] && grep -Fxq "/sbin/blkid" /usr/share/mkinitfs/files/00-initramfs-base.files; then\n\t/usr/sbin/mkinitfs\nelse\n\techo "Skipping early mkinitfs trigger: initramfs package is not ready yet"\nfi'
+          if "/usr/sbin/mkinitfs" not in trigger:
+              raise SystemExit("Could not locate mkinitfs trigger invocation")
+          if guard not in trigger:
+              trigger = trigger.replace("/usr/sbin/mkinitfs", guard, 1)
+          trigger_path.write_text(trigger)
           mkinitfs = mkinitfs_apkbuild_path.read_text()
-          depends_match = re.search(r'(?ms)^depends="(.*?)^"', mkinitfs)
-          if not depends_match:
-              raise SystemExit("Could not locate postmarketos-mkinitfs depends block")
-          depends_body = depends_match.group(1)
-          if not re.search(r"(?m)^\s*blkid\s*$", depends_body):
-              mkinitfs = (
-                  mkinitfs[:depends_match.start(1)]
-                  + "\n\tblkid"
-                  + mkinitfs[depends_match.start(1):]
-              )
-          mkinitfs_package_marker = "package() {\n"
-          mkinitfs_compatibility_link = (
-              '\tmkdir -p "$pkgdir/usr/bin"\n'
-              '\tln -s /sbin/blkid "$pkgdir/usr/bin/blkid"\n'
-          )
-          if mkinitfs.count(mkinitfs_package_marker) != 1:
-              raise SystemExit("Could not locate unique postmarketos-mkinitfs package() function")
-          if mkinitfs_compatibility_link.strip() not in mkinitfs:
-              mkinitfs = mkinitfs.replace(
-                  mkinitfs_package_marker,
-                  mkinitfs_package_marker + mkinitfs_compatibility_link,
-                  1,
-              )
-          mkinitfs_pkgrel_match = pkgrel_pattern.search(mkinitfs)
-          if not mkinitfs_pkgrel_match:
+          pkgrel_match = re.search(r"(?m)^pkgrel=(\\d+)$", mkinitfs)
+          if not pkgrel_match:
               raise SystemExit("Could not locate postmarketos-mkinitfs pkgrel")
-          mkinitfs_pkgrel = int(mkinitfs_pkgrel_match.group(1)) + 1
-          mkinitfs = pkgrel_pattern.sub(f"pkgrel={mkinitfs_pkgrel}", mkinitfs, count=1)
+          mkinitfs = re.sub(r"(?m)^pkgrel=\\d+$", f"pkgrel={int(pkgrel_match.group(1)) + 1}", mkinitfs, count=1)
           mkinitfs_apkbuild_path.write_text(mkinitfs)
-          print(
-              "Patched postmarketos-mkinitfs "
-              f"pkgrel={mkinitfs_pkgrel}: depends on blkid and provides /usr/bin/blkid"
-          )
+          print("Patched mkinitfs trigger to defer until the patched initramfs files and /sbin/blkid are installed; no duplicate blkid provider")
           PY
           mkdir -p "$RUNNER_TEMP/pmaports/device/testing"
           cp -a device/testing/device-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
@@ -415,11 +372,11 @@ jobs:
           fi
           MKINITFS_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'postmarketos-mkinitfs-*.apk' -print -quit)"
           test -n "$MKINITFS_APK"
-          echo "Verifying the compatibility symlink is really inside the mkinitfs APK"
-          tar -tvzf "$MKINITFS_APK" | grep -F 'usr/bin/blkid -> /sbin/blkid'
+          echo "Verifying patched mkinitfs APK metadata"
+          tar -xOf "$MKINITFS_APK" .PKGINFO | grep -E '^(pkgname|pkgver|arch) = '
           echo "Patched postmarketos-mkinitfs package: $MKINITFS_APK"
 
-          echo "The v24.12 initramfs file list uses /sbin/blkid; add a temporary /usr/bin compatibility symlink for staged APK triggers."
+          echo "The v24.12 initramfs file list uses /sbin/blkid; the early mkinitfs trigger is guarded until this package is installed."
           grep -Fxq "/sbin/blkid" "$PMAPORTS/main/postmarketos-initramfs/00-initramfs-base.files"
           if grep -Fxq "/usr/bin/blkid" "$PMAPORTS/main/postmarketos-initramfs/00-initramfs-base.files"; then
             echo "ERROR: stale /usr/bin/blkid path remains in initramfs source"
@@ -516,8 +473,6 @@ jobs:
           test -s "$APK_DB"
           awk 'BEGIN { RS=""; found=0 } /^P:postmarketos-initramfs$/ { print; if ($0 ~ /V:3\\.4\\.7-r1/) found=1 } END { if (!found) exit 1 }' "$APK_DB"
           grep -Fxq "/sbin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"
-          test -L "$ROOTFS/usr/bin/blkid"
-          test "$(readlink "$ROOTFS/usr/bin/blkid")" = "/sbin/blkid"
           test -x "$ROOTFS/sbin/blkid"
           if grep -Fxq "/usr/bin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"; then
             echo "ERROR: rootfs still contains the stale /usr/bin/blkid file list"
