@@ -153,7 +153,7 @@ jobs:
               pmb.chroot.root(["sh", "-c", r'''
           set -eu
           tmpdir="/tmp/mkinitfs-usrmerge.$$"
-          mkdir -p "$tmpdir/backup"
+          mkdir -p "$tmpdir/backup" "$tmpdir/stage"
           : > "$tmpdir/seen"
           : > "$tmpdir/restore"
           : > "$tmpdir/remove"
@@ -187,15 +187,16 @@ jobs:
                                   exit 1
                               fi
                               dest="/usr/bin/${src##*/}"
-                              src_real=$(readlink -f "$src")
-                              dest_real=$(readlink -f "$dest" 2>/dev/null || true)
-                              if { [ -f "$dest" ] && [ ! -L "$dest" ] && cmp -s "$src" "$dest"; } || { [ -n "$dest_real" ] && [ "$src_real" = "$dest_real" ]; }; then
-                                  echo "usr-merge path already resolves: $src -> $dest"
+                              if [ -f "$dest" ] && [ ! -L "$dest" ] && [ -x "$dest" ] && cmp -s "$src" "$dest"; then
+                                  echo "usr-merge path already has identical executable: $src -> $dest"
                               else
                                   if grep -Fqx "$dest" "$tmpdir/seen"; then
                                       echo "ERROR: conflicting sources map to the same usr-merge path: $src -> $dest" >&2
                                       exit 1
                                   fi
+                                  staged="$tmpdir/stage/${src##*/}"
+                                  cat "$src" > "$staged"
+                                  chmod 0755 "$staged"
                                   if [ -e "$dest" ] || [ -L "$dest" ]; then
                                       cp -a "$dest" "$tmpdir/backup/${dest##*/}"
                                       printf '%s\n' "$dest" >> "$tmpdir/restore"
@@ -204,7 +205,7 @@ jobs:
                                   fi
                                   printf '%s\n' "$dest" >> "$tmpdir/seen"
                                   rm -f "$dest"
-                                  cat "$src" > "$dest"
+                                  cat "$staged" > "$dest"
                                   chmod 0755 "$dest"
                                   test -f "$dest"
                                   test ! -L "$dest"
