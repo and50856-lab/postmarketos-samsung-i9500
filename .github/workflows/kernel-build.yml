@@ -31,7 +31,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/arm-toolchain"
           tar -xJf /tmp/arm-toolchain.tar.xz -C "$RUNNER_TEMP/arm-toolchain" --strip-components=1
           echo "$RUNNER_TEMP/arm-toolchain/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/arm-toolchain/bin/arm-linux-gnueabihf-gcc" --version | head -n 1
+          "$RUNNER_TEMP/arm-toolchain/bin/arm-linux-gnueabihf-gcc" --version | sed -n '1p'
 
       - name: Fetch pinned LineageOS 16.0 kernel source
         run: |
