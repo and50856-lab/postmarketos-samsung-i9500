@@ -38,14 +38,6 @@ REQUIRED = {
     "init_2nd.sh",
     "init_functions.sh",
     "init_functions_2nd.sh",
-    "usr/bin/busybox",
-    "usr/bin/blkid",
-    "usr/bin/losetup",
-    "usr/bin/udevd",
-    "usr/bin/udevadm",
-    "usr/bin/modprobe",
-    "usr/bin/e2fsck",
-    "usr/bin/resize2fs",
     "hooks-extra/00-i9500-userdata-loop-root.sh",
     "hooks-cleanup/99-i9500-userdata-loop-root.sh",
     "usr/lib/libcrypto.so.3",
@@ -53,6 +45,18 @@ REQUIRED = {
     "usr/lib/libblkid.so.1",
     "usr/lib/libsmartcols.so.1",
     "usr/lib/libc.musl-armv7.so.1",
+}
+# Alpine v3.21 keeps several system utilities in /bin and /sbin. Do not
+# incorrectly require Debian-style /usr/bin paths in the CPIO archive.
+REQUIRED_PATHS = {
+    "busybox": {"bin/busybox", "usr/bin/busybox"},
+    "blkid": {"sbin/blkid", "usr/sbin/blkid", "usr/bin/blkid"},
+    "losetup": {"sbin/losetup", "usr/sbin/losetup", "usr/bin/losetup"},
+    "udevd": {"sbin/udevd", "usr/sbin/udevd", "usr/bin/udevd"},
+    "udevadm": {"bin/udevadm", "sbin/udevadm", "usr/bin/udevadm", "usr/sbin/udevadm"},
+    "modprobe": {"bin/modprobe", "sbin/modprobe", "usr/bin/modprobe", "usr/sbin/modprobe"},
+    "e2fsck": {"sbin/e2fsck", "usr/sbin/e2fsck", "usr/bin/e2fsck"},
+    "resize2fs": {"sbin/resize2fs", "usr/sbin/resize2fs", "usr/bin/resize2fs"},
 }
 
 
@@ -151,9 +155,15 @@ def main() -> int:
     entries = parse_newc(cpio)
     names = {entry.name for entry in entries}
     missing = sorted(REQUIRED - names)
-    if missing:
+    missing_paths = [
+        f"{label} (expected one of: {', '.join(sorted(candidates))})"
+        for label, candidates in REQUIRED_PATHS.items()
+        if not (candidates & names)
+    ]
+    if missing or missing_paths:
         raise SystemExit(
-            "ERROR: required initramfs files missing: " + ", ".join(missing)
+            "ERROR: required initramfs files missing: "
+            + ", ".join(missing + missing_paths)
         )
 
     kept = [entry for entry in entries if not should_remove(entry.name)]
@@ -172,9 +182,15 @@ def main() -> int:
     )
     verified_names = {entry.name for entry in verified}
     missing = sorted(REQUIRED - verified_names)
-    if missing:
+    missing_paths = [
+        f"{label} (expected one of: {', '.join(sorted(candidates))})"
+        for label, candidates in REQUIRED_PATHS.items()
+        if not (candidates & verified_names)
+    ]
+    if missing or missing_paths:
         raise SystemExit(
-            "ERROR: output lost required files: " + ", ".join(missing)
+            "ERROR: output lost required files: "
+            + ", ".join(missing + missing_paths)
         )
 
     kernel_size = os.path.getsize(args.kernel)
