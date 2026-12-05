@@ -164,11 +164,12 @@ jobs:
           PMAPORTS_CHANNELS_REV=d9db1721a4bd6b515e71e60d46300698dc6bcb24
           git clone --depth=1 --branch v24.12 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
           test "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" = "$PMAPORTS_V2412_REV"
-          # mkinitfs 2.6.1 converts /sbin/* to /usr/bin/* on merged-/usr
-          # systems. Keep the v24.12 rootfs layout consistent with that
-          # upstream contract: /sbin -> /usr/bin and /usr/sbin -> /usr/bin.
-          # Current upstream pmaports enables both switches; this older
-          # v24.12 pmaports.cfg predates the explicit settings.
+          # Keep usr-merge (/lib -> /usr/lib), but do NOT enable bin-merge.
+          # Alpine v3.21 kmod/eudev packages create /sbin/<tool> -> ../bin/<tool>.
+          # If /sbin itself is merged to /usr/bin, that relative target resolves
+          # back to /usr/bin/<tool> (the symlink itself), causing ELOOP in
+          # depmod, udevadm and modprobe during APK triggers.
+          # A real /sbin directory plus /bin -> /usr/bin preserves these links.
           python3 - "$RUNNER_TEMP/pmaports/pmaports.cfg" <<'PY'
           import re
           import sys
@@ -177,17 +178,17 @@ jobs:
           config = path.read_text()
           if "[pmaports]" not in config:
               raise SystemExit("pmaports.cfg has no [pmaports] section")
-          for key in ("supported_usr_merge", "supported_bin_merge"):
+          for key, value in (("supported_usr_merge", "True"), ("supported_bin_merge", "False")):
               pattern = re.compile(rf"(?m)^{re.escape(key)}=.*$")
               if pattern.search(config):
-                  config = pattern.sub(f"{key}=True", config, count=1)
+                  config = pattern.sub(f"{key}={value}", config, count=1)
               else:
-                  config = config.replace("[pmaports]", f"[pmaports]\n{key}=True", 1)
+                  config = config.replace("[pmaports]", f"[pmaports]\n{key}={value}", 1)
           path.write_text(config)
-          for key in ("supported_usr_merge", "supported_bin_merge"):
-              if not re.search(rf"(?m)^{re.escape(key)}=True$", config):
-                  raise SystemExit(f"Failed to enable {key}")
-          print("Enabled upstream merged-/usr and merged-/bin layout for the v24.12 rootfs")
+          for key, value in (("supported_usr_merge", "True"), ("supported_bin_merge", "False")):
+              if not re.search(rf"(?m)^{re.escape(key)}={value}$", config):
+                  raise SystemExit(f"Failed to set {key}={value}")
+          print("Enabled usr-merge while retaining a real /sbin directory (bin-merge disabled)")
           PY
           grep -n -E '^supported_(usr|bin)_merge=' "$RUNNER_TEMP/pmaports/pmaports.cfg"
           # pmbootstrap 3.13 reads channels.cfg from origin/main even when the
@@ -794,10 +795,18 @@ jobs:
           test -s "$APK_DB"
           awk 'BEGIN { RS=""; ORS="\n\n"; found=0 } { pkg=0; version=0; n=split($0, fields, "\n"); for (i=1; i<=n; i++) { if (fields[i]=="P:postmarketos-initramfs") pkg=1; if (fields[i]=="V:3.4.7-r1") version=1 } if (pkg) { print; if (version) found=1 } } END { if (!found) exit 1 }' "$APK_DB"
           grep -Fxq "/sbin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"
-          test -L "$ROOTFS/sbin"
-          test "$(readlink "$ROOTFS/sbin")" = "usr/bin"
+          # /sbin must remain a real directory: kmod/eudev's relative
+          # ../bin symlinks break if /sbin is merged directly into /usr/bin.
+          test -d "$ROOTFS/sbin"
+          test ! -L "$ROOTFS/sbin"
+          test -L "$ROOTFS/bin"
+          test "$(readlink "$ROOTFS/bin")" = "usr/bin"
           test -x "$ROOTFS/usr/bin/blkid"
           test -x "$ROOTFS/sbin/blkid"
+          test -x "$ROOTFS/sbin/depmod"
+          test -x "$ROOTFS/sbin/modprobe"
+          test -x "$ROOTFS/sbin/udevadm"
+          echo "Verified real /sbin and functional kmod/eudev command symlinks."
           if grep -Fxq "/usr/bin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"; then
             echo "ERROR: rootfs still contains the stale /usr/bin/blkid file list"
             exit 1
