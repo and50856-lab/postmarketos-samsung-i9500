@@ -115,6 +115,11 @@ jobs:
           source = path.read_text()
           needle = '    commands: list[Sequence[PathString]] = [["add", *to_add]]\n'
           replacement = (
+              '    # Alpine v3.21 kmod/eudev install relative ../bin links in /sbin.\n'
+              '    # pmbootstrap creates /sbin -> /usr/bin for usr-merge, which makes\n'
+              '    # those links self-referential. Keep /bin merged, but make /sbin real\n'
+              '    # before APK triggers run; /sbin/tool -> ../bin/tool then resolves.\n'
+              '    pmb.chroot.root(["sh", "-c", "set -eu; if [ -L /sbin ]; then rm /sbin; fi; mkdir -p /sbin"], chroot)\n'
               '    local_overrides = ("postmarketos-mkinitfs", "postmarketos-initramfs", "kio-fuse", "postmarketos-base-ui-plasma-openrc")\n'
               '    for package in local_overrides:\n'
               '        if package in to_add:\n'
