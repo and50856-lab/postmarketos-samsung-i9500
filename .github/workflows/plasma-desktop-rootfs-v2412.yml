@@ -146,18 +146,18 @@ jobs:
           path = Path(os.environ["RUNNER_TEMP"]) / "pmbootstrap/pmb/chroot/initfs.py"
           source = path.read_text()
           needle = '    pmb.chroot.root(["mkinitfs"], chroot)\n'
-          replacement = (
-              '    # Alpine v3.21 ARMv7 installs blkid and btrfs under /sbin.\n'
-              '    # Normalize both file lists in the actual rootfs immediately before mkinitfs.\n'
-              '    pmb.chroot.root(["sh", "-c", "set -eu; base=/usr/share/mkinitfs/files/00-initramfs-base.files; extra=/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files; test -x /sbin/blkid; test -x /sbin/btrfs; if grep -Fxq /usr/bin/blkid $base; then test "$(grep -Fxc /usr/bin/blkid $base)" -eq 1; ! grep -Fxq /sbin/blkid $base; sed -i s,/usr/bin/blkid,/sbin/blkid, $base; fi; grep -Fxq /sbin/blkid $base; ! grep -Fxq /usr/bin/blkid $base; if grep -Fxq /usr/bin/btrfs $extra; then test "$(grep -Fxc /usr/bin/btrfs $extra)" -eq 1; ! grep -Fxq /sbin/btrfs $extra; sed -i s,/usr/bin/btrfs,/sbin/btrfs, $extra; fi; test "$(grep -Fxc /sbin/btrfs $extra)" -eq 1; ! grep -Fxq /usr/bin/btrfs $extra"], chroot)\n'
-              + needle
-          )
+          replacement = """    # Alpine v3.21 ARMv7 installs blkid and btrfs under /sbin.
+              # Normalize both mkinitfs file lists in the actual rootfs immediately before mkinitfs.
+              pmb.chroot.root(["sh", "-c", "set -eu; base=/usr/share/mkinitfs/files/00-initramfs-base.files; extra=/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files; test -x /sbin/blkid; test -x /sbin/btrfs; if grep -Fxq /usr/bin/blkid $base; then test $(grep -Fxc /usr/bin/blkid $base) -eq 1; ! grep -Fxq /sbin/blkid $base; sed -i s,/usr/bin/blkid,/sbin/blkid, $base; fi; grep -Fxq /sbin/blkid $base; ! grep -Fxq /usr/bin/blkid $base; if grep -Fxq /usr/bin/btrfs $extra; then test $(grep -Fxc /usr/bin/btrfs $extra) -eq 1; ! grep -Fxq /sbin/btrfs $extra; sed -i s,/usr/bin/btrfs,/sbin/btrfs, $extra; fi; test $(grep -Fxc /sbin/btrfs $extra) -eq 1; ! grep -Fxq /usr/bin/btrfs $extra"], chroot)
+          """
           if source.count(needle) != 1:
               raise SystemExit("Could not locate unique pmbootstrap mkinitfs invocation")
           path.write_text(source.replace(needle, replacement, 1))
           print("Patched pmbootstrap initfs.build to validate/fix the actual rootfs file list immediately before mkinitfs")
           PY
           grep -n -B2 -A3 'Alpine v3.21 ARMv7 installs blkid and btrfs' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/initfs.py"
+          python3 -m py_compile "$RUNNER_TEMP/pmbootstrap/pmb/chroot/initfs.py"
+          echo "Verified patched pmbootstrap initfs.py Python syntax before installation"
           python3 -m venv "$RUNNER_TEMP/pmb-venv"
           "$RUNNER_TEMP/pmb-venv/bin/pip" install --upgrade pip
           "$RUNNER_TEMP/pmb-venv/bin/pip" install "$RUNNER_TEMP/pmbootstrap"
