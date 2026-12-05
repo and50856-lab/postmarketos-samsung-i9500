@@ -128,3 +128,12 @@ For a portable handoff between development sessions, see [`Readme.txt`](Readme.t
 - Run #119 fixed the Python quoting regression in the runtime pmbootstrap patch and reached the genuine ARMv7 Plasma Desktop rootfs install. The patched initramfs package was installed, `mkinitfs` completed, and the rootfs checks confirmed the real `/sbin` directory, working kmod/eudev command paths, Btrfs and blkid locations, and Plasma/Xorg binaries.
 - Run #119 then stopped in the final kernel/OpenRC validation block before exporting artifacts. Alpine's own mkinitfs init script adds `modules` to the `boot` runlevel, after `sysinit`. The workflow now creates and asserts `/etc/runlevels/boot/modules` after the complete rootfs APK transaction. This avoids an install-order race where kio-fuse's post-install can run before OpenRC's `/etc/init.d/modules` script has been unpacked.
 - This is a CI validation/build result only. No new bootable-on-device claim is made; no device was flashed.
+
+
+### Rootfs ownership fix after Plasma run #125 (2026-12-05)
+
+- Run #125 completed the full 1,124-package KDE Plasma Desktop rootfs transaction and `mkinitfs`, then failed while enabling `/etc/runlevels/boot/modules`: pmbootstrap created the rootfs as root, but the workflow attempted `ln` as the unprivileged Actions runner.
+- Corrected in workflow commit `79d4309a753f905b6cc0afc51b4e5262de70dd44`: use `sudo install -d` and `sudo ln -sfnT` for that one root-owned OpenRC runlevel link, then verify the symlink target. No recursive ownership or permission changes.
+- Audited the remaining post-install steps: initramfs replacement already uses `sudo mv`; rootfs export already uses `sudo tar` with runner-owned output redirection; ext4 staging/extraction and mount operations are explicitly privileged in `scripts/build-rootfs-ext4-image.sh`. The initramfs pruner writes only to rootfs `/tmp`, then the privileged move replaces `/boot/initramfs`.
+- Alpine's official handbook confirms that an enabled service is represented by a symlink in `/etc/runlevels/<runlevel>` pointing to `/etc/init.d/<service>`; this is the intended OpenRC layout.
+- Next CI run must still validate every step after the runlevel link, including kernel checks, both Android boot image static audits, rootfs tar verification, ext4 image construction, checksums and artifact upload. No device flashing or physical boot is implied.
