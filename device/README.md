@@ -53,7 +53,7 @@ to removable microSD even when loop-root activation is not requested.
 
 ## Verified CI milestones
 
-- Kernel source audit #162 passed against the immutable kernel commit.
+- Kernel source audit #164 passed against the immutable kernel commit.
 - Kernel APKBUILD checksum validation #27 passed.
 - Standalone ARMv7 kernel build #30 passed with the pinned Linaro GCC 5.5
   hard-float toolchain.
