@@ -232,6 +232,9 @@ jobs:
           )
           kio_fuse_apkbuild_path.write_text(kio_fuse_apkbuild)
           print("Patched kio-fuse post-install: defer FUSE module loading to the existing boot-time modules-load.d entry")
+          PY
+          print("Patched mkinitfs trigger to defer until the patched initramfs files and /sbin/blkid are installed; no duplicate blkid provider")
+          PY
           # Plasma's shared OpenRC hook unconditionally enables hfd-service,
           # although the desktop UI does not install that optional service.
           # rc-update reports "service hfd-service does not exist" in this
@@ -247,8 +250,8 @@ jobs:
           hook = hook_path.read_text()
           needle = "rc-update add hfd-service default"
           replacement = (
-              'if [ -x /etc/init.d/hfd-service ]; then\\n'
-              '    rc-update add hfd-service default\\n'
+              'if [ -x /etc/init.d/hfd-service ]; then\n'
+              '    rc-update add hfd-service default\n'
               'fi'
           )
           if hook.count(needle) != 1:
@@ -257,26 +260,24 @@ jobs:
           hook_path.write_text(hook)
           apkbuild = apkbuild_path.read_text()
           checksum = re.compile(
-              r"(?m)^([0-9a-f]{128})([ \\t]+postmarketos-base-ui-plasma-openrc\\.post-install)$"
+              r"(?m)^([0-9a-f]{128})([ \t]+postmarketos-base-ui-plasma-openrc\.post-install)$"
           )
           matches = checksum.findall(apkbuild)
           if len(matches) != 1:
               raise SystemExit("Could not locate unique Plasma OpenRC post-install SHA-512 checksum")
           digest = hashlib.sha512(hook_path.read_bytes()).hexdigest()
-          apkbuild = checksum.sub(digest + r"\\2", apkbuild, count=1)
-          pkgrel = re.search(r"(?m)^pkgrel=(\\d+)$", apkbuild)
+          apkbuild = checksum.sub(digest + r"\2", apkbuild, count=1)
+          pkgrel = re.search(r"(?m)^pkgrel=(\d+)$", apkbuild)
           if not pkgrel:
               raise SystemExit("Could not locate Plasma shared package pkgrel")
           apkbuild = re.sub(
-              r"(?m)^pkgrel=\\d+$",
+              r"(?m)^pkgrel=\d+$",
               f"pkgrel={int(pkgrel.group(1)) + 1}",
               apkbuild,
               count=1,
           )
           apkbuild_path.write_text(apkbuild)
           print("Patched Plasma OpenRC hook: hfd-service is enabled only when its init script exists")
-          PY
-          print("Patched mkinitfs trigger to defer until the patched initramfs files and /sbin/blkid are installed; no duplicate blkid provider")
           PY
           mkdir -p "$RUNNER_TEMP/pmaports/device/testing"
           cp -a device/testing/device-samsung-i9500 "$RUNNER_TEMP/pmaports/device/testing/"
