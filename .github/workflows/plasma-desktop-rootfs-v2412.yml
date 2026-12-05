@@ -823,12 +823,15 @@ jobs:
           # Alpine's OpenRC initramfs setup enables the modules service in the
           # boot runlevel. Do this after the complete APK transaction because
           # kio-fuse's post-install may run before OpenRC's init script is unpacked.
-          test -x "$ROOTFS/etc/init.d/modules"
-          mkdir -p "$ROOTFS/etc/runlevels/boot"
-          ln -sfn /etc/init.d/modules "$ROOTFS/etc/runlevels/boot/modules"
+          # pmbootstrap creates the device rootfs as root. The Actions runner
+          # can inspect it, but cannot create entries in /etc/runlevels.
+          # Alpine documents enabled services as symlinks to /etc/init.d.
+          sudo test -x "$ROOTFS/etc/init.d/modules"
+          sudo install -d -m 0755 "$ROOTFS/etc/runlevels/boot"
+          sudo ln -sfnT /etc/init.d/modules "$ROOTFS/etc/runlevels/boot/modules"
           test -L "$ROOTFS/etc/runlevels/boot/modules"
           test "$(readlink "$ROOTFS/etc/runlevels/boot/modules")" = "/etc/init.d/modules"
-          echo "Enabled Alpine OpenRC modules service in the boot runlevel after rootfs package installation."
+          echo "Enabled Alpine OpenRC modules service in the boot runlevel (root-owned rootfs; symlink created with sudo)."
           INITRAMFS="$ROOTFS/boot/initramfs"
           KERNEL_IMAGE="$ROOTFS/boot/vmlinuz-postmarketos-samsung-i9500"
           KERNEL_CONFIG="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.config"
