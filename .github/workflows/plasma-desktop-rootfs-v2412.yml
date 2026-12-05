@@ -50,7 +50,12 @@ jobs:
       - name: Install current pmbootstrap
         run: |
           set -euo pipefail
-          git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
+          PMBOOTSTRAP_REV=50ced16d4766c4c5c4f7bfdd48076ad36d67bbfd
+          git init "$RUNNER_TEMP/pmbootstrap"
+          git -C "$RUNNER_TEMP/pmbootstrap" remote add origin https://gitlab.nura.eco/nura/pmbootstrap.git
+          git -C "$RUNNER_TEMP/pmbootstrap" fetch --no-tags --depth=1 origin "$PMBOOTSTRAP_REV"
+          git -C "$RUNNER_TEMP/pmbootstrap" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/pmbootstrap" rev-parse HEAD)" = "$PMBOOTSTRAP_REV"
           echo "pmbootstrap source commit: $(git -C "$RUNNER_TEMP/pmbootstrap" rev-parse HEAD)"
           # pmbootstrap issue #2388 documents GNU tar's self-referential
           # GNU tar has a self-referential /bin/tar link in Alpine v3.21
@@ -155,11 +160,14 @@ jobs:
       - name: Fetch current pmaports and overlay local device packages
         run: |
           set -euo pipefail
+          PMAPORTS_V2412_REV=6dbd3e3aa1e29b3ad11465eb713f17c082b3c998
+          PMAPORTS_CHANNELS_REV=d9db1721a4bd6b515e71e60d46300698dc6bcb24
           git clone --depth=1 --branch v24.12 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
+          test "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" = "$PMAPORTS_V2412_REV"
           # pmbootstrap 3.13 reads channels.cfg from origin/main even when the
-          # selected package channel is v24.12. Fetch that metadata ref without
-          # checking it out or changing the pinned v24.12 working tree.
-          git -C "$RUNNER_TEMP/pmaports" fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+          # selected package channel is v24.12. Pin that metadata snapshot too.
+          git -C "$RUNNER_TEMP/pmaports" fetch --no-tags --depth=1 origin "$PMAPORTS_CHANNELS_REV:refs/remotes/origin/main"
+          test "$(git -C "$RUNNER_TEMP/pmaports" rev-parse origin/main)" = "$PMAPORTS_CHANNELS_REV"
           git -C "$RUNNER_TEMP/pmaports" show origin/main:channels.cfg > "$RUNNER_TEMP/channels-main.cfg"
           test -s "$RUNNER_TEMP/channels-main.cfg"
           test "$(git -C "$RUNNER_TEMP/pmaports" branch --show-current)" = "v24.12"
