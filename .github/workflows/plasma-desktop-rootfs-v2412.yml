@@ -160,7 +160,7 @@ jobs:
           lines = trigger.splitlines()
           invocations = [
               i for i, line in enumerate(lines)
-              if re.fullmatch(r"\\s*(?:exec\\s+)?/usr/sbin/mkinitfs\\s*", line)
+              if re.fullmatch(r"\s*(?:exec\s+)?/usr/sbin/mkinitfs\s*", line)
           ]
           if len(invocations) != 1:
               raise SystemExit(f"Expected one plain mkinitfs trigger invocation, found {len(invocations)}")
