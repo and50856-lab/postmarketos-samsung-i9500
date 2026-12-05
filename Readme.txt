@@ -2994,10 +2994,13 @@ now fetches the four kio-fuse aport files from pinned Alpine aports commit
 pmaports `main/kio-fuse` overlay so pmbootstrap can build the patched package.
 
 The corrected full Plasma workflow is now run #62
-(`47492967818`), currently in progress. Job setup and checkout have passed;
-the cache-restore step is running. Source-overlay validation, local kio-fuse
-build, complete Plasma rootfs transaction, mkinitfs, boot-image checks and
-artifact upload remain unverified until this run completes.
+(`47492967818`), currently in progress. These stages have passed:
+job setup, checkout, cache restore, host dependencies, pmbootstrap install,
+Alpine kio-fuse vendoring into pmaports, pmbootstrap initialization,
+ARMv7 cross-compiler generation, device APKBUILD parsing, GNU tar repair,
+and the metadata-only device package build. The GT-I9500 kernel build is
+running. The patched kio-fuse build, complete Plasma rootfs transaction,
+mkinitfs, boot-image checks and artifact upload remain unverified.
 
 Run #61:
 https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492839147
