@@ -4,7 +4,7 @@ $OutputFile = Join-Path (Get-Location) 'device-audit.txt'
 
 $AdbPath = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $AdbPath) {
-    $KnownAdbPath = Join-Path \${env:ProgramFiles(x86)} 'MSBuild\platform-tools\adb.exe'
+    $KnownAdbPath = Join-Path ${env:ProgramFiles(x86)} 'MSBuild\platform-tools\adb.exe'
     if (Test-Path $KnownAdbPath) {
         $AdbPath = $KnownAdbPath
     }
