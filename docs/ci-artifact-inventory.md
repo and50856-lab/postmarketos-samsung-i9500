@@ -1,8 +1,29 @@
 # CI build and artifact inventory — GT-I9500
 
-Last checked: 2026-12-04  
+Last checked: 2026-12-05  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500  
 Default branch: `main`  
+
+## Current branch snapshot — 2026-12-05
+
+Active work branch: `experiment/boot-image-size-fit`.
+
+| Workflow / run | Result | What it proves |
+|---|---|---|
+| [No-UI pmbootstrap #127](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492709174) | Success | ARMv7 kernel, postmarketOS rootfs, initramfs, ext4 rootfs image and static Android boot-image packaging; artifact #15921776433 |
+| [Diagnostic boot image #34](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47502611130) | Success | Legacy header v0, payload round-trip, SHA-1 ID and 8 MiB BOOT-size checks |
+| [Diagnostic boot image #36](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47503898901) | Success | Repeated static packaging from the successful #127 kernel artifact |
+| [USERDATA loop-root integration #35](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47504544080) | Success | Nested loop/ext4 rootfs, label discovery, mount preservation, failure cleanup and removable-only logging |
+| [Standalone kernel build #30](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47504223967) | Success | Pinned Exynos5410 kernel compiles with the Linaro GCC 5.5 hard-float toolchain |
+| [Device/kernel APKBUILD checks #30](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47505279876) | Success | Alpine abuild checksum verification for both device and kernel package sources |
+| [Plasma X11 QEMU/Xvfb probe #17](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47287520862) | Success | 479 ARMv7/OpenRC packages; kwin_x11 and plasmashell remained alive for the smoke test |
+| Full Plasma rootfs #108 | In progress | Latest full desktop rootfs and mkinitfs pipeline |
+| No-UI pmbootstrap validation #153 | In progress | Latest device/kernel/rootfs validation path |
+
+The latest full Plasma and no-UI workflows are not counted as successful until
+their jobs finish green. The diagnostic images are static packaging checks,
+not proof of bootloader acceptance or successful phone boot.
+
 This inventory covers the complete tracked workflow-run index and focuses on the pmbootstrap/kernel milestones relevant to boot preparation; older diagnostic runs are summarized below.
 
 ## Current pmbootstrap validation
