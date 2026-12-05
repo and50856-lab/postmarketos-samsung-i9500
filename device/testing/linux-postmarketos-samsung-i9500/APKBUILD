@@ -77,10 +77,10 @@ prepare() {
 
 build() {
 	unset LDFLAGS
+	# The vendor Makefile sets -Werror and -Werror=bool-compare. The
+	# specific bool-compare override is required because GCC gives it priority
+	# over generic -Wno-error. Keep all warnings visible in CI logs.
 	make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" \
-		# The vendor Makefile sets -Werror and -Werror=bool-compare. The
-		# specific bool-compare override is required because GCC gives it priority
-		# over generic -Wno-error. Keep all warnings visible in CI logs.
 		KCFLAGS="-Wno-error -Wno-error=bool-compare" -j"${JOBS:-2}" zImage modules
 }
 
