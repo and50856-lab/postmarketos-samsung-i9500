@@ -52,6 +52,11 @@ REQUIRED_PATHS = {
     "busybox": {"bin/busybox", "usr/bin/busybox"},
     "blkid": {"sbin/blkid", "usr/sbin/blkid", "usr/bin/blkid"},
     "losetup": {"sbin/losetup", "usr/sbin/losetup", "usr/bin/losetup"},
+    # util-linux mount/umount are required for the cleanup hook's
+    # --make-rprivate and MS_MOVE operations across switch_root.
+    "mount": {"bin/mount", "usr/bin/mount", "sbin/mount", "usr/sbin/mount"},
+    "umount": {"bin/umount", "usr/bin/umount", "sbin/umount", "usr/sbin/umount"},
+    "switch_root": {"sbin/switch_root", "usr/sbin/switch_root", "bin/switch_root", "usr/bin/switch_root"},
     "udevd": {"sbin/udevd", "usr/sbin/udevd", "usr/bin/udevd"},
     "udevadm": {"bin/udevadm", "sbin/udevadm", "usr/bin/udevadm", "usr/sbin/udevadm"},
     "modprobe": {"bin/modprobe", "sbin/modprobe", "usr/bin/modprobe", "usr/sbin/modprobe"},
