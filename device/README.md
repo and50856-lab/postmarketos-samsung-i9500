@@ -1,33 +1,95 @@
-# GT-I9500 postmarketOS device package
+# GT-I9500 device package
 
-The experimental device package is in `device/testing/device-samsung-i9500/`. It identifies the Samsung Galaxy S4 GT-I9500 (ja3gxx, Exynos 5410) and exposes the downstream Linux 3.4.113 kernel through the selectable `kernel-downstream` subpackage.
+Target: Samsung Galaxy S4 **GT-I9500** (ja3g/ja3gxx), Exynos 5410, ARMv7
+32-bit hard-float, 2 GiB RAM. This is not the Snapdragon GT-I9505.
 
-## Established metadata
+The active device package is
+`device/testing/device-samsung-i9500/APKBUILD`. It packages the deviceinfo,
+machine-info, fstab, and the opt-in USERDATA loop-root hooks. Its local
+package version is incremented through `pkgver` (currently 0.4-r0), following
+postmarketOS device-package packaging practice.
 
-- postmarketOS userspace architecture: `armv7` (32-bit hard-float ARM);
-- 1080x1920 display;
-- legacy Android boot image page size: 2048;
-- kernel load address: `0x10008000`;
-- ramdisk load address: `0x11000000`;
-- Samsung GT-I9500 / ja3gxx / Exynos 5410 identity.
+## Device metadata and kernel
 
-The values above are metadata and source/image observations. They do not establish the live bootloader handoff or a working boot path.
+- `deviceinfo` uses the mandatory `deviceinfo_year=2013` field, ARMv7
+  architecture, the observed 2048-byte Android boot page size and legacy
+  kernel/ramdisk load offsets.
+- `deviceinfo_create_initfs_extra=false` keeps the root-discovery hook in the
+  single Android boot ramdisk.
+- The selected kernel source is pinned to
+  `david921518/exynos5410_android_kernel_samsung_exynos5410`,
+  commit `aa57b6327ea617be33c9f14007fa6acde2a53469`, Linux 3.4.113.
+- The kernel config fragment enables devtmpfs, procfs, sysfs, tmpfs, VT and
+  framebuffer console, VFAT, ext4, loop devices, and LZMA initramfs support.
+  The build checks these options in both the package and standalone kernel
+  workflows.
 
-## Build validation
+## Root filesystem and initramfs
 
-The current pmbootstrap validation workflow successfully built the device package and downstream kernel package, installed them into a genuine postmarketOS ARMv7 rootfs, and generated an initramfs with `postmarketos-mkinitfs` in successful runs #42 and #44.
+The device fstab contains a non-root tmpfs `/tmp` entry. This intentionally
+keeps the v24.12 initramfs from entering its empty-fstab fallback that waits
+for a separate `pmOS_boot` partition when the kernel/initramfs are loaded
+from Android BOOT.
 
-BUILD #51 successfully exported the kernel image/config/release/System.map/modules, generated initramfs, complete rootfs tarball, SHA256SUMS and manifest. The ZIP was downloaded and checked; all six checksums pass and no abuild private key is included. See [BUILD #51 artifact inspection](../../docs/build-51-artifact-analysis.md).
+The USERDATA rootfs flow is opt-in only. The hook activates only when the
+kernel command line contains `pmos.rootfs=userdata`; otherwise it does not
+mount USERDATA or create a loop device. It uses the device-verified
+`/dev/mmcblk0p21` USERDATA partition, expects
+`/mnt/pmos-userdata/pmos-root.ext4`, checks the ext4 type and
+`pmOS_root` label, attaches it with `losetup`, and verifies that
+`blkid --label pmOS_root` resolves to that loop device.
 
-The first exported rootfs has a comment-only `/etc/fstab`, which triggers the initramfs fallback that waits for a separate `pmOS_boot` partition. The device package now includes a tmpfs `/tmp` fstab entry to avoid that fallback for an Android `boot.img`-loaded kernel/initramfs. Runs #52/#53 are validating the updated package.
+Before `switch_root`, the cleanup hook makes the mount tree private and uses
+util-linux `mount --move` to preserve the USERDATA mount below
+`/sysroot/.pmos-userdata`. The initramfs package is locally patched to
+depend explicitly on `losetup`, `mount`, and `umount`; the pruning audit
+requires their executables and the libmount/libuuid runtime libraries.
 
-## Remaining work
+Boot logging is best-effort. The hook scans only MMC devices whose sysfs
+`removable` flag is `1`, waits briefly for removable media enumeration on
+the first log event, and writes to a VFAT partition if one is available. It
+never selects a non-removable eMMC partition for logs. This logger can write
+to removable microSD even when loop-root activation is not requested.
 
-1. Verify the fstab package fix in the #52/#53 rootfs artifact.
-2. Continue with the read-only phone audit and boot-protocol checks.
-2. Collect read-only device information from the running phone using `scripts/collect-device-info.ps1`.
-3. Establish the actual bootloader ATAG/DT handoff, command line and usable console.
-4. Verify initramfs handoff and internal eMMC detection without writing to storage.
-5. Only then design Android boot-image packaging and a controlled, recoverable test boot.
+## Verified CI milestones
 
-No flashing method or automatic kernel update is configured. Never flash this scaffold or any CI artifact.
+- Kernel source audit #162 passed against the immutable kernel commit.
+- Kernel APKBUILD checksum validation #27 passed.
+- Standalone ARMv7 kernel build #30 passed with the pinned Linaro GCC 5.5
+  hard-float toolchain.
+- USERDATA loop-root integration test #35 passed, including nested loop/ext4
+  handling, label discovery, cleanup mount movement, failure paths, and
+  removable-only VFAT logging.
+- No-UI pmbootstrap build #127 passed and exported the ARMv7 kernel, genuine
+  postmarketOS rootfs, initramfs, ext4 rootfs image and statically checked
+  Android boot assets.
+- Diagnostic boot-image workflows #34 and #36 passed static header, payload,
+  SHA-1 ID and 8 MiB BOOT-size checks. These images have not been physically
+  tested.
+- Latest full Plasma rootfs run #104 and no-UI pmbootstrap validation #151
+  were in progress at the last status check; do not count them as passed.
+
+See [the CI artifact inventory](../docs/ci-artifact-inventory.md) and
+[porting status](../docs/porting-status.md) for run links and artifact details.
+
+## Physical test status and safety
+
+BUILD #91 and diagnostic image #24 were physically attempted and both caused
+reboot loops; neither reached a successful postmarketOS userspace. BOOT p9
+was restored after each attempt and the latest restored partition matched the
+original backup SHA-256. Confirmation of the latest reboot into LineageOS
+after the #24 restore remains pending.
+
+No successful postmarketOS boot is confirmed. No CI workflow flashes or
+writes handset partitions. The USERDATA hook has only been exercised in host
+integration tests; it has not been run on the phone. Do not format, erase,
+or flash BOOT, RECOVERY, USERDATA, or any other partition without separate
+explicit authorization. Preserve the original backups, LineageOS and TWRP.
+
+## Official references
+
+- [postmarketOS deviceinfo reference](https://wiki.postmarketos.org/wiki/Deviceinfo_reference)
+- [postmarketOS mkinitfs 2.0 and hook/compression notes](https://postmarketos.org/edge/2023/03/09/mkinitfs-2.0/)
+- [Alpine v3.21 ARMv7 util-linux package split](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/util-linux-misc)
+- [Alpine v3.21 ARMv7 losetup package](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/losetup)
+- [util-linux mount manual](https://man7.org/linux/man-pages/man8/mount.8.html)
