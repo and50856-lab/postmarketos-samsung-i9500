@@ -6,6 +6,7 @@ import argparse
 import gzip
 import lzma
 import os
+import stat
 from dataclasses import dataclass
 
 HEADER_SIZE = 110
@@ -62,6 +63,11 @@ REQUIRED_PATHS = {
     "modprobe": {"bin/modprobe", "sbin/modprobe", "usr/bin/modprobe", "usr/sbin/modprobe"},
     "e2fsck": {"sbin/e2fsck", "usr/sbin/e2fsck", "usr/bin/e2fsck"},
     "resize2fs": {"sbin/resize2fs", "usr/sbin/resize2fs", "usr/bin/resize2fs"},
+}
+REQUIRED_REGULAR_EXECUTABLES = {
+    # Require util-linux binaries rather than only BusyBox applet symlinks.
+    "mount": {"bin/mount", "usr/bin/mount"},
+    "umount": {"bin/umount", "usr/bin/umount"},
 }
 
 
@@ -165,10 +171,20 @@ def main() -> int:
         for label, candidates in REQUIRED_PATHS.items()
         if not (candidates & names)
     ]
-    if missing or missing_paths:
+    missing_regular = [
+        f"{label} (expected a regular executable at: {', '.join(sorted(candidates))})"
+        for label, candidates in REQUIRED_REGULAR_EXECUTABLES.items()
+        if not any(
+            entry.name in candidates
+            and stat.S_ISREG(entry.fields[1])
+            and entry.fields[1] & 0o111
+            for entry in entries
+        )
+    ]
+    if missing or missing_paths or missing_regular:
         raise SystemExit(
             "ERROR: required initramfs files missing: "
-            + ", ".join(missing + missing_paths)
+            + ", ".join(missing + missing_paths + missing_regular)
         )
 
     kept = [entry for entry in entries if not should_remove(entry.name)]
@@ -192,10 +208,20 @@ def main() -> int:
         for label, candidates in REQUIRED_PATHS.items()
         if not (candidates & verified_names)
     ]
-    if missing or missing_paths:
+    missing_regular = [
+        f"{label} (expected a regular executable at: {', '.join(sorted(candidates))})"
+        for label, candidates in REQUIRED_REGULAR_EXECUTABLES.items()
+        if not any(
+            entry.name in candidates
+            and stat.S_ISREG(entry.fields[1])
+            and entry.fields[1] & 0o111
+            for entry in verified
+        )
+    ]
+    if missing or missing_paths or missing_regular:
         raise SystemExit(
             "ERROR: output lost required files: "
-            + ", ".join(missing + missing_paths)
+            + ", ".join(missing + missing_paths + missing_regular)
         )
 
     kernel_size = os.path.getsize(args.kernel)
