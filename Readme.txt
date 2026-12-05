@@ -3458,3 +3458,20 @@ No physical boot has been tested. No phone partitions have been written or flash
 - The correction is committed but still requires a new full CI run. Do not
   mark the Plasma rootfs/boot artifact as successful until the next run
   reaches boot.img validation, ext4 rootfs image validation and artifact upload.
+
+67. RUN #128: EXPECTED INITRAMFS ARCHIVE ABSENT
+- Run #128 (2026-12-05) confirmed the previous kernel export fix: log says
+  "Exported kernel files and modules; artifact copy is owned by the Actions runner."
+- The next step failed in prune-initramfs.py with FileNotFoundError for
+  /home/runner/work/_temp/pmb-work/chroot_rootfs_samsung-i9500/boot/initramfs.
+  It did not reach boot.img packaging, ext4 rootfs image creation, checksums
+  or artifact upload.
+- The pmbootstrap install command and mkinitfs stage reported DONE, but the
+  CI output did not expose mkinitfs/boot-deploy's internal messages or the
+  resulting /boot file listing. Do not assume a different filename or claim
+  a root cause without inspecting those files.
+- Next-run diagnostic prints rootfs /boot entries, searches for generated
+  initramfs archives in the rootfs, and reports deviceinfo compression and
+  boot-deploy settings. It explicitly fails if /boot/initramfs is absent.
+- Kernel export is now past its previous failure; initramfs and Android
+  boot.img generation remain unverified.
