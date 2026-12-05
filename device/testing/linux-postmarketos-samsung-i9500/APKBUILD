@@ -80,7 +80,7 @@ build() {
 	make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" \
 		# Legacy vendor source emits multiple GCC 5 warnings; demote them for this
 		# compatibility build and retain the warnings in CI logs for review.
-		KCFLAGS="-Wno-error -Wno-error=bool-compare" -j"${JOBS:-2}" zImage modules
+		KCFLAGS="-Wno-error" -j"${JOBS:-2}" zImage modules
 }
 
 package() {
