@@ -131,14 +131,14 @@ jobs:
           # normalize and assert the actual chroot file list immediately before
           # mkinitfs so the command never consumes the stale /usr/bin/blkid path.
           python3 - <<'PY'
-          import re
+          import os
           from pathlib import Path
-          path = Path("$RUNNER_TEMP/pmbootstrap/pmb/chroot/initfs.py")
+          path = Path(os.environ["RUNNER_TEMP"]) / "pmbootstrap/pmb/chroot/initfs.py"
           source = path.read_text()
-          needle = '    pmb.chroot.root(["mkinitfs"], chroot)\\n'
+          needle = '    pmb.chroot.root(["mkinitfs"], chroot)\n'
           replacement = (
-              '    # GT-I9500 Alpine v3.21 has blkid at /sbin/blkid.\\n'
-              '    pmb.chroot.root(["sh", "-c", "set -eu; f=/usr/share/mkinitfs/files/00-initramfs-base.files; if grep -Fxq /usr/bin/blkid \\\"$f\\\"; then test -x /sbin/blkid; sed -i \\\"s#^/usr/bin/blkid$#/sbin/blkid#\\\" \\\"$f\\\"; fi; grep -Fxq /sbin/blkid \\\"$f\\\"; ! grep -Fxq /usr/bin/blkid \\\"$f\\\""], chroot)\\n'
+              '    # GT-I9500 Alpine v3.21 has blkid at /sbin/blkid.\n'
+              '    pmb.chroot.root(["sh", "-c", "set -eu; f=/usr/share/mkinitfs/files/00-initramfs-base.files; if grep -Fxq /usr/bin/blkid $f; then test -x /sbin/blkid; sed -i s,/usr/bin/blkid,/sbin/blkid, $f; fi; grep -Fxq /sbin/blkid $f; ! grep -Fxq /usr/bin/blkid $f"], chroot)\n'
               + needle
           )
           if source.count(needle) != 1:
