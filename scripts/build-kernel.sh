@@ -54,10 +54,12 @@ done
 grep -E '^(CONFIG_(ARCH_EXYNOS|SOC_EXYNOS5410|MACH_JA|UNIVERSAL5410_3G_REV00|MMC_DW|EXT4_FS|DEVTMPFS|VT_CONSOLE|FRAMEBUFFER_CONSOLE))=|^# CONFIG_(DEVTMPFS|VT_CONSOLE|FRAMEBUFFER_CONSOLE) is not set' "$OUT_DIR/.config" || true
 
 echo "=== Build compressed ARM kernel and loadable modules ==="
-# This legacy vendor tree has a known bool-compare warning in its PowerVR
-# DVFS driver. GCC 5 treats it as an error under the tree's Werror flags.
-# Downgrade only that diagnostic; retain the vendor GPU driver and all other
-# compiler diagnostics.
+# The pinned Android-era vendor tree emits several GCC 5 diagnostics
+# (static objects referenced by non-static inline functions, legacy crypto
+# qualifiers, boolean comparisons, etc.). Its Makefile promotes warnings to
+# errors. Keep the source unchanged and demote warnings for this experimental
+# compatibility build; the CI log still records them. This is not a warning-
+# free or production-hardened kernel build.
 make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error -Wno-error=bool-compare" zImage
 make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" KCFLAGS="-Wno-error -Wno-error=bool-compare" modules
 
@@ -134,7 +136,7 @@ file "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | tee "$ARTIFACT_DIR/zImage-file-typ
   echo "Reference recovery.img kernel size: 3773688 bytes"
   echo
   echo "Embedded version/build strings (if present):"
-  strings "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | grep -E -m 20 'Linux version|gcc version|GCC:|clang version|IKCFG_ST|universal5410|ja3g' || true
+  strings "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage" | grep -E 'Linux version|gcc version|GCC:|clang version|IKCFG_ST|universal5410|ja3g' | sed -n '1,20p' || true
   echo
   echo "Embedded kernel config:"
   echo "Extracted with scripts/extract-ikconfig and byte-compared with kernel.config."
