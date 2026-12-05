@@ -121,3 +121,10 @@ For a portable handoff between development sessions, see [`Readme.txt`](Readme.t
 
 
 - [x] Complete and independently audit diagnostic image CI #24: all SHA-256 entries, Android v0 header/payload offsets, 8 MiB BOOT fit, initramfs CPIO and exact kernel match to pmbootstrap run #106 verified. Physical boot remains untested; see section 44 of [Readme.txt](Readme.txt).
+
+
+### Plasma Desktop rootfs validation follow-up (2026-12-05)
+
+- Run #119 fixed the Python quoting regression in the runtime pmbootstrap patch and reached the genuine ARMv7 Plasma Desktop rootfs install. The patched initramfs package was installed, `mkinitfs` completed, and the rootfs checks confirmed the real `/sbin` directory, working kmod/eudev command paths, Btrfs and blkid locations, and Plasma/Xorg binaries.
+- Run #119 then stopped in the final kernel/OpenRC validation block before exporting artifacts. The workflow required the `modules` service under `sysinit`; this did not match Alpine's normal boot ordering. Alpine's own mkinitfs init script adds `modules` to the `boot` runlevel, after `sysinit`. The workflow now enables and asserts `/etc/runlevels/boot/modules` instead.
+- This is a CI validation/build result only. No new bootable-on-device claim is made; no device was flashed.
