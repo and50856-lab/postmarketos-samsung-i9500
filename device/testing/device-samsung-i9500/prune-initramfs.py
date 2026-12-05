@@ -44,7 +44,9 @@ REQUIRED = {
     "usr/lib/libcrypto.so.3",
     "usr/lib/libkmod.so.2",
     "usr/lib/libblkid.so.1",
+    "usr/lib/libmount.so.1",
     "usr/lib/libsmartcols.so.1",
+    "usr/lib/libuuid.so.1",
     "usr/lib/libc.musl-armv7.so.1",
 }
 # Alpine v3.21 keeps several system utilities in /bin and /sbin. Do not
