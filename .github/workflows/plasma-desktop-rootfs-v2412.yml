@@ -222,7 +222,7 @@ jobs:
           }
           for command, (candidates, canonical_path) in required_initramfs_commands.items():
               if not any(candidate in file_entries for candidate in candidates):
-                  files_text = files_text.rstrip() + f"\\n{canonical_path}\\n"
+                  files_text = files_text.rstrip() + f"\n{canonical_path}\n"
                   file_entries.add(canonical_path)
                   print(f"Added {canonical_path} to initramfs file list for {command}")
               else:
