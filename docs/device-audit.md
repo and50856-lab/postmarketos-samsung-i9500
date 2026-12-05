@@ -1,48 +1,108 @@
-# GT-I9500 device audit (read-only)
+# GT-I9500 read-only device audit
 
-The experimental device/kernel packages and a genuine postmarketOS rootfs/initramfs have already been built in CI. This read-only audit is now the next step for learning the actual handset partition map and boot properties before preparing any boot image.
+Last reviewed: 2026-12-05
 
-## Why we need data from the actual phone
+This document records the read-only facts used by the port. It is not a
+flashing guide. The collection script is
+`scripts/collect-device-info.ps1`; it uses ADB and read-only Android/Linux
+queries, redacts the device serial, and does not read raw partition contents
+or write to block devices.
 
-The existing LineageOS device configuration is a useful reference, but it is not proof of the partition layout on this particular handset. Its fstab references the eMMC by-name directory:
+## Device identity and architecture
 
-`/dev/block/platform/dw_mmc.0/by-name/`
+- Samsung Galaxy S4 GT-I9500, board family universal5410 / ja3gxx.
+- Samsung Exynos 5410, ARMv7 32-bit userspace, 2 GiB RAM.
+- Existing recovery environment: TWRP 3.1.1-0.
+- Existing Android-derived kernel release observed on the handset:
+  `3.4.113-gaa57b6327ea`.
+- The matching candidate source is pinned to
+  `david921518/exynos5410_android_kernel_samsung_exynos5410`,
+  commit `aa57b6327ea617be33c9f14007fa6acde2a53469`. This is a strong
+  source fingerprint, not byte-for-byte proof of the installed kernel.
 
-and names `BOOT`, `RECOVERY`, `SYSTEM`, `CACHE`, `USERDATA`, `EFS` and `OTA`. Treat these as **reference names only** until the phone reports them. Do not assume partition numbers or sizes from another GT-I9500.
+## Partition facts used by the port
 
-## Collect information from Windows
+The live read-only audit and the supplied Android boot/recovery ramdisks were
+cross-checked. The two partition identifiers that the current build relies on
+are:
 
-1. Boot the phone normally into LineageOS.
-2. Enable USB debugging in Developer options and authorize this PC.
-3. Install/use Android Platform Tools (ADB).
-4. Connect the phone and run PowerShell from the repository folder:
+| Purpose | Device node | Verified size / format |
+|---|---|---|
+| Android BOOT | `/dev/block/mmcblk0p9` | 8,388,608 bytes (8 MiB) |
+| Android USERDATA | `/dev/block/mmcblk0p21` | ext4; used as the rootfs image backing store |
+
+The stock boot and recovery images are each 8 MiB and use Android legacy boot
+header v0 with 2048-byte pages. The observed stock kernel and ramdisk load
+addresses are `0x10008000` and `0x11000000`, respectively.
+
+The Android ramdisk uses the Samsung by-name convention
+`/dev/block/platform/dw_mmc.0/by-name/<PARTITION>`. The live device audit is
+the authority for physical partition numbers; generic PIT tables or another
+Galaxy S4 model must not be substituted.
+
+## Rootfs-on-USERDATA design
+
+The rootfs is stored as a regular ext4 image file on USERDATA, not as a
+replacement partition table. The opt-in initramfs hook:
+
+1. Activates only when `pmos.rootfs=userdata` is present on the kernel
+   command line.
+2. Mounts the verified USERDATA partition at
+   `/mnt/pmos-userdata`.
+3. Expects `/mnt/pmos-userdata/pmos-root.ext4`.
+4. Verifies the file is ext4 with label `pmOS_root`.
+5. Attaches it with `losetup` and confirms
+   `blkid --label pmOS_root` resolves to the loop block device.
+6. Before `switch_root`, preserves the backing USERDATA mount below
+   `/sysroot/.pmos-userdata` using util-linux `mount --make-rprivate`
+   and `mount --move`.
+
+The hook is tested with real nested loop devices and ext4 images in CI
+(workflow #35). It has **not** been exercised on the handset. Mounting
+USERDATA read-write at runtime is required for a writable rootfs image and
+can update filesystem journal metadata; this design must not be tried on the
+phone without a separate, explicit device-test decision and verified backup.
+
+## Boot-image attempts
+
+- BUILD #91 was physically attempted and caused a reboot loop. The original
+  BOOT p9 backup was restored and the handset was confirmed to boot LineageOS
+  after that restore.
+- Diagnostic image #24 was later physically attempted and also caused a
+  reboot loop without reaching a diagnostic shell. BOOT p9 was restored
+  again; the live partition SHA-256 matched the original backup. Confirmation
+  of the latest reboot into LineageOS after this second restore remains
+  pending.
+- Diagnostic images #34 and #36 passed static Android header, payload,
+  SHA-1 ID, kernel-config and 8 MiB size checks. They have not been
+  physically tested.
+
+No successful postmarketOS boot is confirmed. The cause of the physical
+reboot loops is unresolved.
+
+## Collection procedure
+
+From Windows, run the read-only collector from the repository root:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\collect-device-info.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\collect-device-info.ps1
 ```
 
-The script writes `device-audit.txt` in the current folder. Review it, then send that text back or attach the file.
+The script locates ADB from PATH or the known Android Platform Tools
+installation, requires exactly one authorized device, captures system
+properties, kernel command line, CPU/memory, block-device names, sizes,
+filesystem metadata and by-name symlinks, and redacts the serial before
+writing the report. Review the generated report before sharing it.
 
-The script only runs read commands through ADB. It does not require root, unlock the bootloader, reboot the phone, read raw partition contents, or write to the phone. ADB serial numbers, the kernel-command-line serial number and the CPU-info serial field are redacted in the saved report; the script also records boot-mode/console properties and CPU information.
+Do not use `dd`, `flash_image`, `fastboot flash`, `parted`, `fdisk`
+write commands, `mkfs`, or recovery install actions as part of this audit.
+Never read or expose EFS contents, modem identity data, or personal files.
 
-## What the output tells us
+## Safety
 
-- Exact product/device identifiers and build fingerprint.
-- Kernel command line and boot properties exposed by Android.
-- Kernel-visible block devices and partition sizes.
-- The actual by-name symlinks visible to Android.
-- Current mounts and memory information.
-
-This is enough to start documenting the real storage map and identify discrepancies with the old Android device tree.
-
-## Strict safety boundary
-
-Do **not** run `dd`, `flash_image`, `fastboot flash`, Odin, repartitioning tools, or commands that write to `/dev/block`.
-
-Do not dump or share the EFS partition: it contains device-unique identity/radio data. We only need its name and size metadata, never its contents.
-
-Do not flash a postmarketOS image yet. We have not built one, verified its boot image header/offsets, or established a tested recovery route.
-
-## Current source reference
-
-The LineageOS device tree's `rootdir/etc/fstab.universal5410` references `dw_mmc.0/by-name` and includes BOOT and RECOVERY entries. Its `BoardConfig.mk` identifies the target as Exynos 5410 and uses `lineageos_ja3gxx_defconfig`. These are Android-port references, not a verified postmarketOS configuration.
+- CI does not flash or write handset partitions.
+- Do not format, erase, repartition or flash USERDATA, BOOT, RECOVERY, EFS,
+  SYSTEM, CACHE or any other partition without separate explicit approval.
+- Preserve the original BOOT/RECOVERY backups, LineageOS and TWRP.
+- Treat every generated boot image as not-for-flashing until a separate,
+  explicit device-test plan is approved.
