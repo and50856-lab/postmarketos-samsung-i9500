@@ -93,3 +93,27 @@ This file describes the BUILD #44 artifact and its historical limitations. Its s
 BUILD #69 now installs the device-specific fstab into the genuine rootfs, builds the pruned LZMA-alone initramfs, assembles and verifies boot/boot.img using the stock legacy geometry, and exports the full rootfs, kernel metadata, initramfs, boot image and checksums.
 
 The exact BUILD #69 results and artifact hashes are recorded in section 15 of the repository's Readme.txt. The current root-discovery analysis remains valid: the rootfs is found by pmos.root= or filesystem label pmOS_root; an arbitrary file on USERDATA is not found without a hook that exposes it as a loop device. The proposed USERDATA loop-root flow is still not implemented or tested.
+
+
+## Status correction — USERDATA loop-root implementation (2026-12-05)
+
+The earlier sections above are historical. The proposed loop-root flow was
+subsequently implemented in the GT-I9500 device package:
+
+- The opt-in hook is installed under /etc/mkinitfs/hooks-extra and activates
+  only when the explicit kernel parameter pmos.rootfs=userdata is present.
+- The hook uses the phone-verified USERDATA path /dev/mmcblk0p21, mounts it,
+  validates the pmOS_root ext4 image, attaches it with losetup and confirms
+  that blkid --label pmOS_root resolves to the loop device.
+- The cleanup hook makes the mount tree private and moves the USERDATA mount
+  beneath /sysroot before switch_root so the loop backing file remains open.
+- Boot logging is best-effort and targets only MMC partitions whose sysfs
+  removable flag is exactly 1; it never selects the non-removable eMMC for logs.
+- Host integration workflow #31 passed with real nested loop devices, ext4
+  images and a loop-backed FAT32 filesystem. The test covers the opt-in guard,
+  success path, failure cleanup, mount preservation and removable-only logger.
+
+This is CI/host validation only. The hook has not been exercised on the phone,
+no successful postmarketOS boot is confirmed, and USERDATA must not be modified
+or formatted without separate explicit authorization. The phone's actual
+by-name map, not generic internet PIT tables, is the authority for p21.
