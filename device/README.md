@@ -6,7 +6,7 @@ Target: Samsung Galaxy S4 **GT-I9500** (ja3g/ja3gxx), Exynos 5410, ARMv7
 The active device package is
 `device/testing/device-samsung-i9500/APKBUILD`. It packages the deviceinfo,
 machine-info, fstab, and the opt-in USERDATA loop-root hooks. Its local
-package version is incremented through `pkgver` (currently 0.4-r0), following
+package version is incremented through `pkgver` (currently 0.5-r0), following
 postmarketOS device-package packaging practice.
 
 ## Device metadata and kernel
@@ -66,7 +66,7 @@ to removable microSD even when loop-root activation is not requested.
 - Diagnostic boot-image workflows #34 and #36 passed static header, payload,
   SHA-1 ID and 8 MiB BOOT-size checks. These images have not been physically
   tested.
-- Latest full Plasma rootfs run #104 and no-UI pmbootstrap validation #151
+- Latest full Plasma rootfs run #108 and no-UI pmbootstrap validation #153
   were in progress at the last status check; do not count them as passed.
 
 See [the CI artifact inventory](../docs/ci-artifact-inventory.md) and
