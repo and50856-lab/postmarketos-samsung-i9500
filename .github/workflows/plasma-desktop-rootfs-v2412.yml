@@ -388,6 +388,23 @@ jobs:
           '
           echo "GNU tar is ready for abuild."
 
+      - name: Prebuild and index the ARMv7 cross musl sysroot
+        run: |
+          set -euo pipefail
+          # gcc-armv7 consumes musl-armv7, a host-architecture cross-sysroot
+          # package. Build it separately so compiler setup does not launch a
+          # nested strict-mode build that zaps the foreign ARMv7 buildroot
+          # between its abuild initialization and the device package build.
+          timeout --signal=INT --kill-after=30s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --lax --arch=x86_64 musl-armv7
+          MUSL_CROSS_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/x86_64" -maxdepth 1 -type f -name 'musl-armv7-*.apk' -print -quit)"
+          test -n "$MUSL_CROSS_APK"
+          echo "Built ARMv7 cross sysroot package: $MUSL_CROSS_APK"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" index
+          INDEX_FILE="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/x86_64" -maxdepth 1 -type f -name 'APKINDEX*' -print -quit)"
+          test -n "$INDEX_FILE"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" musl-armv7
+          echo "ARMv7 cross musl sysroot is indexed and ready for compiler setup."
+
       - name: Build the metadata-only device package with pmbootstrap
         run: |
           set -euo pipefail
