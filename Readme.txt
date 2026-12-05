@@ -3325,3 +3325,22 @@ References:
 Run #124 did not attempt to build kio-fuse because the stale assertion failed first. The corrected workflow must still prove that the local kio-fuse APK builds, its package payload contains the module-load file, the patched initramfs packages build and install, the complete Plasma Desktop rootfs transaction succeeds, and mkinitfs, final kernel/rootfs validation, image packaging and artifact upload pass.
 
 Do not interpret the successful kernel package build as a successful Plasma build or a successful phone boot. No phone partition was touched by this correction.
+
+
+## 65. 2026-12-05 — forensic clarification of the previous Plasma rootfs validation failure
+
+A fresh read of the complete job trace from run #119 (47511284555) resolves the earlier uncertainty in section 63. The rootfs transaction, Plasma file checks and mkinitfs had completed. In the final kernel/rootfs audit, the shell trace reached:
+
+```sh
+test -e "$ROOTFS/etc/runlevels/sysinit/modules"
+```
+
+The next traced command was never executed. Therefore the actual #119 failure was the stale expectation that OpenRC's modules service be enabled in sysinit. Alpine's own mkinitfs default boot setup uses `rc_add modules boot`, so the workflow's old sysinit assertion was wrong. The workflow was subsequently corrected to create and verify `/etc/runlevels/boot/modules` after the package transaction. This also explains why #119 should not be described as an unexplained kernel-config failure.
+
+The later run #124 then failed for a separate, newly introduced stale assertion in the kio-fuse build step: it expected the no-op post-install to contain old marker and rc-update lines. That was corrected in commit 39fb769923781912cf4cd09970d0fe08f44acde3 and is being re-tested in run #125.
+
+Verified source references:
+- Alpine mkinitfs upstream initramfs-init.in adds `modules` to the `boot` runlevel: https://github.com/alpinelinux/mkinitfs/blob/master/initramfs-init.in
+- Exact pinned Linux 3.4.113 vendor source does define `CONFIG_SOC_EXYNOS5410`; the symbol is present in its arch/arm/mach-exynos/Kconfig and its lineageos_ja3gxx_defconfig. The generic LKDDb version range is not sufficient to infer whether a vendor tree has backported the symbol. This project's exact source was checked directly at commit aa57b6327ea617be33c9f14007fa6acde2a53469.
+
+No device partitions were written during these CI investigations.
