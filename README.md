@@ -213,3 +213,12 @@ Sources: upstream mkinitfs documentation describes processing file lists from
 its configured directories; Alpine v3.21 ARMHF's `btrfs-progs` package installs
 `/sbin/btrfs`, not `/usr/bin/btrfs`. No bootable artifact or physical-device
 boot is claimed. No phone partition has been written.
+
+### Run #134: visible Btrfs list is correct, mkinitfs still asks for /usr/bin/btrfs (2026-12-05)
+
+- Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47521307344
+- Kernel compilation, local kio-fuse build, initramfs package build, Plasma OpenRC package build, and installation of all 1124 rootfs packages completed.
+- The rootfs transaction then failed during the explicit `mkinitfs` call. Immediately before the call, the workflow normalized the active `*.files` lists and printed `/sbin/btrfs`; the installed extra file list also contained `/sbin/btrfs`, and the binary existed at `/sbin/btrfs`. Nevertheless, mkinitfs reported that it was unable to add `/usr/bin/btrfs` from `/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files`.
+- This is a genuine mismatch between the visible file-list contents and the path mkinitfs attempts to resolve. The previous assumption that a stale literal line alone caused the failure is not proven and must not be repeated as a confirmed diagnosis.
+- Follow-up commit `26a0e4dfbf51a25f7f39aa689e7be77c81169cdf` adds pre-mkinitfs diagnostics for `/sbin`, `/usr/bin`, `readlink -f /sbin/btrfs`, the exact bytes of the extra file list, and all Btrfs references in mkinitfs configuration directories. The next run will identify whether path resolution, hidden file-list bytes, or another configuration source explains the mismatch.
+- No bootable image was produced; no device partition was written or flashed.
