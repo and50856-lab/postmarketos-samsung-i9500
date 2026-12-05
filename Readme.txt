@@ -1,8 +1,8 @@
 POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 57 is the latest update)
+CURRENT VERIFIED STATUS (section 58 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
 - BUILD #91 and diagnostic image #24 both produced physical reboot-loop
@@ -2829,3 +2829,101 @@ Current verified status after run #25:
   current correction, awaiting CI.
 - No physical handset partitions were touched by these workflow runs. No
   flashing, formatting, or USERDATA modification was performed.
+
+
+
+## 58. 2026-12-05 — full pmbootstrap validation #125 and Plasma rootfs trigger backport
+
+### Successful independent pmbootstrap validation #125
+
+Validation workflow run #125 completed successfully on commit
+`4d6af0a73111` (run ID `47491070600`):
+
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47491070600
+
+The run passed:
+- device metadata APKBUILD parsing and package build;
+- GT-I9500 ARMv7 Linux 3.4.113 kernel package build;
+- installation of a genuine postmarketOS ARMv7 rootfs;
+- mkinitfs initramfs generation;
+- initramfs pruning and LZMA repacking;
+- Android legacy boot image v0 assembly and independent static handoff audit;
+- separate opt-in USERDATA loop-root boot-image packaging/static audit;
+- ext4 `pmOS_root` image creation and host-side read-only validation;
+- artifact upload.
+
+Measured outputs from the run:
+- kernel zImage: 4,160,104 bytes;
+- original initramfs: 5,715,328 bytes;
+- pruned LZMA initramfs: 3,617,362 bytes;
+- assembled Android `boot.img`: 7,782,400 bytes;
+- BOOT p9 capacity: 8,388,608 bytes;
+- remaining static BOOT margin: 606,208 bytes;
+- ext4 `pmOS_root` image: 1 GiB;
+- artifact ZIP: 84,413,573 bytes;
+- artifact ID: 15919864437;
+- artifact ZIP SHA-256:
+  `9144208462cf95da95cf2c7a565cd7995e9ac7398983f1ddbc1288c601682c3c`.
+
+Artifact:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47491070600/artifacts/15919864437
+
+Important scope limitation: #125 is the independent pmbootstrap validation workflow
+with `ui=none`. It proves the base ARMv7 device kernel/rootfs/initramfs and
+static boot packaging path, but it does NOT prove that the full KDE Plasma
+Desktop rootfs builds. It also does not prove bootloader handoff or a successful
+physical boot. The artifact manifest explicitly labels the boot image
+`PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING`.
+
+### Investigation and correction of the mkinitfs trigger failure
+
+The experimental Plasma Desktop workflow had repeatedly reached rootfs package
+installation and failed when the old v24.12 `postmarketos-mkinitfs` trigger
+ran too early, while the staged rootfs was still being assembled. The earlier
+attempts to supply an additional `blkid` path/provider were not the right
+solution and could create command-provider conflicts.
+
+The corrected approach is aligned with upstream postmarketOS change
+`6b56b58193` (backporting the trigger behavior to the pinned v24.12 package):
+do not execute mkinitfs from the package trigger during pmbootstrap's rootfs
+transaction; let pmbootstrap perform its explicit initfs stage after package
+installation. The workflow now patches the trigger source, updates its SHA-512
+checksum in the mkinitfs APKBUILD, and increments the package release so the
+patched package is rebuilt. The initramfs file list is also normalized to
+Alpine v3.21's actual `/sbin/blkid` path and its SHA-512 checksum is refreshed.
+No duplicate `blkid` command provider is added.
+
+Relevant upstream change:
+https://gitlab.postmarketos.org/postmarketOS/pmaports/-/commit/6b56b58193
+
+### Experimental Plasma Desktop workflow status at time of writing
+
+- Run #52 (`47491160661`) failed in the source-overlay step before kernel
+  compilation. The exact failure was a workflow patch script expecting a
+  standalone SHA-512 checksum line for `postmarketos-mkinitfs.trigger`, while
+  the checked-out v24.12 APKBUILD did not contain that expected entry.
+  This was a workflow patch-script assumption, not a kernel or rootfs failure.
+- Run #53 (`47491545153`) was cancelled by a newer push.
+- Run #54 (`47491554791`) is currently in progress. At the last check, all
+  setup, pmbootstrap initialization, cross-compiler generation, device package
+  parsing, GNU tar repair and metadata package stages had passed; the ARMv7
+  kernel build was running. The Plasma rootfs stage had not started yet.
+- Do not mark the Plasma Desktop build green until #54 (or a later run) passes
+  the actual Plasma rootfs install, mkinitfs, boot-image checks and artifact
+  upload.
+
+Run #54:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47491554791
+
+### Current verified conclusions and safety
+
+- The base postmarketOS ARMv7 kernel/rootfs/initramfs and static 8 MiB BOOT
+  packaging path are independently verified by #125.
+- The boot image fits the measured BOOT p9 capacity in static packaging,
+  with 606,208 bytes of margin. This is not a physical boot test.
+- Full KDE Plasma Desktop rootfs generation remains under validation in the
+  separate Plasma workflow; #125 must not be presented as a Plasma build.
+- The handset has not been successfully booted into postmarketOS. No new
+  phone partition write, flash, format or USERDATA modification was performed.
+  Do not flash either artifact without a separate recovery review and explicit
+  user approval.
