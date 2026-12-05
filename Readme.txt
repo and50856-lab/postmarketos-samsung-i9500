@@ -3344,3 +3344,52 @@ Verified source references:
 - Exact pinned Linux 3.4.113 vendor source does define `CONFIG_SOC_EXYNOS5410`; the symbol is present in its arch/arm/mach-exynos/Kconfig and its lineageos_ja3gxx_defconfig. The generic LKDDb version range is not sufficient to infer whether a vendor tree has backported the symbol. This project's exact source was checked directly at commit aa57b6327ea617be33c9f14007fa6acde2a53469.
 
 No device partitions were written during these CI investigations.
+
+
+## 66. 2026-12-05 — run #125 root-owned rootfs prevented OpenRC runlevel link creation
+
+### Exact run result
+
+Run #125 (`47513686558`, commit `39fb769923781912cf4cd09970d0fe08f44acde3`) successfully completed the complete 1,124-package ARMv7 KDE Plasma Desktop rootfs installation and the postmarketOS initramfs package installation. pmbootstrap then ran `mkinitfs`, set the pmos login password, and returned `DONE!`.
+
+The first command after pmbootstrap returned was the workflow's manual OpenRC runlevel registration. It failed exactly here:
+
+```text
+ln: failed to create symbolic link '.../chroot_rootfs_samsung-i9500/etc/runlevels/boot/modules': Permission denied
+```
+
+Cause: pmbootstrap creates/populates the device rootfs as root. The GitHub Actions job runs as the unprivileged runner account. The workflow attempted to create a symlink in the root-owned `/etc/runlevels/boot` directory without privilege. This is a CI host filesystem permission error after successful rootfs and initramfs generation; it is not an Alpine package failure, kernel failure, or device boot failure.
+
+### Corrected workflow
+
+Commit `79d4309a753f905b6cc0afc51b4e5262de70dd44` changes only the runlevel-registration privilege boundary:
+
+```sh
+sudo test -x "$ROOTFS/etc/init.d/modules"
+sudo install -d -m 0755 "$ROOTFS/etc/runlevels/boot"
+sudo ln -sfnT /etc/init.d/modules "$ROOTFS/etc/runlevels/boot/modules"
+test -L "$ROOTFS/etc/runlevels/boot/modules"
+test "$(readlink "$ROOTFS/etc/runlevels/boot/modules")" = "/etc/init.d/modules"
+```
+
+`-T` makes GNU ln treat the final path as the link name rather than treating it as a destination directory. `sudo` is limited to the root-owned directory/link; the workflow does not recursively chown/chmod the rootfs. The target is the absolute init script path.
+
+### Upstream documentation and audit of subsequent filesystem operations
+
+Alpine's official handbook says an enabled OpenRC service is a symlink under `/etc/runlevels/<runlevel>` pointing to `/etc/init.d/<service>`. OpenRC's own `rc-update` manual documents adding services to named runlevels. This validates the link layout; using a privileged host-side symlink avoids trying to execute ARM utilities in a chroot merely to create that link.
+
+References:
+- Alpine Linux handbook, Working with OpenRC: https://docs.alpinelinux.org/user-handbook/0.1a/Working/openrc.html
+- OpenRC upstream `rc-update(8)`: https://github.com/OpenRC/openrc/blob/master/man/rc-update.8
+
+I also audited the remaining workflow commands after the rootfs install:
+- Initramfs pruning writes its output to the rootfs `/tmp`; the following move into root-owned `/boot` already uses `sudo mv`.
+- Rootfs archive creation already uses `sudo tar`, while shell redirection creates the archive as the runner user in the artifact directory.
+- `scripts/build-rootfs-ext4-image.sh` extracts the rootfs with `sudo tar`, performs mount/unmount and filesystem operations with `sudo`, and cleans its privileged staging tree with `sudo rm`.
+- Kernel and boot outputs are copied into the runner-owned artifact directory, not written back into rootfs.
+
+No other unprivileged write into the installed rootfs was found in the audited post-install section. This is a source-level audit, not a claim that all later build steps have passed.
+
+### Remaining verification
+
+The next run must pass the OpenRC link creation and continue through final kernel/config checks, initramfs pruning, Android legacy boot image assembly and static handoff audits, rootfs tar validation, ext4 image creation and host validation, SHA256SUMS/BUILD-MANIFEST generation, and artifact upload. The run #125 log proves rootfs installation and `mkinitfs` completed, but no final artifact was produced by that run. No device partitions were accessed or written.
