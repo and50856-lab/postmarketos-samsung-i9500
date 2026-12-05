@@ -148,10 +148,32 @@ jobs:
           needle = '    pmb.chroot.root(["mkinitfs"], chroot)\n'
           replacement = """    # Alpine v3.21 keeps /sbin and /usr/sbin as real directories on this
               # partially usr-merged rootfs. mkinitfs 2.6.1 canonicalizes those
-              # paths to /usr/bin, so stage byte-identical regular executables
-              # there for every binary named by its file lists before mkinitfs.
+              # paths to /usr/bin. Temporarily stage the exact listed executables
+              # there, build initramfs, then restore the original rootfs paths.
               pmb.chroot.root(["sh", "-c", r'''
           set -eu
+          tmpdir="/tmp/mkinitfs-usrmerge.$$"
+          mkdir -p "$tmpdir/backup"
+          : > "$tmpdir/seen"
+          : > "$tmpdir/restore"
+          : > "$tmpdir/remove"
+          cleanup() {
+              status=$?
+              trap - EXIT
+              set +e
+              restore_failed=0
+              while IFS= read -r dest; do
+                  rm -f "$dest" || restore_failed=1
+                  cp -a "$tmpdir/backup/${dest##*/}" "$dest" || restore_failed=1
+              done < "$tmpdir/restore"
+              while IFS= read -r dest; do
+                  rm -f "$dest" || restore_failed=1
+              done < "$tmpdir/remove"
+              rm -rf "$tmpdir" || restore_failed=1
+              if [ "$restore_failed" -ne 0 ]; then status=1; fi
+              exit "$status"
+          }
+          trap cleanup EXIT
           for dir in /usr/share/mkinitfs /etc/mkinitfs /etc/postmarketos-mkinitfs; do
               [ -d "$dir" ] || continue
               find "$dir" -type f -name '*.files' -print | while IFS= read -r list; do
@@ -165,16 +187,31 @@ jobs:
                                   exit 1
                               fi
                               dest="/usr/bin/${src##*/}"
-                              if ! cmp -s "$src" "$dest"; then
+                              src_real=$(readlink -f "$src")
+                              dest_real=$(readlink -f "$dest" 2>/dev/null || true)
+                              if { [ -f "$dest" ] && [ ! -L "$dest" ] && cmp -s "$src" "$dest"; } || { [ -n "$dest_real" ] && [ "$src_real" = "$dest_real" ]; }; then
+                                  echo "usr-merge path already resolves: $src -> $dest"
+                              else
+                                  if grep -Fqx "$dest" "$tmpdir/seen"; then
+                                      echo "ERROR: conflicting sources map to the same usr-merge path: $src -> $dest" >&2
+                                      exit 1
+                                  fi
+                                  if [ -e "$dest" ] || [ -L "$dest" ]; then
+                                      cp -a "$dest" "$tmpdir/backup/${dest##*/}"
+                                      printf '%s\n' "$dest" >> "$tmpdir/restore"
+                                  else
+                                      printf '%s\n' "$dest" >> "$tmpdir/remove"
+                                  fi
+                                  printf '%s\n' "$dest" >> "$tmpdir/seen"
                                   rm -f "$dest"
                                   cat "$src" > "$dest"
                                   chmod 0755 "$dest"
+                                  test -f "$dest"
+                                  test ! -L "$dest"
+                                  test -x "$dest"
+                                  cmp -s "$src" "$dest"
+                                  echo "temporarily staged: $src -> $dest"
                               fi
-                              test -f "$dest"
-                              test ! -L "$dest"
-                              test -x "$dest"
-                              cmp -s "$src" "$dest"
-                              echo "usr-merge staged: $src -> $dest"
                               ;;
                       esac
                   done < "$list"
@@ -184,8 +221,8 @@ jobs:
           ls -l /usr/bin/btrfs /usr/bin/dmsetup /usr/bin/e2fsck /usr/bin/fsck.vfat /usr/bin/modprobe /usr/bin/switch_root /usr/bin/udevd 2>&1 || true
           echo "=== mkinitfs file-list references ==="
           grep -R -n -E '^/(sbin|usr/sbin)/' /usr/share/mkinitfs /etc/mkinitfs /etc/postmarketos-mkinitfs 2>/dev/null || true
+          mkinitfs
           '''], chroot)
-              pmb.chroot.root(["mkinitfs"], chroot)
           """
           if source.count(needle) != 1:
               raise SystemExit("Could not locate unique pmbootstrap mkinitfs invocation")
