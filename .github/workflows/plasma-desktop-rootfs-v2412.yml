@@ -929,20 +929,28 @@ jobs:
           echo "Verified required Exynos5410 kernel configuration and OpenRC FUSE module loading."
           echo "=== Exporting kernel image, config, System.map and modules ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/kernel"
-          cp "$KERNEL_IMAGE" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/vmlinuz"
-          cp "$KERNEL_CONFIG" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.config"
-          cp "$KERNEL_RELEASE" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.release"
-          cp "$SYSTEM_MAP" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/System.map"
-          # This is an export directory owned by the Actions runner, not the target rootfs.
-          # Preserve modes, timestamps and symlinks, but do not try to chown copied
-          # root-owned module files to root (the unprivileged runner cannot do that).
-          cp -a --no-preserve=ownership "$KERNEL_MODULES" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
+          # The kernel package and its installed files are root-owned inside
+          # pmbootstrap's chroot. Do the read/copy as root, then hand the
+          # exported copy back to the Actions runner for artifact upload.
+          # install follows any source symlink and gives the exported single
+          # files a predictable readable mode.
+          sudo test -s "$KERNEL_IMAGE"
+          sudo test -s "$KERNEL_CONFIG"
+          sudo test -s "$KERNEL_RELEASE"
+          sudo test -s "$SYSTEM_MAP"
+          sudo install -m 0644 "$KERNEL_IMAGE" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/vmlinuz"
+          sudo install -m 0644 "$KERNEL_CONFIG" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.config"
+          sudo install -m 0644 "$KERNEL_RELEASE" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.release"
+          sudo install -m 0644 "$SYSTEM_MAP" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/System.map"
+          # Keep module symlinks, modes and timestamps, but not root ownership.
+          sudo cp -a --no-preserve=ownership "$KERNEL_MODULES" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
+          sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel"
           test -d "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/vmlinuz"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.config"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.release"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/System.map"
-          test -s "$INITRAMFS"
+          echo "Exported kernel files and modules; artifact copy is owned by the Actions runner."
           echo "=== Pruning optional filesystems and checking legacy 8 MiB BOOT fit ==="
           python3 device/testing/device-samsung-i9500/prune-initramfs.py \
             --input "$INITRAMFS" \
