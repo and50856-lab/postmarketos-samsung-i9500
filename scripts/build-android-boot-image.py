@@ -119,7 +119,7 @@ def main():
     fields = struct.unpack(FMT,built[:HEADER_SIZE])
     if fields[0] != MAGIC or fields[1] != len(k) or fields[3] != len(r):
         raise SystemExit("ERROR: Android boot header verification failed")
-    if fields[13][:20] != digest or fields[13][20:] != b"\0"*12:
+    if fields[12][:20] != digest or fields[12][20:] != b"\0"*12:
         raise SystemExit("ERROR: legacy SHA-1 header ID verification failed")
     ks, rs = a.page_size, a.page_size+align(len(k),a.page_size)
     if built[ks:ks+len(k)] != k or built[rs:rs+len(r)] != r:
