@@ -110,7 +110,7 @@ jobs:
           source = path.read_text()
           needle = '    commands: list[Sequence[PathString]] = [["add", *to_add]]\n'
           replacement = (
-              '    local_overrides = ("postmarketos-mkinitfs", "kio-fuse", "postmarketos-base-ui-plasma-openrc")\n'
+              '    local_overrides = ("postmarketos-mkinitfs", "postmarketos-initramfs", "kio-fuse", "postmarketos-base-ui-plasma-openrc")\n'
               '    for package in local_overrides:\n'
               '        if package in to_add:\n'
               '            local_apk = to_add_local.get(package)\n'
