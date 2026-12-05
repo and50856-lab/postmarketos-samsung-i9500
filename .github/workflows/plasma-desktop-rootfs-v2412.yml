@@ -13,7 +13,8 @@ on:
       - "kernel/config-postmarketos.fragment"
 
 concurrency:
-  group: pmos-plasma-v2412-${{ github.ref }}
+  # Isolate the corrected FUSE/rootfs pipeline from an older stuck Actions run.
+  group: pmos-plasma-v2412-fuse-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
