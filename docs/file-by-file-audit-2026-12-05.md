@@ -2,7 +2,7 @@
 
 Date: 2026-12-05  
 Branch: `experiment/boot-image-size-fit`  
-Scope at audit start: all 43 tracked repository files. Historical analysis files
+Scope at audit start: all 43 pre-existing tracked repository files. This audit report was added afterward as file 44. Historical analysis files
 were checked for contradictions with the current state; they remain historical
 where explicitly dated. Build and runtime claims are separated below.
 
