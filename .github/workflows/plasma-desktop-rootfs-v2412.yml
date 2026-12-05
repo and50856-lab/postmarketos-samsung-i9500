@@ -90,12 +90,14 @@ jobs:
           source = path.read_text()
           needle = '    commands: list[Sequence[PathString]] = [["add", *to_add]]\n'
           replacement = (
-              '    if "postmarketos-mkinitfs" in to_add:\n'
-              '        local_mkinitfs = to_add_local.get("postmarketos-mkinitfs")\n'
-              '        if local_mkinitfs is None:\n'
-              '            raise RuntimeError("Patched local postmarketos-mkinitfs APK was not indexed")\n'
-              '        to_add = [pkg for pkg in to_add if pkg != "postmarketos-mkinitfs"]\n'
-              '        to_add = [*to_add, os.fspath(local_mkinitfs)]\n'
+              '    local_overrides = ("postmarketos-mkinitfs", "kio-fuse")\\n'
+              '    for package in local_overrides:\\n'
+              '        if package in to_add:\\n'
+              '            local_apk = to_add_local.get(package)\\n'
+              '            if local_apk is None:\\n'
+              '                raise RuntimeError(f"Patched local {package} APK was not indexed")\\n'
+              '            to_add = [pkg for pkg in to_add if pkg != package]\\n'
+              '            to_add = [*to_add, os.fspath(local_apk)]\\n'
               + needle
           )
           if source.count(needle) != 1:
@@ -127,12 +129,12 @@ jobs:
           # initramfs file list still points at /usr/bin/blkid, so mkinitfs
           # cannot build its initramfs. Apply the upstream-aligned path fix
           # and bump the local aport pkgrel to force a rebuild in this CI run.
-          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/postmarketos-mkinitfs.trigger" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" <<'PY'
+          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/postmarketos-mkinitfs.trigger" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" "$RUNNER_TEMP/pmaports/community/kio-fuse/APKBUILD" "$RUNNER_TEMP/pmaports/community/kio-fuse/kio-fuse.post-install" <<'PY'
           import hashlib
           import re
           import sys
           from pathlib import Path
-          files_path, apkbuild_path, trigger_path, mkinitfs_apkbuild_path = map(Path, sys.argv[1:])
+          files_path, apkbuild_path, trigger_path, mkinitfs_apkbuild_path, kio_fuse_apkbuild_path, kio_fuse_post_install_path = map(Path, sys.argv[1:])
           files_text = files_path.read_text()
           old_count = files_text.splitlines().count("/usr/bin/blkid")
           new_count = files_text.splitlines().count("/sbin/blkid")
@@ -189,6 +191,31 @@ jobs:
               raise SystemExit("Could not locate postmarketos-mkinitfs pkgrel")
           mkinitfs = re.sub(r"(?m)^pkgrel=\d+$", f"pkgrel={int(pkgrel_match.group(1)) + 1}", mkinitfs, count=1)
           mkinitfs_apkbuild_path.write_text(mkinitfs)
+          # kio-fuse 5.1.0-r1 runs "modprobe fuse" from its APK post-install.
+          # During offline pmbootstrap rootfs assembly this executes against the
+          # GitHub runner kernel (not the GT-I9500 kernel), and fails when that
+          # host has no FUSE module. The package already ships
+          # /usr/lib/modules-load.d/kio-fuse.conf, so OpenRC loads FUSE at boot.
+          # Keep the runtime module-load configuration and make only the
+          # installation-time hook a no-op in this cross-rootfs build.
+          kio_fuse_post_install_path.write_text(
+              "#!/bin/sh\\n"
+              "# FUSE is loaded at boot via /usr/lib/modules-load.d/kio-fuse.conf.\\n"
+              "# Do not modprobe the build host kernel during offline rootfs assembly.\\n"
+              "exit 0\\n"
+          )
+          kio_fuse_apkbuild = kio_fuse_apkbuild_path.read_text()
+          kio_pkgrel = re.search(r"(?m)^pkgrel=(\\d+)$", kio_fuse_apkbuild)
+          if not kio_pkgrel:
+              raise SystemExit("Could not locate kio-fuse pkgrel")
+          kio_fuse_apkbuild = re.sub(
+              r"(?m)^pkgrel=\\d+$",
+              f"pkgrel={int(kio_pkgrel.group(1)) + 1}",
+              kio_fuse_apkbuild,
+              count=1,
+          )
+          kio_fuse_apkbuild_path.write_text(kio_fuse_apkbuild)
+          print("Patched kio-fuse post-install: defer FUSE module loading to the existing boot-time modules-load.d entry")
           print("Patched mkinitfs trigger to defer until the patched initramfs files and /sbin/blkid are installed; no duplicate blkid provider")
           PY
           mkdir -p "$RUNNER_TEMP/pmaports/device/testing"
@@ -376,6 +403,21 @@ jobs:
           fi
           echo "GT-I9500 kernel package build completed successfully"
 
+      - name: Build patched kio-fuse package without build-host modprobe
+        run: |
+          set -euo pipefail
+          echo "Building kio-fuse with its installation-time modprobe deferred to the device boot"
+          grep -Fxq "fuse" "$PMAPORTS/community/kio-fuse/modules-load.conf"
+          grep -Fq "modules-load.d/kio-fuse.conf" "$PMAPORTS/community/kio-fuse/APKBUILD"
+          grep -Fxq "exit 0" "$PMAPORTS/community/kio-fuse/kio-fuse.post-install"
+          grep -Fq "Do not modprobe the build host kernel" "$PMAPORTS/community/kio-fuse/kio-fuse.post-install"
+          timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kio-fuse
+          KIO_FUSE_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'kio-fuse-*.apk' -print -quit)"
+          test -n "$KIO_FUSE_APK"
+          echo "Verifying patched kio-fuse APK metadata and retained runtime module loader"
+          tar -xOf "$KIO_FUSE_APK" .PKGINFO | grep -E '^(pkgname|pkgver|arch) = '
+          echo "Patched kio-fuse package: $KIO_FUSE_APK"
+
       - name: Build patched postmarketOS initramfs package
         run: |
           set -euo pipefail
@@ -451,7 +493,7 @@ jobs:
           # through tee can leave the pipeline waiting on inherited pipe FDs
           # from pmbootstrap child processes after timeout has already fired.
           set +e
-          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --add=plasma-desktop,postmarketos-initramfs,postmarketos-mkinitfs --password="$ROOTFS_PASSWORD" > "$RUNNER_TEMP/rootfs-install.log" 2>&1 &
+          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --add=plasma-desktop,postmarketos-initramfs,postmarketos-mkinitfs,kio-fuse --password="$ROOTFS_PASSWORD" > "$RUNNER_TEMP/rootfs-install.log" 2>&1 &
           install_pid=$!
           tail --pid="$install_pid" -n 0 -f "$RUNNER_TEMP/rootfs-install.log"
           wait "$install_pid"
@@ -524,6 +566,9 @@ jobs:
           grep -Fqx 'CONFIG_EXT4_FS=y' "$KERNEL_CONFIG"
           grep -Fqx 'CONFIG_BLK_DEV_INITRD=y' "$KERNEL_CONFIG"
           grep -Fqx 'CONFIG_RD_LZMA=y' "$KERNEL_CONFIG"
+          grep -Fqx 'CONFIG_FUSE_FS=m' "$KERNEL_CONFIG"
+          test -s "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf"
+          grep -Fxq "fuse" "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf"
           grep -Fqx 'CONFIG_CMDLINE_EXTEND=y' "$KERNEL_CONFIG"
           ls -lh "$KERNEL_IMAGE" "$KERNEL_CONFIG" "$KERNEL_RELEASE" "$SYSTEM_MAP"
           echo "=== Exporting kernel image, config, System.map and modules ==="
