@@ -368,10 +368,7 @@ jobs:
           kio_fuse_post_install_path.write_text(
               "#!/bin/sh\n"
               "# The OpenRC modules service reads /usr/lib/modules-load.d at boot.\n"
-              "# Enable it in the boot runlevel, matching Alpine's default initramfs setup.\n"
-              "if [ -x /sbin/rc-update ] && [ -e /etc/init.d/modules ]; then\n"
-              "    /sbin/rc-update add modules boot || true\n"
-              "fi\n"
+              "# The rootfs workflow enables it after all packages are installed.\n"
               "exit 0\n"
           )
           kio_fuse_apkbuild = kio_fuse_apkbuild_path.read_text()
@@ -817,6 +814,15 @@ jobs:
           # gzip archives, while this device experiment deliberately uses LZMA.
           echo "=== Rootfs and initramfs outputs ==="
           ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
+          # Alpine's OpenRC initramfs setup enables the modules service in the
+          # boot runlevel. Do this after the complete APK transaction because
+          # kio-fuse's post-install may run before OpenRC's init script is unpacked.
+          test -x "$ROOTFS/etc/init.d/modules"
+          mkdir -p "$ROOTFS/etc/runlevels/boot"
+          ln -sfn /etc/init.d/modules "$ROOTFS/etc/runlevels/boot/modules"
+          test -L "$ROOTFS/etc/runlevels/boot/modules"
+          test "$(readlink "$ROOTFS/etc/runlevels/boot/modules")" = "/etc/init.d/modules"
+          echo "Enabled Alpine OpenRC modules service in the boot runlevel after rootfs package installation."
           INITRAMFS="$ROOTFS/boot/initramfs"
           KERNEL_IMAGE="$ROOTFS/boot/vmlinuz-postmarketos-samsung-i9500"
           KERNEL_CONFIG="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.config"
