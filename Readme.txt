@@ -3277,3 +3277,51 @@ Commits:
 
 This is still CI-only. No new on-device boot has been demonstrated and no phone
 partition has been written.
+
+
+## 64. 2026-12-05 — fix the stale kio-fuse post-install assertions (Plasma run #124)
+
+### Exact failure from the Actions log
+
+Run #124 (47512944702, commit 6c7b60a621f80148ca2c5e193ec6aa58be63edb0) completed pmbootstrap setup and cache restore, pmaports overlay and metadata package checks, and the full GT-I9500 ARMv7 Linux 3.4.113 kernel package build.
+
+It failed in the next step, before the kio-fuse package build command was even invoked. The failing command was the old assertion:
+
+```sh
+grep -Fq "OpenRC modules service" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
+```
+
+The workflow's own source-overlay code had deliberately rewritten that file to exactly:
+
+```sh
+#!/bin/sh
+# The OpenRC modules service reads /usr/lib/modules-load.d at boot.
+# The rootfs workflow enables it after all packages are installed.
+exit 0
+```
+
+The script correctly contains no modprobe and no rc-update: module loading is deferred to boot, and runlevel registration is done by the workflow only after the complete rootfs package transaction. The test still expected the previous design (the marker comment and rc-update add modules boot inside the package post-install), so it contradicted the implementation and stopped the build. This is a confirmed workflow test bug, not a kernel compilation or Plasma package error.
+
+### Correction committed
+
+Commit 39fb769923781912cf4cd09970d0fe08f44acde3 changes the kio-fuse validation to:
+- require the intentional exit 0 post-install;
+- reject any modprobe or rc-update command in that hook;
+- apply the same checks to the built APK's actual .post-install;
+- verify that the APK retains usr/lib/modules-load.d/kio-fuse.conf and that its content is exactly fuse.
+
+This matches Alpine's upstream initramfs startup behavior: its rc_add helper creates runlevel symlinks and the default boot setup adds modules to the boot runlevel, not sysinit. The package's module-load configuration is retained for that runtime service.
+
+References:
+- Alpine mkinitfs upstream initramfs-init.in (helper and rc_add modules boot):
+  https://github.com/alpinelinux/mkinitfs/blob/master/initramfs-init.in
+- Alpine v3.21 ARMHF OpenRC package:
+  https://pkgs.alpinelinux.org/package/v3.21/main/armhf/openrc
+- Alpine package contents showing the kio-fuse module-load file:
+  https://pkgs.alpinelinux.org/contents?arch=x86&branch=edge&name=kio-fuse&repo=community
+
+### What remains unverified
+
+Run #124 did not attempt to build kio-fuse because the stale assertion failed first. The corrected workflow must still prove that the local kio-fuse APK builds, its package payload contains the module-load file, the patched initramfs packages build and install, the complete Plasma Desktop rootfs transaction succeeds, and mkinitfs, final kernel/rootfs validation, image packaging and artifact upload pass.
+
+Do not interpret the successful kernel package build as a successful Plasma build or a successful phone boot. No phone partition was touched by this correction.
