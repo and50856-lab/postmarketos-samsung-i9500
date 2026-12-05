@@ -235,6 +235,11 @@ boot is claimed. No phone partition has been written.
 
 ## 2026-12-05: mkinitfs Btrfs compatibility and diagnostic correction
 
+- Run #139 (`c9df124`) proved that the Btrfs staging workaround was sufficient to get past `/usr/bin/btrfs`, but mkinitfs then failed on `/usr/bin/dmsetup`. Official Alpine v3.21 ARMv7 package contents confirm `device-mapper` installs `/sbin/dmsetup`, while mkinitfs 2.6.1 canonicalizes `/sbin` and `/usr/sbin` file-list paths to `/usr/bin`. This is the same partial usr-merge mismatch, not a missing dependency.
+- Commit `bb0b888` replaces the Btrfs-only staging with a generic pre-mkinitfs pass: for every executable listed under `/sbin/` or `/usr/sbin/` in the mkinitfs file lists, it creates/verifies a byte-identical regular executable under `/usr/bin/`. It fails early if a referenced source executable is absent. This covers `dmsetup`, `e2fsck`, `modprobe`, `udevd`, and other listed binaries rather than fixing one error at a time.
+- Commit `f3041af` adds `dmsetup` to the post-pruning initramfs required-path and regular-executable checks, so the archive cannot silently lose it.
+- Run #140 (`bb0b888`) was started before the initramfs validator change and is superseded by run #141 (`f3041af`). Run #141 is the current full validation. It must pass mkinitfs and the archive checks before the fix is considered verified.
+
 - Build run #137 (`1cf5123`) confirmed that `/sbin/btrfs` is a real executable and `/usr/bin/btrfs -> /sbin/btrfs` resolves correctly inside the ARMv7 rootfs. The installed initramfs-extra file list contains `/sbin/btrfs` and no stale `/usr/bin/btrfs` entry.
 - Run #137 did **not** validate mkinitfs: the preflight diagnostic stopped first because Alpine BusyBox `od` rejected the combined `-tx1c` format (`invalid type string 'x1c'`). This was a diagnostic-command failure, not a Btrfs or kernel failure.
 - Commit `3e371a6` replaces that unsupported `od` invocation with `sed -n 'l'`, which displays escaped line endings without relying on GNU `od` extensions. BusyBox's `sed` supports the `l` command for escaped line display.
