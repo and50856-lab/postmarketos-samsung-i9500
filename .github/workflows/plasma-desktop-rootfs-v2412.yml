@@ -91,7 +91,7 @@ jobs:
           source = path.read_text()
           needle = '    commands: list[Sequence[PathString]] = [["add", *to_add]]\n'
           replacement = (
-              '    local_overrides = ("postmarketos-mkinitfs", "kio-fuse")\n'
+              '    local_overrides = ("postmarketos-mkinitfs", "kio-fuse", "postmarketos-base-ui-plasma-openrc")\n'
               '    for package in local_overrides:\n'
               '        if package in to_add:\n'
               '            local_apk = to_add_local.get(package)\n'
@@ -232,6 +232,50 @@ jobs:
           )
           kio_fuse_apkbuild_path.write_text(kio_fuse_apkbuild)
           print("Patched kio-fuse post-install: defer FUSE module loading to the existing boot-time modules-load.d entry")
+          # Plasma's shared OpenRC hook unconditionally enables hfd-service,
+          # although the desktop UI does not install that optional service.
+          # rc-update reports "service hfd-service does not exist" in this
+          # ARMv7 desktop rootfs. Guard the optional service before enabling it.
+          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-base-ui-plasma/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-base-ui-plasma/postmarketos-base-ui-plasma-openrc.post-install" <<'PY'
+          import hashlib
+          import re
+          import sys
+          from pathlib import Path
+          apkbuild_path, hook_path = map(Path, sys.argv[1:])
+          if not apkbuild_path.is_file() or not hook_path.is_file():
+              raise SystemExit("Could not locate Plasma shared OpenRC aport files")
+          hook = hook_path.read_text()
+          needle = "rc-update add hfd-service default"
+          replacement = (
+              'if [ -x /etc/init.d/hfd-service ]; then\\n'
+              '    rc-update add hfd-service default\\n'
+              'fi'
+          )
+          if hook.count(needle) != 1:
+              raise SystemExit("Expected exactly one optional hfd-service registration in Plasma OpenRC hook")
+          hook = hook.replace(needle, replacement, 1)
+          hook_path.write_text(hook)
+          apkbuild = apkbuild_path.read_text()
+          checksum = re.compile(
+              r"(?m)^([0-9a-f]{128})([ \\t]+postmarketos-base-ui-plasma-openrc\\.post-install)$"
+          )
+          matches = checksum.findall(apkbuild)
+          if len(matches) != 1:
+              raise SystemExit("Could not locate unique Plasma OpenRC post-install SHA-512 checksum")
+          digest = hashlib.sha512(hook_path.read_bytes()).hexdigest()
+          apkbuild = checksum.sub(digest + r"\\2", apkbuild, count=1)
+          pkgrel = re.search(r"(?m)^pkgrel=(\\d+)$", apkbuild)
+          if not pkgrel:
+              raise SystemExit("Could not locate Plasma shared package pkgrel")
+          apkbuild = re.sub(
+              r"(?m)^pkgrel=\\d+$",
+              f"pkgrel={int(pkgrel.group(1)) + 1}",
+              apkbuild,
+              count=1,
+          )
+          apkbuild_path.write_text(apkbuild)
+          print("Patched Plasma OpenRC hook: hfd-service is enabled only when its init script exists")
+          PY
           print("Patched mkinitfs trigger to defer until the patched initramfs files and /sbin/blkid are installed; no duplicate blkid provider")
           PY
           mkdir -p "$RUNNER_TEMP/pmaports/device/testing"
@@ -506,6 +550,21 @@ jobs:
           test -n "$INDEX_FILE"
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" postmarketos-initramfs
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" postmarketos-mkinitfs
+
+      - name: Build patched Plasma OpenRC service hook
+        run: |
+          set -euo pipefail
+          echo "Building postmarketos-base-ui-plasma with optional hfd-service registration guarded"
+          timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force postmarketos-base-ui-plasma
+          PLASMA_OPENRC_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'postmarketos-base-ui-plasma-openrc-*.apk' -print -quit)"
+          test -n "$PLASMA_OPENRC_APK"
+          tar -xOf "$PLASMA_OPENRC_APK" .post-install | tee "$RUNNER_TEMP/plasma-openrc.post-install"
+          grep -Fq 'if [ -x /etc/init.d/hfd-service ]; then' "$RUNNER_TEMP/plasma-openrc.post-install"
+          if grep -Fq 'rc-update add hfd-service default' "$RUNNER_TEMP/plasma-openrc.post-install" && ! grep -Fq 'if [ -x /etc/init.d/hfd-service ]; then' "$RUNNER_TEMP/plasma-openrc.post-install"; then
+            echo "ERROR: Plasma OpenRC APK still unconditionally enables hfd-service"
+            exit 1
+          fi
+          echo "Patched Plasma OpenRC APK: $PLASMA_OPENRC_APK"
 
       - name: Build a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs
         run: |
