@@ -3508,3 +3508,12 @@ No physical boot has been tested. No phone partitions have been written or flash
 - This is a genuine mismatch between the visible file-list contents and the path mkinitfs attempts to resolve. The previous assumption that a stale literal line alone caused the failure is not proven and must not be repeated as a confirmed diagnosis.
 - Follow-up commit `26a0e4dfbf51a25f7f39aa689e7be77c81169cdf` adds pre-mkinitfs diagnostics for `/sbin`, `/usr/bin`, `readlink -f /sbin/btrfs`, the exact bytes of the extra file list, and all Btrfs references in mkinitfs configuration directories. The next run will identify whether path resolution, hidden file-list bytes, or another configuration source explains the mismatch.
 - No bootable image was produced; no device partition was written or flashed.
+
+### Root cause isolated: mkinitfs usr-merge path canonicalization (2026-12-05)
+
+- Upstream mkinitfs commit `20ba9e4131` (change titled `misc: also check whether binaries from /{s,}bin are /usr`) documents the relevant behavior: when usr-merge is detected, paths under `/sbin` are canonicalized under `/usr/bin`.
+- This device rootfs intentionally has `/bin -> /usr/bin` and `/lib -> /usr/lib`, so mkinitfs detects merged-/usr. However, `/sbin` must remain a real directory because Alpine v3.21 kmod/eudev relative symlinks otherwise become self-referential. Alpine v3.21's btrfs-progs provides the real executable at `/sbin/btrfs`, not `/usr/bin/btrfs`.
+- Therefore the apparent contradiction is explained: the on-disk initramfs file list correctly says `/sbin/btrfs`, but mkinitfs canonicalizes that path to `/usr/bin/btrfs` and fails because the partial-usr-merge layout does not provide that alias.
+- Fix committed in `1cf5123499c06bc31e4264e7635cdcd05b32673e`: immediately before mkinitfs, create `/usr/bin/btrfs -> /sbin/btrfs` only if the canonical path is absent, then assert it is executable. The post-install checks verify the alias target while retaining the real `/sbin` directory and original binary.
+- This is a compatibility alias, not a move or replacement of the Alpine binary. Run #136 was superseded after its diagnostic quoting failure in #135; the corrected fix is being validated by the next workflow run. Do not call it successful until mkinitfs completes.
+- No bootable artifact has yet been confirmed and no phone partition was written or flashed.
