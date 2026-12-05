@@ -3157,7 +3157,7 @@ installation and the original backups.
 - postmarketOS [mkinitfs 2.0 hook and compression notes](https://postmarketos.org/edge/2023/03/09/mkinitfs-2.0/)
 - pinned [Exynos5410 kernel source](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/tree/aa57b6327ea617be33c9f14007fa6acde2a53469)
 
-The review covered all 43 tracked repository files. Historical analysis documents
+The review covered all 43 pre-existing tracked repository files; this report was added afterward as file 44. Historical analysis documents
 remain historical; the current state is summarized above and in
 `docs/porting-status.md`. A green CI run is still required for the full
 Plasma rootfs pipeline.
