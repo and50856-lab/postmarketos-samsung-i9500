@@ -52,6 +52,15 @@ The older BUILD #69 notes and checklists below are retained as historical
 engineering context; do not treat their "remaining work" list as the current
 project state without checking Readme.txt sections 42–45 and current Actions.
 
+## Update — 2026-12-05
+
+- Standalone diagnostic workflow #34 passed. It used the exact kernel artifact from successful pmbootstrap run #127 and produced a 5,734,400-byte Android legacy boot image for the 8 MiB BOOT partition (2,654,208 bytes static margin). Artifact #15925556210: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47502611130/artifacts/15925556210.
+- The diagnostic image passed the AOSP legacy header v0 SHA-1 ID check, payload round-trip, kernel-config audit and independent static handoff verifier. It remains not boot-tested and not for flashing.
+- The previous diagnostic failure was caused by the local verifier reading the header's `cmdline` field instead of the AOSP `id[8]` field. The check now reads the correct `id` field (the 13th tuple element in the Python unpack result); AOSP's v0 structure places `id[8]` after the 512-byte cmdline and before extra_cmdline.
+- CI workflow diagnostics were hardened against `set -o pipefail` + `head` SIGPIPE failures; compiler/process output now uses `sed` or bounded non-terminating readers.
+- Kernel CI now fetches the immutable upstream commit directly rather than cloning a moving branch name. Kernel source audit #158 passed with that pinned checkout.
+- Full Plasma rootfs #83 and no-UI pmbootstrap validation #132 were still running at the last status check. They are not recorded as successful milestones yet.
+
 ## Target
 
 - Long-term graphical target: **KDE Plasma Desktop** — a traditional desktop session with panels, windows and a pointer; Plasma Mobile is not the target.
