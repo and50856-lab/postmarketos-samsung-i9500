@@ -161,23 +161,22 @@ jobs:
           # explicitly once after the rootfs transaction. v24.12 predates that
           # change, so backport it rather than inventing another blkid provider.
           trigger = (
-              "#!/bin/sh -e\\n"
-              "# Do not run mkinitfs while pmbootstrap is assembling the rootfs.\\n"
-              "# pmbootstrap invokes it explicitly once installation is complete.\\n"
-              'if [ -f /usr/share/deviceinfo/deviceinfo ] && ! [ -f /in-pmbootstrap ]; then\\n'
-              '\\t/usr/sbin/mkinitfs\\n'
-              "fi\\n"
+              "#!/bin/sh -e\n"
+              "# Do not run mkinitfs while pmbootstrap is assembling the rootfs.\n"
+              "# pmbootstrap invokes it explicitly once installation is complete.\n"
+              'if [ -f /usr/share/deviceinfo/deviceinfo ] && ! [ -f /in-pmbootstrap ]; then\n'
+              '\t/usr/sbin/mkinitfs\n'
+              "fi\n"
           )
           trigger_path.write_text(trigger)
           mkinitfs = mkinitfs_apkbuild_path.read_text()
           trigger_checksum_pattern = re.compile(
-              r"(?m)^([0-9a-f]{128})([ \\t]+postmarketos-mkinitfs\\.trigger)$"
+              r"(?m)^([0-9a-f]{128})([ \t]+postmarketos-mkinitfs\.trigger)$"
           )
           if len(trigger_checksum_pattern.findall(mkinitfs)) != 1:
               raise SystemExit("Could not locate unique SHA-512 entry for postmarketos-mkinitfs.trigger")
           trigger_digest = hashlib.sha512(trigger_path.read_bytes()).hexdigest()
-          mkinitfs = trigger_checksum_pattern.sub(trigger_digest + r"\\2", mkinitfs)
-          mkinitfs = mkinitfs_apkbuild_path.read_text()
+          mkinitfs = trigger_checksum_pattern.sub(trigger_digest + r"\2", mkinitfs)
           pkgrel_match = re.search(r"(?m)^pkgrel=(\d+)$", mkinitfs)
           if not pkgrel_match:
               raise SystemExit("Could not locate postmarketos-mkinitfs pkgrel")
@@ -314,7 +313,7 @@ jobs:
           sudo mkdir -p "$DISTFILES_CACHE"
           echo "=== distfiles cache before repair ==="
           sudo stat -c 'owner=%u:%g mode=%a path=%n' "$DISTFILES_CACHE"
-          sudo find "$DISTFILES_CACHE" -maxdepth 1 -name '*.lock' -printf '%y %M %u:%g %p -> %l\\n'
+          sudo find "$DISTFILES_CACHE" -maxdepth 1 -name '*.lock' -printf '%y %M %u:%g %p -> %l\n'
           # Let pmbootstrap perform its normal native-buildroot setup first:
           # it changes the bind-mounted cache to root:abuild and adds pmos to
           # the abuild group. Then inspect and test the exact in-chroot identity.
@@ -325,7 +324,7 @@ jobs:
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" chroot --buildroot x86_64 --user -- sh -c 'id; : > /var/cache/distfiles/.pmos-chroot-write-test; rm -f /var/cache/distfiles/.pmos-chroot-write-test'
           # Remove stale lock files regardless of whether cache restore stored
           # them as regular files or symlinks. Preserve .part downloads.
-          sudo find "$DISTFILES_CACHE" -maxdepth 1 -name '*.lock' -printf '%y %M %u:%g %p\\n' -delete
+          sudo find "$DISTFILES_CACHE" -maxdepth 1 -name '*.lock' -printf '%y %M %u:%g %p\n' -delete
 
           # The broad Actions restore-key can bring back a stale or checksum-rejected
           # distfile from an older run. Remove every cached copy of this pinned
@@ -411,14 +410,14 @@ jobs:
             exit "$status"
           fi
           echo "=== locally built initramfs package (all pmbootstrap package repositories) ==="
-          find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'postmarketos-initramfs-*.apk' -printf '%p %s bytes\\n'
+          find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'postmarketos-initramfs-*.apk' -printf '%p %s bytes\n'
           INITRAMFS_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'postmarketos-initramfs-*.apk' -print -quit)"
           if [ -z "$INITRAMFS_APK" ]; then
             echo "ERROR: the ARMv7 postmarketos-initramfs APK was not produced."
             echo "=== package repository directories ==="
             find "$RUNNER_TEMP/pmb-work/packages" -maxdepth 4 -type d -print || true
             echo "=== matching APKs anywhere in work directory ==="
-            find "$RUNNER_TEMP/pmb-work" -type f -name 'postmarketos-initramfs-*.apk' -printf '%p %s bytes\\n' || true
+            find "$RUNNER_TEMP/pmb-work" -type f -name 'postmarketos-initramfs-*.apk' -printf '%p %s bytes\n' || true
             exit 1
           fi
           echo "Patched ARMv7 postmarketos-initramfs package found: $INITRAMFS_APK"
@@ -463,7 +462,7 @@ jobs:
             echo "=== installed initramfs package record (if package transaction reached it) ==="
             ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
             if [ -s "$ROOTFS/lib/apk/db/installed" ]; then
-              awk 'BEGIN { RS=""; ORS="\\n\\n" } /^P:postmarketos-initramfs$/ { print }' "$ROOTFS/lib/apk/db/installed" || true
+              awk 'BEGIN { RS=""; ORS="\n\n" } /^P:postmarketos-initramfs$/ { print }' "$ROOTFS/lib/apk/db/installed" || true
               echo "=== installed mkinitfs file list ==="
               sed -n '1,160p' "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files" 2>/dev/null || true
             fi
