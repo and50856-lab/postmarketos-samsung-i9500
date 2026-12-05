@@ -2,7 +2,7 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-05
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 60 is the latest update)
+CURRENT VERIFIED STATUS (section 61 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
 - BUILD #91 and diagnostic image #24 both produced physical reboot-loop
@@ -3096,3 +3096,68 @@ a green CI result is still required for the full Plasma rootfs pipeline.
 No CI workflow flashes a phone. Do not write, format or erase USERDATA or
 other handset partitions; preserve the restored Android/LineageOS and TWRP
 installation and the original backups.
+
+## 61. 2026-12-05 — expanded file audit and packaging corrections
+
+### Findings and corrections
+
+1. `deviceinfo` used an obsolete/unrecognized `deviceinfo_date` field. It now
+   uses the mandatory `deviceinfo_year=2013` field from the official
+   postmarketOS deviceinfo reference.
+2. `/etc/machine-info` had an unquoted `PRETTY_HOSTNAME` containing spaces.
+   It is now quoted according to the systemd machine-info format.
+3. The device package has no upstream source release; its version is now
+   advanced through `pkgver` (currently 0.5-r0), not an ever-increasing
+   `pkgrel`. The device source SHA-512 values are checked by Alpine abuild.
+4. `linux-postmarketos-samsung-i9500/APKBUILD` had comments inside a
+   backslash-continued `make` command. The comments now precede the command,
+   and the KCFLAGS assignment is an actual make argument. Kernel package
+   revision is 3.4.113-r1.
+5. `scripts/build-kernel.sh` now defaults to the pinned hard-float compiler
+   prefix `arm-linux-gnueabihf-`, matching the Linaro toolchain and APKBUILD.
+6. The loop-root cleanup uses documented util-linux `mount --move` syntax.
+   The removable-media logger now gives the card a short one-time enumeration
+   window; the integration-test wording correctly distinguishes optional
+   microSD logging from USERDATA/loop-root activation.
+7. The v24.12 initramfs package is locally revised to depend explicitly on
+   `losetup`, `mount` and `umount`. The mkinitfs file list is checked and
+   amended for Alpine v3.21 paths `/sbin/losetup`, `/bin/mount` and
+   `/bin/umount`; SHA-512 is recalculated before the package is built.
+   The pruning audit requires the commands plus libmount/libuuid.
+8. Kernel config checks now explicitly require VFAT, procfs, sysfs and tmpfs
+   in addition to devtmpfs, loop, ext4 and the Exynos/MMC options.
+9. The manual kernel APK workflow now targets ARMv7 (not ARMHF) and Alpine
+   v3.21. The APKBUILD checksum workflow validates both device and kernel
+   package sources.
+10. README, device README and device-audit notes were refreshed to distinguish
+    static CI validation from the earlier physical reboot-loop attempts.
+
+### Current CI snapshot
+
+- Device + kernel APKBUILD source checks: workflow #30 SUCCESS.
+- Standalone ARMv7 kernel build: workflow #30 SUCCESS.
+- USERDATA loop-root host integration tests: workflow #35 SUCCESS.
+- Standalone diagnostic Android boot-image workflow #36: SUCCESS (static only).
+- Plasma X11 ARMv7 QEMU/Xvfb probe #17: SUCCESS.
+- Kernel source audit #164: SUCCESS.
+- Latest full Plasma rootfs workflow #108: IN PROGRESS.
+- Latest no-UI pmbootstrap validation #153: IN PROGRESS.
+- No successful postmarketOS boot is confirmed. Do not count cancelled or
+  superseded runs as failures or as successful builds.
+
+### Official sources checked
+
+- postmarketOS [deviceinfo reference](https://wiki.postmarketos.org/wiki/Deviceinfo_reference)
+- systemd [machine-info format](https://www.freedesktop.org/software/systemd/man/latest/machine-info.html)
+- Alpine v3.21 ARMv7 [losetup](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/losetup),
+  [mount](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/mount) and
+  [umount](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/umount)
+- util-linux [mount(8)](https://man7.org/linux/man-pages/man8/mount.8.html)
+- AOSP [legacy boot image header](https://android.googlesource.com/platform/system/tools/mkbootimg/+/refs/heads/main/include/bootimg/bootimg.h)
+- postmarketOS [mkinitfs 2.0 hook and compression notes](https://postmarketos.org/edge/2023/03/09/mkinitfs-2.0/)
+- pinned [Exynos5410 kernel source](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/tree/aa57b6327ea617be33c9f14007fa6acde2a53469)
+
+The review covered all 43 tracked repository files. Historical analysis documents
+remain historical; the current state is summarized above and in
+`docs/porting-status.md`. A green CI run is still required for the full
+Plasma rootfs pipeline.
