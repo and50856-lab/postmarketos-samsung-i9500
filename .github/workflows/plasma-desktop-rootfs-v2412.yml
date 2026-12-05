@@ -878,7 +878,7 @@ jobs:
             if ! grep -Fqx "$1" "$KERNEL_CONFIG"; then
               echo "ERROR: required kernel config option is absent or has the wrong value: $1"
               option_name="$(printf '%s' "$1" | cut -d= -f1)"
-              grep -E "^(\${option_name}=|# \${option_name} is not set)" "$KERNEL_CONFIG" || true
+              grep -F "$option_name=" "$KERNEL_CONFIG" || grep -F "# $option_name is not set" "$KERNEL_CONFIG" || true
               return 1
             fi
           }
