@@ -2986,8 +2986,11 @@ The Plasma workflow now:
 
 Kernel APKBUILD source/checksum validation passed in run #21 on commit
 `b95af3908f04`. Independent validation run #127
-(`47492709174`) has also completed the ARMv7 kernel build with the
-FUSE-enabled config; its separate `ui=none` rootfs validation is running.
+(`47492709174`) has completed both the ARMv7 kernel build and the separate
+`ui=none` rootfs/mkinitfs validation with the FUSE-enabled config; artifact
+upload is running. This confirms the mkinitfs and kmod-trigger path for the
+base rootfs. The unresolved one-error failure is specific to the full Plasma
+package transaction.
 
 ### Current verification status
 
