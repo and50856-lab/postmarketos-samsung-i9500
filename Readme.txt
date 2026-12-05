@@ -3031,3 +3031,68 @@ https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492967
 
 No physical handset partitions were touched. No flashing, formatting or
 USERDATA modification was performed.
+
+## 60. 2026-12-05 — per-file audit, diagnostic image #34 and CI hardening
+
+### Verified diagnostic image #34
+
+The standalone diagnostic workflow #34 completed successfully using the exact
+kernel artifact from successful pmbootstrap run #127 (47492709174).
+
+- Kernel: 4,138,416 bytes; SHA-256
+  4e166a51971a48a1adaae0c73ab211373287a21346e96a09686085acad6ef8b7.
+- Initramfs: Alpine 3.23 ARMHF, static BusyBox, gzip CPIO.
+- Android legacy boot image: 5,734,400 bytes.
+- BOOT p9 capacity: 8,388,608 bytes.
+- Static remaining margin: 2,654,208 bytes.
+- AOSP legacy header v0, page size 2048, kernel address 0x10008000,
+  ramdisk address 0x11000000, ATAG address 0x10000100.
+- SHA-1 legacy header ID, payload round-trip, SHA-256 manifest, expected
+  Exynos5410 kernel config and independent handoff checks passed.
+- Artifact #15925556210:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47502611130/artifacts/15925556210
+
+The image is packaging-only, not boot-tested, and not authorized for flashing.
+It does not mount or write eMMC/USERDATA; it only attempts best-effort logging
+to a VFAT partition on an MMC device whose sysfs removable flag is 1.
+
+### Corrections found during file-by-file review
+
+1. scripts/build-android-boot-image.py: the legacy SHA-1 ID check now reads
+   the AOSP id[8] field, not the cmdline field. In the unpack tuple
+   <8s10I16s512s32s1024s, the ID is element 13 (zero-based).
+2. scripts/build-kernel.sh: compiler version output uses sed -n '1p'
+   instead of head -n 1, avoiding possible SIGPIPE under pipefail.
+3. Workflow diagnostics that piped long-lived output into head were changed
+   to non-terminating bounded readers. This prevents exit 141 from being
+   mistaken for a build failure when set -o pipefail is active.
+4. scripts/collect-device-info.ps1: corrected the fallback path to the
+   user's known MSBuild Android Platform Tools installation.
+5. device/testing/device-samsung-i9500/prune-initramfs.py: required utility
+   checks now accept the actual Alpine /bin and /sbin paths as well as
+   usr-merged paths; they no longer assume every utility lives in /usr/bin.
+6. kernel-build.yml and kernel-audit.yml: fetch the exact immutable
+   upstream kernel commit rather than trusting a moving branch name.
+7. README.md, kernel/README.md and docs/porting-status.md were refreshed so
+   their status no longer claims that no Android boot image has been assembled.
+
+### Current Actions snapshot
+
+- Diagnostic boot-image workflow #34: SUCCESS.
+- Kernel source audit #158: SUCCESS after immutable-commit checkout.
+- Full Plasma rootfs #83: in progress at the last check.
+- No-UI pmbootstrap validation #132: in progress at the last check.
+- Experimental standalone kernel workflow #24: in progress at the last check.
+- Earlier workflow #33 failed because the ID check read the wrong header
+  field; #34 is the corrected successful run. Do not count cancelled or
+  superseded runs as successful.
+
+### Scope and safety
+
+The repository's source, workflow, device metadata, package definitions,
+initramfs hooks, image builders and test scripts have been reviewed against
+the relevant upstream interfaces where available. This review is ongoing;
+a green CI result is still required for the full Plasma rootfs pipeline.
+No CI workflow flashes a phone. Do not write, format or erase USERDATA or
+other handset partitions; preserve the restored Android/LineageOS and TWRP
+installation and the original backups.
