@@ -156,23 +156,27 @@ jobs:
           # installed its file list and blkid binary in the staged rootfs.
           # Do not package a second blkid command provider: defer this early
           # trigger; pmbootstrap's explicit initfs stage runs after installation.
-          trigger = trigger_path.read_text()
-          lines = trigger.splitlines()
-          invocations = [
-              i for i, line in enumerate(lines)
-              if re.fullmatch(r"\s*(?:exec\s+)?/usr/sbin/mkinitfs\s*", line)
-          ]
-          if len(invocations) != 1:
-              raise SystemExit(f"Expected one plain mkinitfs trigger invocation, found {len(invocations)}")
-          i = invocations[0]
-          lines[i:i + 1] = [
-              'if [ -x /sbin/blkid ] && grep -Fxq "/sbin/blkid" /usr/share/mkinitfs/files/00-initramfs-base.files; then',
-              '\t/usr/sbin/mkinitfs',
-              'else',
-              '\techo "Skipping early mkinitfs trigger: initramfs package is not ready yet"',
-              'fi',
-          ]
-          trigger_path.write_text("\\n".join(lines) + "\\n")
+          # Upstream postmarketOS commit 6b56b58193 teaches the trigger
+          # not to run during pmbootstrap install: pmbootstrap runs mkinitfs
+          # explicitly once after the rootfs transaction. v24.12 predates that
+          # change, so backport it rather than inventing another blkid provider.
+          trigger = (
+              "#!/bin/sh -e\\n"
+              "# Do not run mkinitfs while pmbootstrap is assembling the rootfs.\\n"
+              "# pmbootstrap invokes it explicitly once installation is complete.\\n"
+              'if [ -f /usr/share/deviceinfo/deviceinfo ] && ! [ -f /in-pmbootstrap ]; then\\n'
+              '\\t/usr/sbin/mkinitfs\\n'
+              "fi\\n"
+          )
+          trigger_path.write_text(trigger)
+          mkinitfs = mkinitfs_apkbuild_path.read_text()
+          trigger_checksum_pattern = re.compile(
+              r"(?m)^([0-9a-f]{128})([ \\t]+postmarketos-mkinitfs\\.trigger)$"
+          )
+          if len(trigger_checksum_pattern.findall(mkinitfs)) != 1:
+              raise SystemExit("Could not locate unique SHA-512 entry for postmarketos-mkinitfs.trigger")
+          trigger_digest = hashlib.sha512(trigger_path.read_bytes()).hexdigest()
+          mkinitfs = trigger_checksum_pattern.sub(trigger_digest + r"\\2", mkinitfs)
           mkinitfs = mkinitfs_apkbuild_path.read_text()
           pkgrel_match = re.search(r"(?m)^pkgrel=(\d+)$", mkinitfs)
           if not pkgrel_match:
