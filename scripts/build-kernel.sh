@@ -14,7 +14,7 @@ ROOT_DIR="$(pwd)"
 cd "$KERNEL_DIR"
 
 echo "=== Toolchain ==="
-"${CROSS_COMPILE}gcc" --version | head -n 1
+"${CROSS_COMPILE}gcc" --version | sed -n '1p'
 echo "ARCH=arm CROSS_COMPILE=$CROSS_COMPILE JOBS=$JOBS"
 
 echo "=== Clean output directory ==="
