@@ -49,7 +49,12 @@ jobs:
       - name: Install current pmbootstrap
         run: |
           set -euo pipefail
-          git clone --depth=1 https://gitlab.nura.eco/nura/pmbootstrap.git "$RUNNER_TEMP/pmbootstrap"
+          PMBOOTSTRAP_REV=50ced16d4766c4c5c4f7bfdd48076ad36d67bbfd
+          git init "$RUNNER_TEMP/pmbootstrap"
+          git -C "$RUNNER_TEMP/pmbootstrap" remote add origin https://gitlab.nura.eco/nura/pmbootstrap.git
+          git -C "$RUNNER_TEMP/pmbootstrap" fetch --no-tags --depth=1 origin "$PMBOOTSTRAP_REV"
+          git -C "$RUNNER_TEMP/pmbootstrap" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/pmbootstrap" rev-parse HEAD)" = "$PMBOOTSTRAP_REV"
           echo "pmbootstrap source commit: $(git -C "$RUNNER_TEMP/pmbootstrap" rev-parse HEAD)"
           python3 -m venv "$RUNNER_TEMP/pmb-venv"
           "$RUNNER_TEMP/pmb-venv/bin/pip" install --upgrade pip
