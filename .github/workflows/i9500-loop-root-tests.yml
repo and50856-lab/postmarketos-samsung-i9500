@@ -39,6 +39,10 @@ jobs:
           sh -n device/testing/device-samsung-i9500/pmos-root-loop-cleanup.sh
           bash -n scripts/tests/test-i9500-loop-root.sh
 
+      - name: Report device package source SHA-512 values
+        run: |
+          sha512sum device/testing/device-samsung-i9500/APKBUILD device/testing/device-samsung-i9500/deviceinfo device/testing/device-samsung-i9500/machine-info device/testing/device-samsung-i9500/pmos-root-loop.sh device/testing/device-samsung-i9500/pmos-root-loop-cleanup.sh device/testing/device-samsung-i9500/fstab
+
       - name: Check ext4 support in the exact pinned GT-I9500 kernel source
         run: |
           set -euo pipefail
