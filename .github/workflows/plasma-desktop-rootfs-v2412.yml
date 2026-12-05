@@ -232,7 +232,6 @@ jobs:
           )
           kio_fuse_apkbuild_path.write_text(kio_fuse_apkbuild)
           print("Patched kio-fuse post-install: defer FUSE module loading to the existing boot-time modules-load.d entry")
-          PY
           print("Patched mkinitfs trigger to defer until the patched initramfs files and /sbin/blkid are installed; no duplicate blkid provider")
           PY
           # Plasma's shared OpenRC hook unconditionally enables hfd-service,
@@ -566,6 +565,10 @@ jobs:
             exit 1
           fi
           echo "Patched Plasma OpenRC APK: $PLASMA_OPENRC_APK"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" index
+          INDEX_FILE="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'APKINDEX*' -print -quit)"
+          test -n "$INDEX_FILE"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" postmarketos-base-ui-plasma-openrc
 
       - name: Build a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs
         run: |
