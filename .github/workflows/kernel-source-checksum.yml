@@ -21,6 +21,8 @@ jobs:
           curl --fail --location --retry 3 "$URL" -o kernel-source.tar.gz
           test -s kernel-source.tar.gz
           file kernel-source.tar.gz
+          EXPECTED_KERNEL_SHA512=140d9118550da5d5d6ac3c2a67581490a692308340f4b2683b33114f233cdcffb8f59d85b3e6739c659d76d8e50e88a0bd9395b5d4209a2faf9fd630ad870c18
+          echo "$EXPECTED_KERNEL_SHA512  kernel-source.tar.gz" | sha512sum --check -
           sha512sum kernel-source.tar.gz | tee kernel-source.sha512
           sha256sum kernel-source.tar.gz | tee kernel-source.sha256
       - name: Download pinned legacy Linaro cross compiler
@@ -30,6 +32,8 @@ jobs:
           curl --fail --location --retry 3 "$URL" -o linaro-gcc-5.5.tar.xz
           test -s linaro-gcc-5.5.tar.xz
           file linaro-gcc-5.5.tar.xz
+          EXPECTED_TOOLCHAIN_SHA512=587c1b55fe446f1440a343fe880095186f84bfd500f27fceb14cb3af7109f909af2e14121fac79bd48f9d2c01891d7f931188c9cfc7fddaa17d01b3e00219a88
+          echo "$EXPECTED_TOOLCHAIN_SHA512  linaro-gcc-5.5.tar.xz" | sha512sum --check -
           sha512sum linaro-gcc-5.5.tar.xz | tee linaro-gcc-5.5.sha512
           sha256sum linaro-gcc-5.5.tar.xz | tee linaro-gcc-5.5.sha256
       - name: Upload verified source archive and checksums
