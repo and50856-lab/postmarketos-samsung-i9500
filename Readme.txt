@@ -3491,7 +3491,11 @@ No physical boot has been tested. No phone partitions have been written or flash
   before mkinitfs, prints remaining references, and fails if stale /usr/bin
   blkid or btrfs entries remain. Pre-install APK validation also checks the
   actual files-extra payload for /sbin/btrfs.
-- Run #132 was cancelled when the corrected commit superseded it. Run #133
-  is validating the recursive normalization and is still pending.
+- Run #133 failed before the build because the generated pmbootstrap initfs.py
+  patch had an extra closing parenthesis and failed Python compilation. This
+  was a workflow patch syntax error, not a package or mkinitfs failure.
+- Fixed in commit 18161cb8468c280e12c3a6470f0c607e2e26ad3e. The shell command
+  was separately checked with sh -n. Run #134 is validating the corrected patch.
+- Run #132 was cancelled when the superseding commit was pushed.
 - No initramfs/boot.img/rootfs ext4 artifact has yet passed the full workflow.
   No phone partition has been written or flashed.
