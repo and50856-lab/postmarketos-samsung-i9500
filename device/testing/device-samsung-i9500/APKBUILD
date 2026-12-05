@@ -8,10 +8,9 @@ arch="all"
 license="MIT"
 depends="postmarketos-base devicepkg-utils"
 makedepends="devicepkg-dev"
-# This device-specific fstab replaces the generic fstab supplied by
-# postmarketos-baselayout. APK requires an explicit replacement declaration
-# when two packages provide the same path.
-replaces="postmarketos-baselayout"
+# This device-specific fstab replaces /etc/fstab supplied by postmarketos-base.
+# APK requires the actual owning package name in the replaces declaration.
+replaces="postmarketos-base"
 # pmbootstrap discovers selectable device kernels through this subpackage list.
 subpackages="$pkgname-kernel-downstream:kernel_downstream"
 source="deviceinfo machine-info fstab pmos-root-loop.sh pmos-root-loop-cleanup.sh"
