@@ -3475,3 +3475,23 @@ No physical boot has been tested. No phone partitions have been written or flash
   boot-deploy settings. It explicitly fails if /boot/initramfs is absent.
 - Kernel export is now past its previous failure; initramfs and Android
   boot.img generation remain unverified.
+
+
+68. RUN #131: MKINITFS FAILS ON STALE BTRFS FILE-LIST PATH
+- Restoring the explicit pmbootstrap mkinitfs invocation exposed a concrete
+  generator error: mkinitfs tried to add /usr/bin/btrfs from
+  /usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files, but Alpine
+  v3.21 ARMv7 installs the executable at /sbin/btrfs.
+- The post-failure rootfs inspection showed /sbin/btrfs present and the
+  installed extra file list displaying /sbin/btrfs. Therefore the exact
+  active stale list that mkinitfs consumed was not conclusively isolated;
+  do not claim the cause is fully fixed yet.
+- Workflow commit e17e16f8f4cf7f6ff23d7d90348355c4cd9b588e now normalizes
+  every *.files file under /usr/share/mkinitfs and /etc/mkinitfs immediately
+  before mkinitfs, prints remaining references, and fails if stale /usr/bin
+  blkid or btrfs entries remain. Pre-install APK validation also checks the
+  actual files-extra payload for /sbin/btrfs.
+- Run #132 was cancelled when the corrected commit superseded it. Run #133
+  is validating the recursive normalization and is still pending.
+- No initramfs/boot.img/rootfs ext4 artifact has yet passed the full workflow.
+  No phone partition has been written or flashed.
