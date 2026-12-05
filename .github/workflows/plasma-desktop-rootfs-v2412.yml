@@ -517,7 +517,7 @@ jobs:
             sleep 60
             if kill -0 "$build_pid" 2>/dev/null; then
               echo "=== kernel build heartbeat: $(date -u +%FT%TZ) ==="
-              ps -eo pid,ppid,stat,%cpu,%mem,etime,args --sort=-%cpu | head -n 20
+              ps -eo pid,ppid,stat,%cpu,%mem,etime,args --sort=-%cpu | sed -n '1,20p'
               echo "=== latest kernel build output ==="
               tail -n 35 "$RUNNER_TEMP/kernel-build.log" || true
               echo "=== disk and memory ==="
