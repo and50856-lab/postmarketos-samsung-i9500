@@ -170,13 +170,20 @@ jobs:
           )
           trigger_path.write_text(trigger)
           mkinitfs = mkinitfs_apkbuild_path.read_text()
+          # Some v24.12 snapshots ship the trigger as a local aport file
+          # rather than a separately checksummed source. Rewrite the digest
+          # only when APKBUILD actually declares such an entry.
           trigger_checksum_pattern = re.compile(
-              r"(?m)^([0-9a-f]{128})([ \t]+postmarketos-mkinitfs\.trigger)$"
+              r"(?m)^([0-9a-f]{128})([ \\t]+[^\\n]*trigger[^\\n]*)$"
           )
-          if len(trigger_checksum_pattern.findall(mkinitfs)) != 1:
-              raise SystemExit("Could not locate unique SHA-512 entry for postmarketos-mkinitfs.trigger")
-          trigger_digest = hashlib.sha512(trigger_path.read_bytes()).hexdigest()
-          mkinitfs = trigger_checksum_pattern.sub(trigger_digest + r"\2", mkinitfs)
+          trigger_checksum_matches = trigger_checksum_pattern.findall(mkinitfs)
+          if len(trigger_checksum_matches) > 1:
+              raise SystemExit("Multiple trigger checksum entries found in postmarketos-mkinitfs APKBUILD")
+          if trigger_checksum_matches:
+              trigger_digest = hashlib.sha512(trigger_path.read_bytes()).hexdigest()
+              mkinitfs = trigger_checksum_pattern.sub(trigger_digest + r"\\2", mkinitfs, count=1)
+          else:
+              print("No standalone trigger checksum entry; leaving APKBUILD source checksums unchanged")
           pkgrel_match = re.search(r"(?m)^pkgrel=(\d+)$", mkinitfs)
           if not pkgrel_match:
               raise SystemExit("Could not locate postmarketos-mkinitfs pkgrel")
