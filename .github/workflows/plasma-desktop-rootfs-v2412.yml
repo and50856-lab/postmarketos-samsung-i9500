@@ -186,6 +186,20 @@ jobs:
               raise SystemExit("Could not locate unique SHA-512 entry for 00-initramfs-base.files")
           digest = hashlib.sha512(files_path.read_bytes()).hexdigest()
           apkbuild = checksum_pattern.sub(digest + r"\2", apkbuild)
+          # The source file changed, so bump postmarketos-initramfs itself.
+          # Without this, pmbootstrap keeps selecting the upstream r0 APK and
+          # the rootfs silently receives the stale /usr/bin/blkid file list.
+          initramfs_pkgrel = re.search(r"(?m)^pkgrel=(\d+)$", apkbuild)
+          if not initramfs_pkgrel:
+              raise SystemExit("Could not locate postmarketos-initramfs pkgrel")
+          apkbuild = re.sub(
+              r"(?m)^pkgrel=\d+$",
+              f"pkgrel={int(initramfs_pkgrel.group(1)) + 1}",
+              apkbuild,
+              count=1,
+          )
+          apkbuild_path.write_text(apkbuild)
+          print("Bumped postmarketos-initramfs pkgrel so the patched file list becomes a distinct APK")
           # The mkinitfs trigger may run before the initramfs package has
           # installed its file list and blkid binary in the staged rootfs.
           # Do not package a second blkid command provider: defer this early
@@ -590,7 +604,14 @@ jobs:
           echo "Patched ARMv7 postmarketos-initramfs package found: $INITRAMFS_APK"
           echo "Checking APK metadata before rootfs installation"
           tar -xOf "$INITRAMFS_APK" .PKGINFO | grep -E '^(pkgname|pkgver|arch) = '
-          echo "pmbootstrap ARMv7 package repository contains the patched initramfs APK"
+          tar -xOf "$INITRAMFS_APK" .PKGINFO | grep -Fxq "pkgver = 3.4.7-r1"
+          tar -xOf "$INITRAMFS_APK" usr/share/mkinitfs/files/00-initramfs-base.files > "$RUNNER_TEMP/built-initramfs-file-list"
+          grep -Fxq "/sbin/blkid" "$RUNNER_TEMP/built-initramfs-file-list"
+          if grep -Fxq "/usr/bin/blkid" "$RUNNER_TEMP/built-initramfs-file-list"; then
+            echo "ERROR: rebuilt postmarketos-initramfs APK still contains the stale /usr/bin/blkid path"
+            exit 1
+          fi
+          echo "Verified patched postmarketos-initramfs 3.4.7-r1 APK payload before rootfs installation"
           echo "=== Re-index local packages after the forced noarch rebuild ==="
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" index
           echo "=== Verify the local package index resolves the patched initramfs package ==="
@@ -680,7 +701,7 @@ jobs:
           echo "=== Verifying the locally rebuilt initramfs package was installed ==="
           APK_DB="$ROOTFS/lib/apk/db/installed"
           test -s "$APK_DB"
-          awk 'BEGIN { RS=""; found=0 } /^P:postmarketos-initramfs$/ { print; if ($0 ~ /V:3\\.4\\.7-r1/) found=1 } END { if (!found) exit 1 }' "$APK_DB"
+          awk 'BEGIN { RS=""; found=0 } /^P:postmarketos-initramfs$/ { print; if (index($0, "V:3.4.7-r1")) found=1 } END { if (!found) exit 1 }' "$APK_DB"
           grep -Fxq "/sbin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"
           test -x "$ROOTFS/sbin/blkid"
           if grep -Fxq "/usr/bin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"; then
