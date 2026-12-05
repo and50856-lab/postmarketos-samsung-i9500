@@ -2953,9 +2953,10 @@ This is inappropriate during offline cross-rootfs construction because the
 command sees the GitHub runner's kernel, not the target phone's kernel.
 
 The package already ships `modules-load.conf` containing `fuse` under
-`/usr/lib/modules-load.d/kio-fuse.conf`. OpenRC's modules-load service
-supports this directory, so the module can be loaded on the target at boot
-without probing the build host during package installation.
+`/usr/lib/modules-load.d/kio-fuse.conf`. OpenRC's `modules` service reads
+this directory. The corrected package post-install therefore enables
+`modules` in the `sysinit` runlevel instead of probing the build host; the
+rootfs audit also checks that the service symlink exists.
 
 References:
 - Alpine v3.21 kio-fuse APKBUILD:
@@ -2969,9 +2970,10 @@ References:
 
 The Plasma workflow now:
 - patches the local kio-fuse post-install script to avoid running
-  `modprobe` during offline rootfs assembly;
+  `modprobe` during offline rootfs assembly and enables OpenRC's `modules`
+  service in `sysinit`;
 - retains the package's existing boot-time
-  `/usr/lib/modules-load.d/kio-fuse.conf`;
+  `/usr/lib/modules-load.d/kio-fuse.conf` and verifies the runlevel symlink;
 - increments the local kio-fuse package release and builds a local ARMv7 APK;
 - verifies the generated APK's post-install script and substitutes that local
   APK into pmbootstrap's main package transaction;
@@ -2984,14 +2986,14 @@ Kernel APKBUILD source/checksum validation passed in run #21 on commit
 
 ### Current verification status
 
-The corrected full Plasma workflow is run #60
-(`47492761380`), currently in progress. It has passed job setup and checkout;
-the cache-restore step is running. The new kio-fuse package build, complete
+The corrected full Plasma workflow is run #61
+(`47492839147`), currently in progress. It has passed job setup and checkout;
+the cache-restore step is running. The local kio-fuse package build, complete
 Plasma rootfs transaction, mkinitfs, boot-image checks and artifact upload
 remain unverified until this run completes.
 
-Run #60:
-https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492761380
+Run #61:
+https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492839147
 
 No physical handset partitions were touched. No flashing, formatting or
 USERDATA modification was performed.
