@@ -378,7 +378,7 @@ jobs:
             echo "=== pmbootstrap internal log ==="
             tail -n 400 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== work directory ==="
-            find "$RUNNER_TEMP/pmb-work" -maxdepth 2 -type f -printf '%p %s bytes\n' | head -n 100 || true
+            find "$RUNNER_TEMP/pmb-work" -maxdepth 2 -type f -printf '%p %s bytes\n' | sed -n '1,100p' || true
             exit "$status"
           fi
           echo "pmaports branch after pmbootstrap init: $(git -C "$PMAPORTS" branch --show-current)"
@@ -423,11 +423,11 @@ jobs:
           echo "=== Verify GNU tar and both /bin and /usr/bin command paths ==="
           sudo chroot "$NATIVE_CHROOT" /bin/sh -ec '
             command -v tar
-            tar --version | head -n 2 | grep -F "GNU tar"
+            tar --version | sed -n '1,2p' | grep -F "GNU tar"
             test -x /bin/tar
             test -x /usr/bin/tar
-            /bin/tar --version | head -n 1 | grep -F "GNU tar"
-            /usr/bin/tar --version | head -n 1 | grep -F "GNU tar"
+            /bin/tar --version | sed -n '1p' | grep -F "GNU tar"
+            /usr/bin/tar --version | sed -n '1p' | grep -F "GNU tar"
           '
           echo "GNU tar is ready for abuild."
 
@@ -713,7 +713,7 @@ jobs:
               sed -n '1,160p' "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files" 2>/dev/null || true
             fi
             echo "=== rootfs package and filesystem state ==="
-            find "$ROOTFS" -maxdepth 3 -type f \( -name 'APKINDEX*' -o -name 'world' \) 2>/dev/null | head -n 100 || true
+            find "$ROOTFS" -maxdepth 3 -type f \( -name 'APKINDEX*' -o -name 'world' \) 2>/dev/null | sed -n '1,100p' || true
             df -h "$RUNNER_TEMP"
             exit "$status"
           fi
