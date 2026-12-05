@@ -209,6 +209,25 @@ jobs:
               raise SystemExit(
                   f"Unexpected blkid entries: /usr/bin/blkid={old_count}, /sbin/blkid={new_count}"
               )
+          # v24.12 predates the upstream addition of losetup to the base
+          # initramfs file list. This device's opt-in root hook needs it, and
+          # Alpine v3.21 installs it at /sbin/losetup. Ensure the cleanup
+          # commands are explicitly present too; their packages are added
+          # below as dependencies of postmarketos-initramfs.
+          file_entries = set(files_text.splitlines())
+          required_initramfs_commands = {
+              "losetup": (("/sbin/losetup", "/usr/sbin/losetup", "/usr/bin/losetup"), "/sbin/losetup"),
+              "mount": (("/bin/mount", "/usr/bin/mount", "/sbin/mount", "/usr/sbin/mount"), "/bin/mount"),
+              "umount": (("/bin/umount", "/usr/bin/umount", "/sbin/umount", "/usr/sbin/umount"), "/bin/umount"),
+          }
+          for command, (candidates, canonical_path) in required_initramfs_commands.items():
+              if not any(candidate in file_entries for candidate in candidates):
+                  files_text = files_text.rstrip() + f"\\n{canonical_path}\\n"
+                  file_entries.add(canonical_path)
+                  print(f"Added {canonical_path} to initramfs file list for {command}")
+              else:
+                  print(f"Initramfs file list already contains {command}")
+          files_path.write_text(files_text)
           apkbuild = apkbuild_path.read_text()
           # The USERDATA loop-root hook calls losetup; v24.12's
           # postmarketos-initramfs does not depend on it (newer upstream does).
