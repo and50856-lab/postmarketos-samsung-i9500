@@ -145,10 +145,11 @@ jobs:
           from pathlib import Path
           path = Path(os.environ["RUNNER_TEMP"]) / "pmbootstrap/pmb/chroot/initfs.py"
           source = path.read_text()
-          needle = '    pmb.chroot.root(["mkinitfs"], chroot)\n'
+          needle = '    pmb.chroot.root(["mkinitfs"], chroot)\\n'
           replacement = (
-              '    # GT-I9500 Alpine v3.21 has blkid at /sbin/blkid.\n'
-              '    pmb.chroot.root(["sh", "-c", "set -eu; f=/usr/share/mkinitfs/files/00-initramfs-base.files; if grep -Fxq /usr/bin/blkid $f; then test -x /sbin/blkid; sed -i s,/usr/bin/blkid,/sbin/blkid, $f; fi; grep -Fxq /sbin/blkid $f; ! grep -Fxq /usr/bin/blkid $f"], chroot)\n'
+              '    # Alpine v3.21 ARMv7 installs blkid and btrfs under /sbin.\\n'
+              '    # Normalize both file lists in the actual rootfs immediately before mkinitfs.\\n'
+              '    pmb.chroot.root(["sh", "-c", "set -eu; base=/usr/share/mkinitfs/files/00-initramfs-base.files; extra=/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files; test -x /sbin/blkid; test -x /sbin/btrfs; if grep -Fxq /usr/bin/blkid $base; then test \\"$(grep -Fxc /usr/bin/blkid $base)\\" -eq 1; ! grep -Fxq /sbin/blkid $base; sed -i s,/usr/bin/blkid,/sbin/blkid, $base; fi; grep -Fxq /sbin/blkid $base; ! grep -Fxq /usr/bin/blkid $base; if grep -Fxq /usr/bin/btrfs $extra; then test \\"$(grep -Fxc /usr/bin/btrfs $extra)\\" -eq 1; ! grep -Fxq /sbin/btrfs $extra; sed -i s,/usr/bin/btrfs,/sbin/btrfs, $extra; fi; test \\"$(grep -Fxc /sbin/btrfs $extra)\\" -eq 1; ! grep -Fxq /usr/bin/btrfs $extra"], chroot)\\n'
               + needle
           )
           if source.count(needle) != 1:
@@ -800,8 +801,12 @@ jobs:
             ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
             if [ -s "$ROOTFS/lib/apk/db/installed" ]; then
               awk 'BEGIN { RS=""; ORS="\n\n" } { n=split($0, fields, "\n"); for (i=1; i<=n; i++) if (fields[i]=="P:postmarketos-initramfs") { print; break } }' "$ROOTFS/lib/apk/db/installed" || true
-              echo "=== installed mkinitfs file list ==="
+              echo "=== installed mkinitfs base file list ==="
               sed -n '1,160p' "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files" 2>/dev/null || true
+              echo "=== installed mkinitfs-extra file list ==="
+              sed -n '1,160p' "$ROOTFS/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files" 2>/dev/null || true
+              echo "=== actual btrfs binary location ==="
+              ls -l "$ROOTFS/sbin/btrfs" "$ROOTFS/usr/bin/btrfs" 2>/dev/null || true
             fi
             echo "=== rootfs package and filesystem state ==="
             find "$ROOTFS" -maxdepth 3 -type f \( -name 'APKINDEX*' -o -name 'world' \) 2>/dev/null | sed -n '1,100p' || true
@@ -823,6 +828,12 @@ jobs:
           test -s "$APK_DB"
           awk 'BEGIN { RS=""; ORS="\n\n"; found=0 } { pkg=0; version=0; n=split($0, fields, "\n"); for (i=1; i<=n; i++) { if (fields[i]=="P:postmarketos-initramfs") pkg=1; if (fields[i]=="V:3.4.7-r1") version=1 } if (pkg) { print; if (version) found=1 } } END { if (!found) exit 1 }' "$APK_DB"
           grep -Fxq "/sbin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"
+          grep -Fxq "/sbin/btrfs" "$ROOTFS/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files"
+          if grep -Fxq "/usr/bin/btrfs" "$ROOTFS/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files"; then
+            echo "ERROR: stale /usr/bin/btrfs path remains in the installed initramfs-extra file list"
+            exit 1
+          fi
+          test -x "$ROOTFS/sbin/btrfs"
           # /sbin must remain a real directory: kmod/eudev's relative
           # ../bin symlinks break if /sbin is merged directly into /usr/bin.
           test -d "$ROOTFS/sbin"
