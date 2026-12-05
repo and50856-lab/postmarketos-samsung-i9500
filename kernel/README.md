@@ -3,35 +3,34 @@
 ## Pinned source
 
 - Repository: https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410
-- Branch: `cm-14.1-phonas`
-- Commit: `aa57b6327ea617be33c9f14007fa6acde2a53469`
+- Immutable commit: `aa57b6327ea617be33c9f14007fa6acde2a53469`
+- Upstream branch at the time of identification: `cm-14.1-phonas`
 - Defconfig: `arch/arm/configs/lineageos_ja3gxx_defconfig`
 - Kernel release: Linux 3.4.113
+- Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), ARMv7 / 32-bit hard-float
 
-The postmarketOS fragment in `config-postmarketos.fragment` enables devtmpfs, VT console, framebuffer console and embedded kernel config support while retaining the vendor board configuration.
+CI fetches the exact commit hash rather than relying on a moving branch name. The device APKBUILD pins the source archive, Linaro GCC 5.5 toolchain and postmarketOS configuration fragment by immutable URLs and checksums.
 
-## Build status
+## Configuration and build
 
-The kernel has already been compiled successfully as an ARM zImage and packaged as an ARMv7 postmarketOS kernel package in pmbootstrap validation runs #42 and #44. The package was installed into the generated rootfs. CI checks the resolved configuration. Successful run #44 exported the kernel image, config and modules alongside the generated initramfs; it did not export System.map, kernel.release or the complete rootfs archive. The actual ZIP contents are documented in [the initramfs artifact inspection](../docs/pmos-initramfs-analysis.md).
+The postmarketOS fragment in `config-postmarketos.fragment` enables devtmpfs, VT console, framebuffer console and embedded kernel config support while retaining the vendor Exynos5410 board configuration. It also enables the FUSE module required by the KIO-FUSE desktop package.
 
-The kernel is therefore **not the current project blocker**. Do not start another kernel-only build just to repeat a completed milestone.
+The kernel is built as an ARMv7 zImage and packaged through pmbootstrap. CI verifies the resolved config, kernel release, installed modules and the config embedded in the zImage. The kernel package is then installed into a genuine postmarketOS rootfs.
 
-The ccache issue from #45/#46 was fixed by directing ccache to a package-owned directory under `$srcdir`. BUILD #51 confirms the complete pipeline: ARMv7 kernel build, rootfs installation, mkinitfs, full rootfs archive, kernel metadata, SHA256SUMS, manifest and artifact upload. The rootfs tar is made with root permissions, excludes the private signing-key mount under `/mnt`, and passes archive/checksum checks. See [BUILD #51 artifact inspection](../docs/build-51-artifact-analysis.md).
-
-The next device-specific issue is the rootfs fstab: its initial comment-only form makes initramfs wait for a separate `pmOS_boot` partition. The device package now adds a tmpfs `/tmp` entry; runs #52/#53 are validating this change.
+A separate diagnostic workflow has also packaged a kernel from a successful pmbootstrap artifact into a standalone Alpine ARMHF initramfs and an Android legacy boot header. Diagnostic workflow #34 passed static header/payload/hash checks; its source was successful pmbootstrap run #127. This validates packaging and static metadata only.
 
 ## Important limits
 
-- A successful compile does not establish that the kernel boots on GT-I9500.
-- The public source is a strong match for the installed LineageOS kernel fingerprint, not a proven byte-for-byte reproduction.
-- The exact runtime ATAG/DT handoff, command line and console remain unknown.
-- No Android boot image has been assembled with the postmarketOS kernel/initramfs.
-- No phone partition has been written.
+- The kernel source is a strong match for the installed LineageOS kernel fingerprint, not a proven byte-for-byte reproduction of the stock kernel.
+- Successful compilation and static boot-image packaging do not establish that the Samsung bootloader accepts the image or that the handset reaches the kernel/initramfs.
+- Runtime ATAG/DT handoff, machine ID, memory reservations, console output and hardware functionality remain unverified.
+- The standalone diagnostic image and full Plasma rootfs artifacts are not boot-tested and must not be flashed.
+- Preserve LineageOS, TWRP, original BOOT/RECOVERY backups and USERDATA. No further phone writes are authorized.
 
-## Next
+## Current CI
 
-1. Finish the complete rootfs/kernel/initramfs artifact export.
-2. Collect read-only boot properties and eMMC partition information from the actual phone.
-3. Establish the legacy machine/ATAG handoff and console path.
-4. Validate the initramfs/rootfs discovery strategy.
-5. Only then design and statically validate a test Android boot image and a recoverable boot procedure.
+- Standalone diagnostic boot image #34: passed; artifact #15925556210.
+- Full Plasma rootfs #83: in progress at the last update.
+- No-UI pmbootstrap validation #132: in progress at the last update.
+- Kernel source audit #158: passed after switching the checkout to the immutable source commit.
+- See [Readme.txt](../Readme.txt) for the chronological handoff and current run details.
