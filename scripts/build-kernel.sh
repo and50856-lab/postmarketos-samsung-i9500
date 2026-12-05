@@ -69,7 +69,7 @@ cp "$IMAGE" "$ARTIFACT_DIR/GT-I9500-ja3gxx-zImage"
 cp "$OUT_DIR/.config" "$ARTIFACT_DIR/kernel.config"
 cp "$OUT_DIR/System.map" "$ARTIFACT_DIR/System.map"
 KERNEL_RELEASE="$(make O="$OUT_DIR" ARCH=arm CROSS_COMPILE="$CROSS_COMPILE" kernelrelease)"
-printf '%s\\n' "$KERNEL_RELEASE" > "$ARTIFACT_DIR/kernel.release"
+printf '%s\n' "$KERNEL_RELEASE" > "$ARTIFACT_DIR/kernel.release"
 
 MODULES_ROOT="$ARTIFACT_DIR/modules-root"
 rm -rf "$MODULES_ROOT"
