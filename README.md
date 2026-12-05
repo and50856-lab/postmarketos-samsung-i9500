@@ -202,8 +202,12 @@ pre-mkinitfs normalization to every `*.files` file in both configuration trees,
 prints remaining stale references, and refuses to run mkinitfs if either
 `/usr/bin/blkid` or `/usr/bin/btrfs` remains. The pre-install APK validation
 now also inspects the actual `files-extra` payload and requires
-`/sbin/btrfs`. Run #133 is the validation run for this change; its result is
-still pending. Run #132 was superseded/cancelled before executing the build.
+`/sbin/btrfs`. Run #133 did not reach the build: the generated pmbootstrap initfs.py patch
+had one extra closing parenthesis and failed Python compilation. This was a
+workflow-patch syntax error, not an Alpine or mkinitfs error. It was corrected
+in commit `18161cb8468c280e12c3a6470f0c607e2e26ad3e`; the shell command was
+also checked with `sh -n`. Run #134 is now validating the corrected patch.
+Run #132 was superseded/cancelled before executing the build.
 
 Sources: upstream mkinitfs documentation describes processing file lists from
 its configured directories; Alpine v3.21 ARMHF's `btrfs-progs` package installs
