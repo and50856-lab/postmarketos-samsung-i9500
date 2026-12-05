@@ -2,7 +2,7 @@
 _flavor="postmarketos-samsung-i9500"
 pkgname=linux-$_flavor
 pkgver=3.4.113
-pkgrel=0
+pkgrel=1
 pkgdesc="Experimental downstream Linux kernel for Samsung Galaxy S4 GT-I9500"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="armv7"
