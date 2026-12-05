@@ -26,7 +26,7 @@ jobs:
               mkdir -p /work/aport /work/repo /tmp/armv7-root
               cp -a /input/device/testing/linux-postmarketos-samsung-i9500/. /work/aport/
               # This package has no target-side makedepends. Create an empty
-              # ARMHF package database; do not fetch target indexes just to
+              # ARMv7 package database; do not fetch target indexes just to
               # initialise the cross-build sysroot.
               mkdir -p /tmp/armhf-root/etc/apk
               apk --root /tmp/armv7-root --arch armv7 --initdb add
