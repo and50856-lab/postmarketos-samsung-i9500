@@ -650,9 +650,14 @@ jobs:
           echo "Building kio-fuse with its installation-time modprobe deferred to the device boot"
           grep -Fxq "fuse" "$PMAPORTS/main/kio-fuse/modules-load.conf"
           grep -Fq "modules-load.d/kio-fuse.conf" "$PMAPORTS/main/kio-fuse/APKBUILD"
+          # The patched post-install is intentionally a no-op. OpenRC's
+          # modules service is enabled later, after the complete rootfs
+          # transaction has installed /etc/init.d/modules.
           grep -Fxq "exit 0" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
-          grep -Fq "OpenRC modules service" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
-          grep -Fq "rc-update add modules boot" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
+          if grep -Eq '^[[:space:]]*(modprobe|rc-update)[[:space:]]' "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"; then
+            echo "ERROR: kio-fuse post-install must not probe the CI host or race OpenRC package installation"
+            exit 1
+          fi
           timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kio-fuse
           KIO_FUSE_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'kio-fuse-*.apk' -print -quit)"
           test -n "$KIO_FUSE_APK"
@@ -660,12 +665,13 @@ jobs:
           tar -xOf "$KIO_FUSE_APK" .PKGINFO | grep -E '^(pkgname|pkgver|arch) = '
           KIO_FUSE_POST_INSTALL="$(tar -xOf "$KIO_FUSE_APK" .post-install)"
           printf '%s\n' "$KIO_FUSE_POST_INSTALL"
-          grep -Fq "OpenRC modules service" <<<"$KIO_FUSE_POST_INSTALL"
-          grep -Fq "rc-update add modules boot" <<<"$KIO_FUSE_POST_INSTALL"
-          if grep -Eq '^[[:space:]]*modprobe[[:space:]]+fuse' <<<"$KIO_FUSE_POST_INSTALL"; then
-            echo "ERROR: kio-fuse APK still tries to modprobe the build host during rootfs installation"
+          grep -Fxq "exit 0" <<<"$KIO_FUSE_POST_INSTALL"
+          if grep -Eq '^[[:space:]]*(modprobe|rc-update)[[:space:]]' <<<"$KIO_FUSE_POST_INSTALL"; then
+            echo "ERROR: kio-fuse APK post-install must not load modules or mutate OpenRC runlevels during cross-rootfs assembly"
             exit 1
           fi
+          tar -tzf "$KIO_FUSE_APK" | grep -F "usr/lib/modules-load.d/kio-fuse.conf"
+          tar -xOf "$KIO_FUSE_APK" usr/lib/modules-load.d/kio-fuse.conf | grep -Fxq "fuse"
           echo "Patched kio-fuse package: $KIO_FUSE_APK"
 
       - name: Build patched postmarketOS initramfs package
