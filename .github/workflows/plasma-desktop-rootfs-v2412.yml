@@ -1044,6 +1044,7 @@ jobs:
             CONFIG_EXT4_FS=y \
             CONFIG_BLK_DEV_INITRD=y \
             CONFIG_RD_LZMA=y \
+            CONFIG_KERNEL_LZMA=y \
             CONFIG_FUSE_FS=m \
             CONFIG_CMDLINE_EXTEND=y; do
             require_kernel_config "$option"
@@ -1059,7 +1060,7 @@ jobs:
             ls -la "$ROOTFS/etc/init.d/modules" "$ROOTFS/etc/runlevels/boot" 2>/dev/null || true
             exit 1
           fi
-          echo "Verified required Exynos5410 kernel configuration and OpenRC FUSE module loading."
+          echo "Verified Exynos5410 kernel config, ARM LZMA zImage compression and OpenRC FUSE module loading."
           echo "=== Exporting kernel image, config, System.map and modules ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/kernel"
           # The kernel package and its installed files are root-owned inside
