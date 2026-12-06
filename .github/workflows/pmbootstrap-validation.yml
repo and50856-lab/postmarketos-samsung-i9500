@@ -247,9 +247,9 @@ jobs:
           APK_DB="$ROOTFS/lib/apk/db/installed"
           test -s "$APK_DB"
           echo "=== Kernel package records in installed APK database ==="
-          awk 'BEGIN { RS=""; ORS="\\n\\n" } /P:linux-postmarketos-samsung-i9500/ || /P:device-samsung-i9500-kernel-downstream/ { print }' "$APK_DB"
+          awk 'BEGIN { RS=""; ORS="\n\n" } /P:linux-postmarketos-samsung-i9500/ || /P:device-samsung-i9500-kernel-downstream/ { print }' "$APK_DB"
           echo "=== Kernel-related files present in rootfs ==="
-          sudo find "$ROOTFS/boot" "$ROOTFS/usr/share/kernel" "$ROOTFS/usr/lib/modules" -maxdepth 4 -type f -o -type l 2>/dev/null | sort | sed -n '1,160p'
+          sudo find "$ROOTFS/boot" "$ROOTFS/usr/share/kernel" "$ROOTFS/usr/lib/modules" -maxdepth 4 \( -type f -o -type l \) -print 2>/dev/null | sort | sed -n '1,160p' || true
           test -s "$KERNEL_IMAGE"
           test -s "$KERNEL_CONFIG"
           test -s "$KERNEL_RELEASE"
