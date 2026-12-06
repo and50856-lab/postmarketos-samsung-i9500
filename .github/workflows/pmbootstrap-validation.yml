@@ -248,7 +248,7 @@ jobs:
           timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kmod
           echo "=== locally built kmod packages ==="
           find "$RUNNER_TEMP/pmb-work/packages" -type f \( -name 'kmod-*.apk' -o -name 'kmod-libs-*.apk' \) -printf '%p %s bytes\n'
-          KMOD_APK="$(find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'kmod-*.apk' -print -quit)"
+          KMOD_APK="$(find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'kmod-[0-9]*.apk' -print -quit)"
           KMOD_LIBS_APK="$(find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'kmod-libs-*.apk' -print -quit)"
           test -n "$KMOD_APK"
           test -n "$KMOD_LIBS_APK"
