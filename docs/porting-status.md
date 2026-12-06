@@ -59,10 +59,13 @@ and refuses to remove any library still named by a retained ELF's
 `DT_NEEDED` entries. This includes the explicit `libcrypto.so.3` regression
 guard.
 
-- No-UI edge validation #193: kernel build in progress; kmod and rootfs
-  checks have not yet run.
-- Plasma v24.12 rootfs #189: kernel build in progress; kmod and initramfs
-  package builds have not yet run.
+- No-UI edge validation #193 and Plasma v24.12 run #189 both passed kernel
+  compilation but failed during the kmod package build.
+- The ARMv7 buildroot did not contain `pkgconf` after `openssl-dev` was
+  removed. Since Alpine's `openssl-dev` had supplied the `pkgconfig`
+  dependency transitively, the helper now adds `pkgconf` explicitly to
+  `makedepends_build` while keeping OpenSSL disabled.
+- Retry runs #196 (edge) and #192 (v24.12) are validating that targeted fix.
 - Neither run is counted as successful. The complete boot image must still
   fit the measured 8 MiB BOOT partition and pass independent header, payload,
   ELF, rootfs, ext4 and checksum checks.
