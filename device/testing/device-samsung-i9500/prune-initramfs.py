@@ -212,14 +212,11 @@ def main() -> int:
             {"id": lzma.FILTER_LZMA2, "preset": 9 | lzma.PRESET_EXTREME},
         ],
     )
-    if len(xz_output) < len(lzma_output):
-        output = xz_output
-        compression = "XZ (ARM BCJ + LZMA2 preset 9e)"
-        decompress_format = lzma.FORMAT_XZ
-    else:
-        output = lzma_output
-        compression = "LZMA-alone (preset 6)"
-        decompress_format = lzma.FORMAT_ALONE
+    # Only XZ is enabled as a runtime ramdisk decoder in the kernel.
+    # Keep the LZMA-alone size as a diagnostic comparison, but always ship XZ.
+    output = xz_output
+    compression = "XZ (ARM BCJ + LZMA2 preset 9e)"
+    decompress_format = lzma.FORMAT_XZ
 
     with open(args.output, "wb") as stream:
         stream.write(output)
