@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Disable kmod's optional PKCS#7/OpenSSL support in a local pmaports checkout.
+"""Patch Alpine kmod APKBUILDs for the unsigned GT-I9500 module set.
 
-Alpine 3.21's kmod 33 uses Autoconf and explicitly enables OpenSSL with
---with-openssl. Current kmod uses Meson, whose openssl feature defaults to
-enabled. This patch handles both build systems and adds pkgconf explicitly:
-openssl-dev previously pulled pkgconfig in transitively, but pkg-config is
-still needed to discover zlib, liblzma and libzstd with OpenSSL disabled.
+Alpine 3.21 kmod 33 uses Autoconf and explicitly enables OpenSSL with
+--with-openssl. Current edge kmod uses Meson, whose openssl feature defaults
+to enabled. This patch disables that optional PKCS#7 feature, adds pkgconf
+explicitly (openssl-dev used to pull pkgconfig transitively), and makes the
+local trigger script a checksummed source so pmbootstrap copies it into the
+build directory.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -32,6 +34,59 @@ def add_pkgconf_to_build_dependencies(source: str) -> str:
     return source
 
 
+def add_trigger_to_sources(source: str, apkbuild_path: Path) -> str:
+    trigger_path = apkbuild_path.parent / "kmod.trigger"
+    if not trigger_path.is_file():
+        raise SystemExit(f"Missing vendored Alpine trigger script: {trigger_path}")
+    digest = hashlib.sha512(trigger_path.read_bytes()).hexdigest()
+
+    source_match = re.search(r'(?s)\bsource="(.*?)"', source)
+    if not source_match:
+        raise SystemExit("Could not locate kmod source= block")
+    source_body = source_match.group(1)
+    if "kmod.trigger" not in source_body.split():
+        source_body = source_body.rstrip() + "\n\tkmod.trigger\n"
+        source = source[:source_match.start(1)] + source_body + source[source_match.end(1):]
+
+    sums_match = re.search(r'(?s)\bsha512sums="(.*?)"', source)
+    if not sums_match:
+        raise SystemExit("Could not locate kmod sha512sums= block")
+    sums_body = sums_match.group(1)
+    trigger_lines = [
+        line.split()
+        for line in sums_body.splitlines()
+        if line.split() and line.split()[-1] == "kmod.trigger"
+    ]
+    if trigger_lines:
+        if len(trigger_lines) != 1 or trigger_lines[0][0] != digest:
+            raise SystemExit("Existing kmod.trigger SHA-512 entry does not match vendored file")
+    else:
+        sums_body = sums_body.rstrip() + f"\n{digest}  kmod.trigger\n"
+        source = source[:sums_match.start(1)] + sums_body + source[sums_match.end(1):]
+    return source
+
+
+def verify_patched(source: str, build_system: str) -> None:
+    if build_system == "Meson":
+        if "-Dopenssl=disabled" not in source:
+            raise SystemExit("Meson OpenSSL disable flag was lost")
+    elif "--without-openssl" not in source or "--with-openssl" in source:
+        raise SystemExit("Autoconf OpenSSL disable flag was lost")
+
+    builddeps = re.search(r'(?m)^makedepends_build="([^"]*)"$', source)
+    if not builddeps or "pkgconf" not in builddeps.group(1).split():
+        raise SystemExit("pkgconf is missing from kmod makedepends_build")
+    if re.search(r'(?m)^makedepends_host=.*openssl-dev', source):
+        raise SystemExit("openssl-dev remains in kmod host build dependencies")
+
+    source_match = re.search(r'(?s)\bsource="(.*?)"', source)
+    sums_match = re.search(r'(?s)\bsha512sums="(.*?)"', source)
+    if not source_match or "kmod.trigger" not in source_match.group(1).split():
+        raise SystemExit("kmod.trigger is not included in the checksummed source list")
+    if not sums_match or not re.search(r'(?m)^[0-9a-f]{128}\s+kmod\.trigger$', sums_match.group(1)):
+        raise SystemExit("kmod.trigger SHA-512 entry is missing")
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit(f"Usage: {sys.argv[0]} PATH/TO/kmod/APKBUILD")
@@ -40,12 +95,12 @@ def main() -> None:
     source = path.read_text()
 
     if MARKER in source:
-        if "-Dopenssl=disabled" not in source and "--without-openssl" not in source:
-            raise SystemExit("kmod APKBUILD has our marker but no verified OpenSSL-disable flag")
-        builddeps = re.search(r'(?m)^makedepends_build="([^"]*)"$', source)
-        if not builddeps or "pkgconf" not in builddeps.group(1).split():
-            raise SystemExit("Patched kmod APKBUILD is missing the explicit pkgconf build dependency")
-        print(f"kmod APKBUILD already patched: {path}")
+        build_system = "Meson" if "-Dopenssl=disabled" in source else "Autoconf"
+        source = add_pkgconf_to_build_dependencies(source)
+        source = add_trigger_to_sources(source, path)
+        verify_patched(source, build_system)
+        path.write_text(source)
+        print(f"kmod APKBUILD already patched and verified: {path}")
         return
 
     if "abuild-meson" in source:
@@ -94,14 +149,15 @@ def main() -> None:
             "Unknown kmod build system; refusing to guess how to disable OpenSSL"
         )
 
-    # OpenSSL is not needed to load unsigned modules. Remove its development
-    # package; add pkgconf explicitly because openssl-dev used to pull it in.
+    # Keep openssl-dev out of build dependencies, but add pkgconf explicitly:
+    # openssl-dev previously pulled the pkgconfig virtual dependency.
     source = re.sub(
         r"(?<!\S)openssl-dev(?:>3)?(?=\s|[\"']|$)",
         "",
         source,
     )
     source = add_pkgconf_to_build_dependencies(source)
+    source = add_trigger_to_sources(source, path)
 
     pkgrel = re.search(r"(?m)^pkgrel=(\d+)$", source)
     if not pkgrel:
@@ -115,23 +171,11 @@ def main() -> None:
     pkgrel_line = re.search(r"(?m)^pkgrel=\d+$", source).group(0)
     source = source.replace(pkgrel_line, pkgrel_line + "\n" + MARKER, 1)
 
-    if build_system == "Meson":
-        if "-Dopenssl=disabled" not in source:
-            raise SystemExit("Meson OpenSSL disable flag was lost")
-    else:
-        if "--without-openssl" not in source or "--with-openssl" in source:
-            raise SystemExit("Autoconf OpenSSL disable flag was lost")
-
-    builddeps = re.search(r'(?m)^makedepends_build="([^"]*)"$', source)
-    if not builddeps or "pkgconf" not in builddeps.group(1).split():
-        raise SystemExit("pkgconf was not added to makedepends_build")
-    if re.search(r'(?m)^makedepends_host=.*openssl-dev', source):
-        raise SystemExit("openssl-dev remains in kmod host build dependencies")
-
+    verify_patched(source, build_system)
     path.write_text(source)
     print(
-        f"Patched {build_system} kmod without PKCS#7/OpenSSL; "
-        "added pkgconf and bumped pkgrel"
+        f"Patched {build_system} kmod without PKCS#7/OpenSSL; added pkgconf, "
+        "checksummed kmod.trigger and bumped pkgrel"
     )
 
 
