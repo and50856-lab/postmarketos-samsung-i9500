@@ -34,5 +34,9 @@ CONFIG_KERNEL_XZ=y
 # CONFIG_KERNEL_BZIP2 is not set
 # CONFIG_KERNEL_LZ4 is not set
 
-# The final pruned initramfs is recompressed as XZ with the ARM BCJ filter.
+# The final pruned initramfs is XZ/ARM-BCJ; no gzip or LZMA ramdisk is shipped.
+# Disable unused ramdisk decoders to avoid bloating the 8 MiB BOOT image.
+# CONFIG_RD_GZIP is not set
+# CONFIG_RD_BZIP2 is not set
+# CONFIG_RD_LZMA is not set
 CONFIG_RD_XZ=y
