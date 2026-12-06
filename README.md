@@ -46,15 +46,21 @@ The historical run notes below are retained, but the newest work is on
   `libcrypto.so.3`. The build separately checks the rebuilt kmod and
   libkmod ELF dependencies.
 
-The first retry pair (#193 edge and #189 v24.12) passed kernel compilation
-but failed during the local kmod package build. The ARMv7 buildroot showed
-that `pkgconf` was absent after `openssl-dev` had been removed; Alpine's
-`openssl-dev` had been pulling the `pkgconfig` dependency in transitively.
-The patch now adds `pkgconf` explicitly to kmod's build dependencies while
-keeping OpenSSL disabled. This is a targeted fix; the next runs must confirm
-it rather than treating the diagnosis as proven.
+The first kmod retry pair (#193 edge and #189 v24.12) passed kernel
+compilation but failed during kmod APK validation. The ARMv7 buildroot lacked
+`pkgconf` after `openssl-dev` was removed; the patch now adds `pkgconf`
+explicitly to kmod's build dependencies. In the next v24.12 attempt (#192),
+the buildroot did install `pkgconf`, confirming that dependency fix, but
+`abuild` then reported that `kmod.trigger` was missing from its build
+directory.
 
-Current retries: no-UI edge run #196 and Plasma v24.12 run #192. Neither is
+The trigger script is now fetched from the same pinned Alpine aports commit,
+made executable, added to the APKBUILD `source` list, and given a matching
+SHA-512 entry. This is necessary because pmbootstrap copies the APKBUILD and
+listed source files into its build directory; merely placing the trigger
+beside the APKBUILD is insufficient.
+
+Current retries: no-UI edge run #198 and Plasma v24.12 run #194. Neither is
 counted as passed yet. No phone partition has been written or flashed by
 this work.
 
