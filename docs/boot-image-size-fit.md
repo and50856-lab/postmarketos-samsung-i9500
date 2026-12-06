@@ -177,10 +177,45 @@ made executable, added to the APKBUILD `source` list, and included in the
 `sha512sums` block. This ensures pmbootstrap copies it into the build
 directory rather than leaving it only in the pmaports checkout.
 
-No successful boot-image result is claimed yet. Edge run #198 and Plasma
-v24.12 run #194 are the next validation attempts; the complete output must
-still pass the ELF dependency scan and fit the 8,388,608-byte BOOT partition.
-No handset partition has been modified.
+## 8. Edge run #198: successful static boot-image fit (2026-12-06)
+
+No-UI edge run #198 completed successfully and produced a boot image that
+fits the measured BOOT partition:
+
+- `boot.img`: 6,363,136 bytes.
+- BOOT partition: 8,388,608 bytes.
+- Remaining margin: 2,025,472 bytes.
+- Kernel: 4,142,608 bytes.
+- XZ/ARM-BCJ initramfs: 2,216,276 bytes.
+- Original CPIO: 4,456,924 bytes; pruned CPIO: 4,593,944 bytes
+  (the CPIO became slightly larger after adding mount tools, while the
+  compressed XZ image still became much smaller).
+- CPIO entries: 200 before pruning, 174 after pruning, 175 including trailer.
+
+The build log confirms:
+- Local `kmod` and `kmod-libs` 34.4-r1 packages built and indexed.
+- No `libcrypto.so.3` DT_NEEDED entry in `usr/bin/kmod` or
+  `usr/lib/libkmod.so.2`.
+- The actual CPIO includes `kmod`, `modprobe`, `libkmod.so.2`,
+  `mount`, `umount`, `losetup`, and `libmount.so.1`.
+- The pruner scanned every retained ELF; all 37 ELF objects were independent
+  of every removed optional/FDE library, including `libcrypto.so.3`.
+- Android legacy boot header v0, image checksum, payload sizes and static
+  boot-image verification passed.
+
+I also downloaded the exact GitHub Actions artifact and independently
+checked its SHA-256 manifest, Android boot magic/header, aligned image-size
+calculation, XZ magic and CPIO contents. The independently parsed CPIO has
+175 entries including the trailer, and no retained ELF references any
+pruned library.
+
+This is a successful **static packaging result**, not a runtime boot test.
+The manifest explicitly marks the image `PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING`.
+The USERDATA loop-root hook and switch_root cleanup hook still require
+runtime validation. Do not flash this artifact.
+
+Plasma v24.12 run #194 remains in progress to validate the older Autotools
+kmod 33 package path.
 
 ## 6. Run #173 regression and no-FDE pruning correction (2026-12-06)
 
