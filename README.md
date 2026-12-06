@@ -60,9 +60,34 @@ SHA-512 entry. This is necessary because pmbootstrap copies the APKBUILD and
 listed source files into its build directory; merely placing the trigger
 beside the APKBUILD is insufficient.
 
-Current retries: no-UI edge run #198 and Plasma v24.12 run #194. Neither is
-counted as passed yet. No phone partition has been written or flashed by
-this work.
+**No-UI edge run #198 passed end-to-end static build validation.** It
+produced a legacy Android boot image of 6,363,136 bytes against the
+8,388,608-byte BOOT partition, leaving 2,025,472 bytes of margin. Its XZ/
+ARM-BCJ initramfs is 2,216,276 bytes; the CPIO shrank from 200 entries to
+174 (175 including the trailer).
+
+The run confirmed:
+- `kmod` 34.4-r1 and `kmod-libs` 34.4-r1 were built locally.
+- `readelf` found no `libcrypto.so.3` dependency in either `kmod` or
+  `libkmod.so.2`.
+- The actual compressed CPIO contains `kmod`, `modprobe`,
+  `libkmod.so.2`, util-linux `mount`/`umount`, `losetup`, and
+  `libmount.so.1`.
+- An independent pass over all 37 ELF objects in the extracted CPIO found
+  no references to any pruned library, including `libcrypto.so.3`.
+- Boot-image header, size, checksums, and the packaging-only loop-test image
+  passed static validation.
+
+The successful run is [GitHub Actions #198](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47640179229).
+The 75 MB artifact is available as
+[gt-i9500-postmarketos-boot-assets.zip](sandbox:/mnt/data/gt-i9500-postmarketos-boot-assets.zip).
+
+**Important:** this is packaging/static validation, not a successful phone
+boot. USERDATA loop-root runtime behaviour is not tested. The manifest
+explicitly says not to flash this image. No phone partition has been written
+or flashed by this work.
+
+Plasma v24.12 run #194 is still validating the older Autotools kmod 33 path.
 
 ### Latest CI diagnosis (2026-12-06)
 
