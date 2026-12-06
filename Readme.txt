@@ -3633,7 +3633,8 @@ SECTION 66 — RUN 152 SIZE REGRESSION AND ARM XZ CORRECTION (2026-12-06)
   initramfs files. The shipped ramdisk is XZ; CONFIG_RD_XZ=y is enabled and
   unused gzip, bzip2 and LZMA ramdisk decoders are disabled.
 - The Android boot builder and independent audit now validate XZ ramdisks.
-  Run #172 is the pending validation:
-  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47629904664
+  Run #172 was superseded/cancelled after the artifact-manifest label correction.
+  Run #173 is the current validation:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47629997664
 - The 8 MiB fit and actual handset boot are NOT yet confirmed. No phone
   partition has been written or flashed.
