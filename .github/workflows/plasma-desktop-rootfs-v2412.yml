@@ -293,12 +293,14 @@ jobs:
           # the exact v3.21-stable APKBUILD and its source patch before disabling
           # the optional PKCS#7/OpenSSL module-signature feature.
           mkdir -p "$RUNNER_TEMP/pmaports/main/kmod"
-          for file in APKBUILD strndupa.patch; do
+          for file in APKBUILD strndupa.patch kmod.trigger; do
             curl --fail --silent --show-error --location --retry 3 \
               "https://raw.githubusercontent.com/alpinelinux/aports/$ALPINE_APORTS_COMMIT/main/kmod/$file" \
               -o "$RUNNER_TEMP/pmaports/main/kmod/$file"
             test -s "$RUNNER_TEMP/pmaports/main/kmod/$file"
           done
+          chmod +x "$RUNNER_TEMP/pmaports/main/kmod/kmod.trigger"
+          test -x "$RUNNER_TEMP/pmaports/main/kmod/kmod.trigger"
           python3 -m py_compile scripts/patch-kmod-noopenssl.py
           python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
           echo "Vendored and patched Alpine kmod from aports commit $ALPINE_APORTS_COMMIT"
