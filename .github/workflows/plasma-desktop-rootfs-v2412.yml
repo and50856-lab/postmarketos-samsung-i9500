@@ -432,6 +432,30 @@ jobs:
           if not pkgrel_match:
               raise SystemExit("Could not locate postmarketos-mkinitfs pkgrel")
           mkinitfs = re.sub(r"(?m)^pkgrel=\d+$", f"pkgrel={int(pkgrel_match.group(1)) + 1}", mkinitfs, count=1)
+          # postmarketos-mkinitfs 2.6.1 does not yet collect hooks-cleanup.
+          # Upstream added this support in 15c95f6b13 (2025-09-12). Backport
+          # the two FileLister entries without upgrading the pinned v24.12
+          # package/toolchain. This keeps the device cleanup hook in /hooks-cleanup.
+          if "prepare() {" in mkinitfs:
+              raise SystemExit("Unexpected existing prepare() in postmarketos-mkinitfs APKBUILD; review before patching")
+          build_marker = "build() {"
+          if mkinitfs.count(build_marker) != 1:
+              raise SystemExit("Could not locate unique postmarketos-mkinitfs build() function")
+          prepare_function = r'''prepare() {
+              default_prepare
+              local main_go="$builddir/cmd/mkinitfs/main.go"
+              [ -f "$main_go" ] || die "mkinitfs main.go not found: $main_go"
+              local needle='hookscripts.New("/etc/mkinitfs/hooks", "/hooks"),'
+              [ "$(grep -Fxc "$needle" "$main_go")" -eq 1 ] || die "Could not locate unique mkinitfs hooks FileLister"
+              sed -i '/hookscripts.New("\/etc\/mkinitfs\/hooks", "\/hooks"),/a\
+          hookscripts.New("/usr/share/mkinitfs/hooks-cleanup", "/hooks-cleanup"),\
+          hookscripts.New("/etc/mkinitfs/hooks-cleanup", "/hooks-cleanup"),' "$main_go"
+              grep -F 'hookscripts.New("/usr/share/mkinitfs/hooks-cleanup", "/hooks-cleanup"),' "$main_go" >/dev/null || die "usr/share hooks-cleanup backport failed"
+              grep -F 'hookscripts.New("/etc/mkinitfs/hooks-cleanup", "/hooks-cleanup"),' "$main_go" >/dev/null || die "etc hooks-cleanup backport failed"
+          }
+          '''
+          mkinitfs = mkinitfs.replace(build_marker, prepare_function + "\n" + build_marker, 1)
+          print("Backported upstream mkinitfs hooks-cleanup support into the pinned 2.6.1 build")
           mkinitfs_apkbuild_path.write_text(mkinitfs)
           # kio-fuse 5.1.0-r1 runs "modprobe fuse" from its APK post-install.
           # During offline pmbootstrap rootfs assembly this executes against the
