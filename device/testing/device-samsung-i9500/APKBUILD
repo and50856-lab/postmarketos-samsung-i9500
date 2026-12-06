@@ -1,16 +1,17 @@
 # Maintainer: and50856-lab <and50856@gmail.com>
 pkgname=device-samsung-i9500
 pkgver=0.5
-pkgrel=0
+pkgrel=1
 pkgdesc="Samsung Galaxy S4 GT-I9500 device package (experimental)"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="all"
 license="MIT"
 depends="postmarketos-base devicepkg-utils"
 makedepends="devicepkg-dev"
-# This device-specific fstab replaces /etc/fstab supplied by postmarketos-baselayout.
-# APK requires the actual owning package name in the replaces declaration.
-replaces="postmarketos-baselayout"
+# The /etc/fstab owner differs between postmarketOS package snapshots:
+# v24.12 may ship it from postmarketos-base or postmarketos-baselayout.
+# Declare both file-replacement owners so the device fstab can be installed safely.
+replaces="postmarketos-base postmarketos-baselayout"
 # pmbootstrap discovers selectable device kernels through this subpackage list.
 subpackages="$pkgname-kernel-downstream:kernel_downstream"
 source="deviceinfo machine-info fstab pmos-root-loop.sh pmos-root-loop-cleanup.sh"
