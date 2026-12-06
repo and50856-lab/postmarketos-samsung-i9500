@@ -178,7 +178,7 @@ def verify_no_removed_library_dependencies(entries: list[Entry]) -> None:
     offenders: list[tuple[str, str]] = []
     with tempfile.TemporaryDirectory(prefix="i9500-initramfs-elf-") as temp_dir:
         for index, entry in enumerate(entries):
-            if not stat.S_ISREG(entry.fields[1]) or not entry.data.startswith(b"\\x7fELF"):
+            if not stat.S_ISREG(entry.fields[1]) or not entry.data.startswith(b"\x7fELF"):
                 continue
             elf_path = os.path.join(temp_dir, f"{index}.elf")
             with open(elf_path, "wb") as stream:
@@ -194,7 +194,7 @@ def verify_no_removed_library_dependencies(entries: list[Entry]) -> None:
                     f"ERROR: readelf could not inspect retained ELF {entry.name}: "
                     + result.stderr.strip()
                 )
-            for soname in re.findall(r"Shared library: \\[(.*?)\\]", result.stdout):
+            for soname in re.findall(r"Shared library: \[(.*?)\]", result.stdout):
                 if soname in forbidden:
                     offenders.append((entry.name, soname))
 
