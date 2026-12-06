@@ -3574,3 +3574,18 @@ SECTION 63 — MKINITFS HOOKS-CLEANUP SUPPORT GAP (2026-12-06)
   and ext4 image checks. No successful artifact is claimed yet.
 - No phone partition was written or flashed.
 
+
+SECTION 64 — HOOKS-CLEANUP BACKPORT IMPLEMENTATION REFINEMENT (2026-12-06)
+- Run #147 (2d5131d) stopped during the pmaports overlay step before package
+  builds: the v24.12 postmarketos-mkinitfs APKBUILD already has prepare(),
+  contrary to the first backport draft's assumption. No rootfs work ran.
+- The backport was moved into the existing build() function after the normal
+  prepare phase, avoiding replacement of the upstream prepare() function.
+  Run #148 was cancelled during cache restore as the source guard was refined.
+- Commit 0291398 counts the Go FileLister source statement without requiring
+  it to occupy a line by itself; Go source uses tab indentation. A local test
+  with tab-indented source confirms the sed insertion adds both cleanup
+  FileLister entries.
+- Run #149 is the current validation. It must prove the cleanup hook is in
+  generated CPIO and then pass the remaining artifact checks.
+
