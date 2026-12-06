@@ -77,7 +77,7 @@ def main():
             ramdisk_compression = "LZMA-alone"
         names = cpio_names(cpio_data)
     except (gzip.BadGzipFile, EOFError, lzma.LZMAError, ValueError, UnicodeError) as e:
-        raise SystemExit(f"ERROR: invalid gzip/LZMA newc ramdisk: {e}")
+        raise SystemExit(f"ERROR: invalid gzip/XZ/LZMA newc ramdisk: {e}")
     if a.initramfs_profile == "postmarketos":
         required = {"init", "init_2nd.sh", "init_functions.sh"}
     else:
