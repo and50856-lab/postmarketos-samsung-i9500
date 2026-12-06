@@ -132,3 +132,45 @@ This is CI/host validation only. The hook has not been exercised on the phone,
 no successful postmarketOS boot is confirmed, and USERDATA must not be modified
 or formatted without separate explicit authorization. The phone's actual
 by-name map, not generic internet PIT tables, is the authority for p21.
+
+
+## 6. Run #173 regression and no-FDE pruning correction (2026-12-06)
+
+The full KDE Plasma Desktop X11 rootfs and postmarketOS initramfs completed in
+run #173, but the final BOOT check failed:
+
+- zImage: 4,142,128 bytes (4,143,104 bytes after 2048-byte page alignment)
+- XZ/ARM-BCJ initramfs: 4,828,936 bytes (4,829,184 bytes after alignment)
+- legacy header page: 2,048 bytes
+- complete image: 8,974,336 bytes
+- measured BOOT p9 capacity: 8,388,608 bytes
+- overflow: 585,728 bytes
+
+The size calculation matches the AOSP legacy boot header v0 layout: one header
+page followed by page-aligned kernel and ramdisk payloads. See the AOSP
+[legacy boot-image header documentation](https://source.android.com/docs/core/architecture/bootloader/boot-image-header).
+
+A source review found that the selected rootfs uses
+postmarketos-base-nofde, but the generic initramfs still carried its FDE
+unlock UI and cryptsetup/device-mapper stack. The pruning script also required
+libcrypto.so.3 and a real dmsetup executable. The no-FDE package is the
+postmarketOS dummy unlocker for systems without full-disk encryption; the
+unl0kr/buffybox packages are initramfs disk-unlock interfaces. See the
+[no-FDE package metadata](https://pkgs.postmarketos.org/package/main/postmarketos/armv7/postmarketos-base-nofde),
+[unl0kr package metadata](https://pkgs.postmarketos.org/package/main/postmarketos/armhf/unl0kr),
+and [buffybox package metadata](https://pkgs.postmarketos.org/package/main/postmarketos/riscv64/buffybox).
+
+Commits 0a4a65d and 7430905 update the reproducible pruner to omit
+buffyboard, unl0kr, cryptsetup, dmsetup, and their dedicated crypto /
+device-mapper libraries. The obsolete dmsetup required-file check is
+removed. Required postmarketOS init files, ext4/loop-root commands, udev,
+kmod, mount/umount/switch_root, and both USERDATA loop-root hooks remain
+checked before and after repacking. The output continues to use XZ with ARM
+BCJ because the pinned Linux 3.4.113 kernel enables only CONFIG_RD_XZ for
+the ramdisk; LZMA-alone is not a valid substitute for this kernel config.
+
+Full Plasma run #175 is validating the change. The fix is not considered
+successful until CI reports a complete Android boot image no larger than
+8,388,608 bytes and all independent header, rootfs, ext4 and checksum checks
+pass. No handset partition has been modified. A static size pass is not a
+boot test and does not authorize flashing.
