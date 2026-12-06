@@ -214,8 +214,9 @@ The manifest explicitly marks the image `PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_
 The USERDATA loop-root hook and switch_root cleanup hook still require
 runtime validation. Do not flash this artifact.
 
-Plasma v24.12 run #194 remains in progress to validate the older Autotools
-kmod 33 package path.
+Plasma v24.12 run #194 has built the older Autotools kmod 33-r3 successfully
+and is continuing through kio-fuse, the patched initramfs, the Plasma OpenRC
+hook, and the Plasma rootfs/boot-image build.
 
 ## 6. Run #173 regression and no-FDE pruning correction (2026-12-06)
 
