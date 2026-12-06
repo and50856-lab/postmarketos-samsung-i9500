@@ -3556,3 +3556,21 @@ SECTION 62 — LATEST CI DIAGNOSIS (2026-12-06)
   https://git.solarcene.community/smallsolar/postmarketos-mkinitfs/compare/2.6.1...main
 - This CI correction does not write or flash any phone partition.
 
+SECTION 63 — MKINITFS HOOKS-CLEANUP SUPPORT GAP (2026-12-06)
+- Run #146 (commit 642f733) built the Exynos5410 kernel, installed KDE Plasma
+  Desktop X11, generated the initramfs, and passed usr-merge staging. It failed
+  in prune-initramfs.py because the generated CPIO lacked
+  hooks-cleanup/99-i9500-userdata-loop-root.sh.
+- Upstream source comparison confirms the pinned postmarketos-mkinitfs 2.6.1
+  does not collect /usr/share/mkinitfs/hooks-cleanup or
+  /etc/mkinitfs/hooks-cleanup. Upstream added those FileLister entries in
+  commit 15c95f6b13, “Add support for hooks-cleanup” (2025-09-12).
+- Commit 2d5131d backports the two FileLister entries in the local v24.12
+  APKBUILD prepare() before compiling mkinitfs. The CI patch checks that the
+  expected source insertion succeeds. A local shell test passed for sed
+  insertion and shell syntax.
+- Run #147 validates the backport. It must prove the cleanup hook is present
+  in the generated CPIO and then pass BOOT size, boot.img, rootfs archive,
+  and ext4 image checks. No successful artifact is claimed yet.
+- No phone partition was written or flashed.
+
