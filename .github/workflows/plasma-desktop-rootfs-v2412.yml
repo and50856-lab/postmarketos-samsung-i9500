@@ -657,12 +657,19 @@ jobs:
             ps auxww | grep -E '[p]mbootstrap|[a]build|[a]pk' || true
             exit 1
           fi
-          DEVICE_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'device-samsung-i9500-*.apk' -print -quit)"
+          DEVICE_APK=""
+          for candidate in "$RUNNER_TEMP"/pmb-work/packages/v24.12/armv7/device-samsung-i9500-*.apk; do
+            [ -f "$candidate" ] || continue
+            if tar -xOf "$candidate" .PKGINFO | grep -Fxq 'pkgname = device-samsung-i9500'; then
+              DEVICE_APK="$candidate"
+              break
+            fi
+          done
           test -n "$DEVICE_APK"
-          echo "=== Verify the device APK explicitly replaces the actual fstab owner ==="
+          echo "=== Verify the main device APK replaces the actual fstab owner ==="
           tar -xOf "$DEVICE_APK" .PKGINFO | grep -E '^(pkgname|pkgver|arch|replaces) = '
-          tar -xOf "$DEVICE_APK" .PKGINFO | grep -Fxq 'replaces = postmarketos-base'
-          echo "Device package correctly declares postmarketos-base as the /etc/fstab replacement owner."
+          tar -xOf "$DEVICE_APK" .PKGINFO | grep -Fxq 'replaces = postmarketos-baselayout'
+          echo "Device package correctly declares postmarketos-baselayout as the /etc/fstab replacement owner."
           echo "Metadata package build completed successfully"
 
       - name: Build the GT-I9500 ARMv7 Linux kernel
