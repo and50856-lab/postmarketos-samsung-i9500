@@ -69,7 +69,7 @@ jobs:
             -v "$RUNNER_TEMP:/work" \
             -v "$RUNNER_TEMP/alpine-keys:/alpine-keys:ro" \
             alpine:3.23 sh -euxc '
-              apk add --no-cache apk-tools cpio gzip file
+              apk add --no-cache apk-tools cpio xz file
               sh /workspace/scripts/build-debug-initramfs.sh /work/pmos-artifact/kernel /work/early-userspace-work /work/early-userspace-output
             '
 
@@ -79,7 +79,7 @@ jobs:
           CMDLINE="buildvariant=userdebug panic=0 ignore_loglevel"
           python3 scripts/build-android-boot-image.py \
             --kernel "$RUNNER_TEMP/early-userspace-output/zImage" \
-            --ramdisk "$RUNNER_TEMP/early-userspace-output/initramfs.cpio.gz" \
+            --ramdisk "$RUNNER_TEMP/early-userspace-output/initramfs.cpio.xz" \
             --output "$RUNNER_TEMP/early-userspace-output/boot-diagnostic.img" \
             --manifest "$RUNNER_TEMP/early-userspace-output/boot-diagnostic-manifest.json" \
             --partition-size 8388608 \
