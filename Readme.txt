@@ -1,5 +1,5 @@
 POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
 CURRENT VERIFIED STATUS (section 61 is the latest update)
@@ -3538,3 +3538,21 @@ No physical boot has been tested. No phone partitions have been written or flash
 - A source review of mkinitfs's usr-merge archive handling showed that a symlink at the canonical `/usr/bin/btrfs` path could become recursive when the generated initramfs also creates `/sbin -> /usr/bin`. Commit `c9df124` therefore supersedes the symlink workaround with a byte-identical **regular-file copy** from `/sbin/btrfs` to `/usr/bin/btrfs`, and asserts that the staged file is not a symlink and compares identical with `cmp`.
 - Build run #138 (`3e371a6`) was superseded by run #139. Run #139 (`c9df124`) is pending validation. The required proof is successful `mkinitfs` execution and inspection of the generated initramfs archive to confirm the Btrfs executable is present at the canonical path without a symlink loop.
 - No bootable artifact is claimed until the complete workflow succeeds. No phone partition was modified or flashed.
+
+SECTION 62 — LATEST CI DIAGNOSIS (2026-12-06)
+- Run #145 (commit f547c99) successfully built the Exynos 5410 kernel, installed
+  the KDE Plasma Desktop X11 rootfs, and generated /boot/initramfs
+  (6,432,276 bytes). The previous /usr/bin/dmsetup mkinitfs error was passed.
+- The run then failed in post-install assertions. The generic compatibility
+  wrapper stages canonical /usr/bin executables only while mkinitfs runs, then
+  restores the original rootfs entries in an EXIT trap. A later assertion
+  incorrectly expected the temporary /usr/bin/btrfs staging file to persist.
+- Commit 642f733 removes those invalid persistent-copy assertions, retains the
+  real Alpine /sbin/btrfs check, and adds explicit diagnostics for missing
+  /sbin/blkid or /sbin/btrfs file-list entries. The next CI run must validate
+  this correction; no successful boot image is claimed yet.
+- Upstream mkinitfs history documents usr-merge path canonicalization and the
+  later correction to stop rewriting /usr/sbin to /usr/bin:
+  https://git.solarcene.community/smallsolar/postmarketos-mkinitfs/compare/2.6.1...main
+- This CI correction does not write or flash any phone partition.
+
