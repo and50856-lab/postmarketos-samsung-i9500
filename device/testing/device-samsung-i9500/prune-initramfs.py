@@ -196,14 +196,36 @@ def main() -> int:
         entry.name for entry in entries if should_remove(entry.name)
     )
     pruned_cpio = build_newc(kept)
-    output = lzma.compress(
+
+    # Compare the existing LZMA-alone output with XZ/LZMA2 plus the ARM BCJ
+    # filter. The downstream Linux 3.4 kernel is explicitly built with
+    # CONFIG_RD_XZ=y, so the XZ candidate is safe for this device.
+    lzma_output = lzma.compress(
         pruned_cpio, format=lzma.FORMAT_ALONE, preset=6
     )
+    xz_output = lzma.compress(
+        pruned_cpio,
+        format=lzma.FORMAT_XZ,
+        check=lzma.CHECK_CRC32,
+        filters=[
+            {"id": lzma.FILTER_ARM},
+            {"id": lzma.FILTER_LZMA2, "preset": 9 | lzma.PRESET_EXTREME},
+        ],
+    )
+    if len(xz_output) < len(lzma_output):
+        output = xz_output
+        compression = "XZ (ARM BCJ + LZMA2 preset 9e)"
+        decompress_format = lzma.FORMAT_XZ
+    else:
+        output = lzma_output
+        compression = "LZMA-alone (preset 6)"
+        decompress_format = lzma.FORMAT_ALONE
+
     with open(args.output, "wb") as stream:
         stream.write(output)
 
     verified = parse_newc(
-        lzma.decompress(output, format=lzma.FORMAT_ALONE)
+        lzma.decompress(output, format=decompress_format)
     )
     verified_names = {entry.name for entry in verified}
     missing = sorted(REQUIRED - verified_names)
@@ -228,6 +250,17 @@ def main() -> int:
             + ", ".join(missing + missing_paths + missing_regular)
         )
 
+    # Report the largest retained regular files. This makes any remaining
+    # BOOT-size problem actionable without deleting files blindly.
+    largest = sorted(
+        (entry for entry in verified if stat.S_ISREG(entry.fields[1])),
+        key=lambda entry: len(entry.data),
+        reverse=True,
+    )[:25]
+    print("Largest retained initramfs files (uncompressed):")
+    for entry in largest:
+        print(f"  {len(entry.data):>9} bytes  {entry.name}")
+
     kernel_size = os.path.getsize(args.kernel)
     boot_size = (
         args.page_size
@@ -235,7 +268,10 @@ def main() -> int:
         + align(len(output), args.page_size)
     )
     print(f"Original initramfs: {len(compressed)} bytes")
-    print(f"Pruned initramfs (LZMA): {len(output)} bytes")
+    print(f"Pruned initramfs LZMA-alone candidate: {len(lzma_output)} bytes")
+    print(f"Pruned initramfs XZ ARM-BCJ candidate: {len(xz_output)} bytes")
+    print(f"Selected initramfs compression: {compression}")
+    print(f"Pruned initramfs: {len(output)} bytes")
     print(f"CPIO entries: {len(entries)} -> {len(verified)}")
     print("Removed files: " + ", ".join(removed))
     print(f"Kernel zImage: {kernel_size} bytes")
