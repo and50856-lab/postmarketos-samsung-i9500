@@ -246,8 +246,6 @@ jobs:
           PMAPORTS_V2412_REV=6dbd3e3aa1e29b3ad11465eb713f17c082b3c998
           PMAPORTS_CHANNELS_REV=d9db1721a4bd6b515e71e60d46300698dc6bcb24
           git clone --depth=1 --branch v24.12 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
-          python3 -m py_compile scripts/patch-kmod-noopenssl.py
-          python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
           test "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" = "$PMAPORTS_V2412_REV"
           # Keep usr-merge (/lib -> /usr/lib), but do NOT enable bin-merge.
           # Alpine v3.21 kmod/eudev packages create /sbin/<tool> -> ../bin/<tool>.
@@ -291,6 +289,19 @@ jobs:
           # Vendor its exact v3.21-stable aport into the local pmaports overlay
           # so pmbootstrap builds our patched APK instead of the upstream binary.
           ALPINE_APORTS_COMMIT="5fb084e042cc5bc951490a8ff88ea8e03bd5f7d4"
+          # kmod is an Alpine aports package, not a pmaports package. Vendor
+          # the exact v3.21-stable APKBUILD and its source patch before disabling
+          # the optional PKCS#7/OpenSSL module-signature feature.
+          mkdir -p "$RUNNER_TEMP/pmaports/main/kmod"
+          for file in APKBUILD strndupa.patch; do
+            curl --fail --silent --show-error --location --retry 3 \
+              "https://raw.githubusercontent.com/alpinelinux/aports/$ALPINE_APORTS_COMMIT/main/kmod/$file" \
+              -o "$RUNNER_TEMP/pmaports/main/kmod/$file"
+            test -s "$RUNNER_TEMP/pmaports/main/kmod/$file"
+          done
+          python3 -m py_compile scripts/patch-kmod-noopenssl.py
+          python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
+          echo "Vendored and patched Alpine kmod from aports commit $ALPINE_APORTS_COMMIT"
           mkdir -p "$RUNNER_TEMP/pmaports/main/kio-fuse"
           for file in APKBUILD kio-fuse.post-install modules-load.conf kio-fuse.desktop; do
             curl --fail --silent --show-error --location --retry 3 \
