@@ -76,17 +76,17 @@ def add_ccache_tempdir(source: str) -> str:
             raise SystemExit("ccache marker exists but temporary directory creation is missing")
         return source
 
-    pattern = re.compile(r"(?m)^build\\(\\) \\{[ \\t]*$")
+    pattern = re.compile(r"(?m)^build\(\) \{[ \t]*$")
     matches = list(pattern.finditer(source))
     if len(matches) != 1:
         raise SystemExit(f"Expected one kmod build() function, found {len(matches)}")
     match = matches[0]
     insertion = (
         match.group(0)
-        + "\\n\\t"
+        + "\n\t"
         + CCACHE_MARKER
-        + "\\n\\texport CCACHE_TEMPDIR=/tmp/ccache-tmp"
-        + '\\n\\tmkdir -p "$CCACHE_TEMPDIR"'
+        + "\n\texport CCACHE_TEMPDIR=/tmp/ccache-tmp"
+        + '\n\tmkdir -p "$CCACHE_TEMPDIR"'
     )
     return source[:match.start()] + insertion + source[match.end():]
 
