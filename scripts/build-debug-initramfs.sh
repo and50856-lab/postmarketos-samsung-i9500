@@ -24,7 +24,7 @@ for option in \
   CONFIG_MACH_UNIVERSAL5410=y \
   CONFIG_MACH_JA=y \
   CONFIG_BLK_DEV_INITRD=y \
-  CONFIG_RD_GZIP=y \
+  CONFIG_RD_XZ=y \
   CONFIG_DEVTMPFS=y \
   CONFIG_VT=y \
   CONFIG_FB=y \
@@ -40,6 +40,12 @@ for option in \
   grep -Fqx "$option" "$KERNEL_ARTIFACT_DIR/kernel.config"
 done
 grep -Fq 'console=ttySAC2,115200n8' "$KERNEL_ARTIFACT_DIR/kernel.config"
+for option in CONFIG_RD_GZIP CONFIG_RD_LZMA; do
+  if grep -Fqx "${option}=y" "$KERNEL_ARTIFACT_DIR/kernel.config"; then
+    echo "ERROR: diagnostic initramfs requires the XZ-only kernel; unexpected decoder: $option" >&2
+    exit 1
+  fi
+done
 
 # Bootstrap the diagnostic userspace with official Alpine 3.23 ARMHF packages.
 mkdir -p "$ROOT/etc/apk/keys"
@@ -176,14 +182,15 @@ VERSION_ID=3.23-armhf
 PRETTY_NAME="Alpine Linux 3.23 ARMHF diagnostic initramfs"
 OS
 
-# The exact GT-I9500 kernel has CONFIG_RD_GZIP=y.
+# The packaged GT-I9500 kernel enables RD_XZ and disables RD_GZIP/RD_LZMA.
+# Use a plain XZ stream here (no optional BCJ filter) for the standalone diagnostic.
 (
   cd "$ROOT"
-  find . -print | LC_ALL=C sort | cpio -o -H newc 2>/dev/null | gzip -9n
-) > "$OUTPUT_DIR/initramfs.cpio.gz"
+  find . -print | LC_ALL=C sort | cpio -o -H newc 2>/dev/null | xz -9e -c
+) > "$OUTPUT_DIR/initramfs.cpio.xz"
 
-gzip -t "$OUTPUT_DIR/initramfs.cpio.gz"
-gzip -dc "$OUTPUT_DIR/initramfs.cpio.gz" | cpio -it 2>/dev/null > "$WORK_DIR/initramfs-file-list.txt"
+xz -t "$OUTPUT_DIR/initramfs.cpio.xz"
+xz -dc "$OUTPUT_DIR/initramfs.cpio.xz" | cpio -it 2>/dev/null > "$WORK_DIR/initramfs-file-list.txt"
 grep -E "(^|/)init$" "$WORK_DIR/initramfs-file-list.txt"
 grep -E "(^|/)bin/busybox.static$" "$WORK_DIR/initramfs-file-list.txt"
 grep -E "(^|/)lib/modules/3.4.113/modules.dep$" "$WORK_DIR/initramfs-file-list.txt"
@@ -196,7 +203,7 @@ GT-I9500 early-userspace diagnostic bundle
 
 Contents:
 - zImage: kernel from the same successful pmbootstrap validation artifact
-- initramfs.cpio.gz: Alpine v3.23 ARMHF static-BusyBox diagnostic initramfs
+- initramfs.cpio.xz: Alpine v3.23 ARMHF static-BusyBox diagnostic initramfs (XZ)
 - boot-diagnostic.img: Android legacy boot image assembled offline by CI
 - boot-diagnostic-manifest.json: exact header, payload hashes and safety status
 
