@@ -264,7 +264,10 @@ jobs:
           grep -Fqx 'CONFIG_LIBCRC32C=y' "$KERNEL_CONFIG"
           grep -Fqx 'CONFIG_EXT4_FS=y' "$KERNEL_CONFIG"
           grep -Fqx 'CONFIG_BLK_DEV_INITRD=y' "$KERNEL_CONFIG"
-          grep -Fqx 'CONFIG_RD_LZMA=y' "$KERNEL_CONFIG"
+          # The shipped initramfs is XZ/ARM-BCJ, matching the kernel's RD_XZ support.
+          # RD_LZMA is deliberately disabled by the kernel APKBUILD to avoid unused decoder size.
+          grep -Fqx 'CONFIG_RD_XZ=y' "$KERNEL_CONFIG"
+          ! grep -Fqx 'CONFIG_RD_LZMA=y' "$KERNEL_CONFIG"
           grep -Fqx 'CONFIG_CMDLINE_EXTEND=y' "$KERNEL_CONFIG"
           ls -lh "$KERNEL_IMAGE" "$KERNEL_CONFIG" "$KERNEL_RELEASE" "$SYSTEM_MAP"
           echo "=== Exporting kernel image, config, System.map and modules ==="
@@ -375,7 +378,7 @@ jobs:
               echo "Architecture: postmarketOS armv7 (32-bit hard-float ARM)"
               echo "Kernel release: $(cat "$KERNEL_RELEASE")"
               echo "Kernel image: kernel/vmlinuz"
-              echo "Initramfs: boot/initramfs (LZMA-alone, ext4-only pruned)"
+              echo "Initramfs: boot/initramfs (XZ/ARM-BCJ, ext4-only pruned)"
               echo "Root filesystem archive: rootfs/rootfs.tar.gz"
               echo "Root filesystem image: rootfs/pmos-root.ext4 (ext4 label pmOS_root; host-validated only)"
               echo "Kernel modules: kernel/modules/"
