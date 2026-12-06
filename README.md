@@ -28,6 +28,14 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - The official mkinitfs history documents the usr-merge canonicalization behavior and its later correction to stop rewriting `/usr/sbin` into `/usr/bin`. See [upstream mkinitfs history](https://git.solarcene.community/smallsolar/postmarketos-mkinitfs/compare/2.6.1...main).
 - No phone partition was changed or flashed by this CI fix.
 
+### Run #146 diagnosis and hooks-cleanup backport (2026-12-06)
+
+- Run #146 (commit `642f733`) built the Exynos5410 kernel, installed KDE Plasma Desktop X11, generated the initramfs, and passed the usr-merge staging checks. It failed in `prune-initramfs.py` because the generated CPIO lacked `hooks-cleanup/99-i9500-userdata-loop-root.sh`.
+- Root cause confirmed from upstream source history: pinned postmarketos-mkinitfs 2.6.1 does not collect `/usr/share/mkinitfs/hooks-cleanup` or `/etc/mkinitfs/hooks-cleanup`. Upstream added these two FileLister entries in commit `15c95f6b13` (“Add support for hooks-cleanup”, 2025-09-12). This is a generator-version capability gap, not a missing device package file.
+- Commit `2d5131d` backports the two upstream FileLister entries in the local v24.12 APKBUILD `prepare()` step before compiling mkinitfs. The workflow asserts that the exact source insertion succeeds. A local shell test confirmed the sed insertion and syntax.
+- Run #147 is validating this backport. The required proof is that the generated CPIO contains `hooks-cleanup/99-i9500-userdata-loop-root.sh`, followed by the 8 MiB BOOT fit, boot image, rootfs archive, and ext4 image checks. No successful artifact is claimed yet.
+- No phone partition was written or flashed.
+
 ## Current status
 
 ### Successfully built in GitHub Actions
