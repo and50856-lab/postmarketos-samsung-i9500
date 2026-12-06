@@ -20,6 +20,37 @@ Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx
 GT-I9505 is a different Snapdragon device. Its kernel, device tree and images are not interchangeable with this project.
 
 
+### Latest dependency and 8 MiB investigation (2026-12-06)
+
+The historical run notes below are retained, but the newest work is on
+`experiment/boot-image-size-fit`:
+
+- Full Plasma run #173 generated a 4,142,128-byte zImage and a 4,828,936-byte
+  XZ/ARM-BCJ initramfs. With the legacy 2,048-byte header/page geometry, the
+  complete image was 8,974,336 bytes: 585,728 bytes over the measured 8 MiB
+  BOOT partition.
+- The next no-UI validation run #183 reached initramfs pruning but failed
+  because the CPIO did not contain util-linux `mount`, `umount`, or
+  `libmount.so.1`. This was a missing initramfs package/file-list dependency,
+  not a kernel compilation failure.
+- ELF inspection of the previous real CPIO showed that both `kmod` and
+  `libkmod.so.2` had `DT_NEEDED libcrypto.so.3`. Removing OpenSSL together
+  with cryptsetup would therefore have broken `modprobe`.
+- The experiment branch now vendors pinned Alpine aports kmod APKBUILDs and
+  rebuilds kmod without optional PKCS#7/OpenSSL support (Autoconf:
+  `--without-openssl`; Meson: `-Dopenssl=disabled`). It also explicitly
+  includes `losetup`, `mount`, `umount` and their file-list/dependency
+  entries in postmarketOS initramfs.
+- The pruner now inspects every retained ELF's dynamic dependencies and
+  rejects any remaining reference to a library it removes, including
+  `libcrypto.so.3`. The build separately checks the rebuilt kmod and
+  libkmod ELF dependencies.
+
+Current validation: no-UI edge run #193 and Plasma v24.12 run #189 are
+building the kernel before the local kmod rebuild and final initramfs checks.
+Neither is counted as passed yet. No phone partition has been written or
+flashed by this work.
+
 ### Latest CI diagnosis (2026-12-06)
 
 - Run #145 (commit `f547c99`) successfully built the Exynos 5410 kernel, installed the KDE Plasma Desktop X11 rootfs, and generated `/boot/initramfs` (6,432,276 bytes). The previous `/usr/bin/dmsetup` mkinitfs failure was passed.
