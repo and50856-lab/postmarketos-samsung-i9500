@@ -2,7 +2,7 @@
 _flavor="postmarketos-samsung-i9500"
 pkgname=linux-$_flavor
 pkgver=3.4.113
-pkgrel=2
+pkgrel=3
 pkgdesc="Experimental downstream Linux kernel for Samsung Galaxy S4 GT-I9500"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="armv7"
@@ -27,7 +27,7 @@ _toolchain="gcc-linaro-5.5.0-2017.10-x86_64_arm-linux-gnueabihf"
 _toolchain_url="https://developer.arm.com/-/cdn-downloads/permalink/legacy-linaro-gnu-toolchains/5.5-2017.10/$_toolchain.tar.xz"
 source="
 	linux-postmarketos-samsung-i9500-3.4.113.tar.gz::https://codeload.github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/tar.gz/$_commit
-	config-postmarketos.fragment::https://raw.githubusercontent.com/and50856-lab/postmarketos-samsung-i9500/9b7acf77e57dddea2d08ce67c638c2b5943a156d/kernel/config-postmarketos.fragment
+	config-postmarketos.fragment::https://raw.githubusercontent.com/and50856-lab/postmarketos-samsung-i9500/b9ffc28000c1e411b0ea94db4f3fc4f836378156/kernel/config-postmarketos.fragment
 	linaro-gcc-5.5.tar.xz::$_toolchain_url
 "
 noextract="linux-postmarketos-samsung-i9500-3.4.113.tar.gz linaro-gcc-5.5.tar.xz"
@@ -67,17 +67,26 @@ prepare() {
 	make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" oldconfig < "$_out/kconfig-default-answers"
 	rm -f "$_out/kconfig-default-answers"
 
-	# ARM Linux 3.4 supports CONFIG_KERNEL_LZMA and its compressed zImage
-	# decompressor. The xz build dependency provides the legacy lzma CLI.
-	command -v lzma >/dev/null 2>&1 || {
-		echo "CONFIG_KERNEL_LZMA requires the host lzma tool from the xz package"
+	# The ja3gxx defconfig already selects XZ. Keep it as the sole kernel
+	# compressor: selecting LZMA as well leaves multiple decompressors enabled
+	# in this old vendor Kbuild and made the zImage larger.
+	grep -Fqx "CONFIG_KERNEL_XZ=y" "$_out/.config" || {
+		echo "Required kernel image compression did not resolve: CONFIG_KERNEL_XZ=y"
+		grep -E "^(CONFIG_KERNEL_(GZIP|LZMA|XZ|LZO)=|# CONFIG_KERNEL_)" "$_out/.config" || true
 		return 1
 	}
-	grep -Fqx "CONFIG_KERNEL_LZMA=y" "$_out/.config" || {
-		echo "Required kernel image compression did not resolve: CONFIG_KERNEL_LZMA=y"
-		grep -E "^(CONFIG_KERNEL_(GZIP|LZMA|XZ)=|# CONFIG_KERNEL_)" "$_out/.config" || true
+	for option in CONFIG_KERNEL_GZIP CONFIG_KERNEL_LZMA CONFIG_KERNEL_LZO; do
+		if grep -Fqx "${option}=y" "$_out/.config"; then
+			echo "Conflicting kernel image compressor remains enabled: $option"
+			grep -E "^(CONFIG_KERNEL_(GZIP|LZMA|XZ|LZO)=|# CONFIG_KERNEL_)" "$_out/.config" || true
+			return 1
+		fi
+	done
+	grep -Fqx "CONFIG_RD_XZ=y" "$_out/.config" || {
+		echo "Required initramfs decompressor did not resolve: CONFIG_RD_XZ=y"
 		return 1
 	}
+	echo "Resolved kernel compressor: XZ only; initramfs decompressor: XZ"
 	for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC CONFIG_PROC_FS CONFIG_SYSFS CONFIG_TMPFS CONFIG_MMC_BLOCK CONFIG_MMC_DW_PLTFM CONFIG_MSDOS_PARTITION CONFIG_VFAT_FS; do
 		grep -Fqx "${option}=y" "$_out/.config" || {
 			echo "Required postmarketOS option did not resolve: $option"
@@ -93,6 +102,16 @@ build() {
 	# over generic -Wno-error. Keep all warnings visible in CI logs.
 	make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" \
 		KCFLAGS="-Wno-error -Wno-error=bool-compare" -j"${JOBS:-2}" zImage modules
+	# Keep the compressed kernel components visible in CI so the selected
+	# compressor and the resulting zImage size can be audited independently.
+	for image in "$_out/arch/arm/boot/Image" \
+		"$_out/arch/arm/boot/compressed/piggy.xzkern" \
+		"$_out/arch/arm/boot/compressed/vmlinux" \
+		"$_out/arch/arm/boot/zImage"; do
+		if [ -f "$image" ]; then
+			stat -c "kernel component: %n = %s bytes" "$image"
+		fi
+	done
 }
 
 package() {
@@ -114,6 +133,6 @@ package() {
 
 sha512sums="
 140d9118550da5d5d6ac3c2a67581490a692308340f4b2683b33114f233cdcffb8f59d85b3e6739c659d76d8e50e88a0bd9395b5d4209a2faf9fd630ad870c18  linux-postmarketos-samsung-i9500-3.4.113.tar.gz
-03408d4ab89618295c58bb3f35af9fa8aab87cd779d5193e0ffd0c9931953c19a89dfe3af6fc77d5c9fd0483201ba27c57f0d12d5265a967da30c7a668f277ff  config-postmarketos.fragment
+6686dc8d4fd964986ec7e295f21561922ce8093ba7b2246c1fbd99d5c3743bac2e3b18d7ff147a7e87351437e9bce569e45474314963c3c69b7c336f0bd85a2e  config-postmarketos.fragment
 587c1b55fe446f1440a343fe880095186f84bfd500f27fceb14cb3af7109f909af2e14121fac79bd48f9d2c01891d7f931188c9cfc7fddaa17d01b3e00219a88  linaro-gcc-5.5.tar.xz
 "
