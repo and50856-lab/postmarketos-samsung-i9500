@@ -75,7 +75,7 @@ prepare() {
 		grep -E "^(CONFIG_KERNEL_(GZIP|LZMA|XZ|LZO)=|# CONFIG_KERNEL_)" "$_out/.config" || true
 		return 1
 	}
-	for option in CONFIG_KERNEL_GZIP CONFIG_KERNEL_LZMA CONFIG_KERNEL_LZO; do
+	for option in CONFIG_KERNEL_GZIP CONFIG_KERNEL_BZIP2 CONFIG_KERNEL_LZMA CONFIG_KERNEL_LZO CONFIG_KERNEL_LZ4; do
 		if grep -Fqx "${option}=y" "$_out/.config"; then
 			echo "Conflicting kernel image compressor remains enabled: $option"
 			grep -E "^(CONFIG_KERNEL_(GZIP|LZMA|XZ|LZO)=|# CONFIG_KERNEL_)" "$_out/.config" || true
