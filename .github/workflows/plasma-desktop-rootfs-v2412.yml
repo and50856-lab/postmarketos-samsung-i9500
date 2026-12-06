@@ -937,21 +937,28 @@ jobs:
           APK_DB="$ROOTFS/lib/apk/db/installed"
           test -s "$APK_DB"
           awk 'BEGIN { RS=""; ORS="\n\n"; found=0 } { pkg=0; version=0; n=split($0, fields, "\n"); for (i=1; i<=n; i++) { if (fields[i]=="P:postmarketos-initramfs") pkg=1; if (fields[i]=="V:3.4.7-r1") version=1 } if (pkg) { print; if (version) found=1 } } END { if (!found) exit 1 }' "$APK_DB"
-          grep -Fxq "/sbin/blkid" "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files"
-          grep -Fxq "/sbin/btrfs" "$ROOTFS/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files"
+          require_mkinitfs_entry() {
+            file_list="$1"
+            entry="$2"
+            if ! grep -Fxq "$entry" "$file_list"; then
+              echo "ERROR: expected mkinitfs entry $entry is missing from $file_list"
+              echo "Actual file-list contents:"
+              cat "$file_list"
+              return 1
+            fi
+          }
+          require_mkinitfs_entry "$ROOTFS/usr/share/mkinitfs/files/00-initramfs-base.files" "/sbin/blkid"
+          require_mkinitfs_entry "$ROOTFS/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files" "/sbin/btrfs"
           if grep -Fxq "/usr/bin/btrfs" "$ROOTFS/usr/share/mkinitfs/files-extra/00-initramfs-extra-base.files"; then
             echo "ERROR: stale /usr/bin/btrfs path remains in the installed initramfs-extra file list"
             exit 1
           fi
+          # Alpine v3.21 owns the real btrfs executable at /sbin/btrfs.
+          # mkinitfs 2.6.1 temporarily needs a canonical /usr/bin/btrfs copy
+          # while it constructs the archive; the compatibility wrapper restores
+          # the original rootfs immediately after mkinitfs exits. Do not assert
+          # that this temporary staging file persists in the installed rootfs.
           test -x "$ROOTFS/sbin/btrfs"
-          test -f "$ROOTFS/usr/bin/btrfs"
-          test ! -L "$ROOTFS/usr/bin/btrfs"
-          cmp -s "$ROOTFS/sbin/btrfs" "$ROOTFS/usr/bin/btrfs"
-          # mkinitfs detects usr-merge from /bin and /lib, then canonicalizes
-          # /sbin/btrfs to /usr/bin/btrfs. Keep Alpine's original binary in /sbin
-          # and stage a regular copy at the canonical merged-usr path. A regular
-          # file avoids symlink recursion when mkinitfs creates /sbin -> /usr/bin
-          # inside the generated initramfs.
           # /sbin must remain a real directory: kmod/eudev's relative
           # ../bin symlinks break if /sbin is merged directly into /usr/bin.
           test -d "$ROOTFS/sbin"
