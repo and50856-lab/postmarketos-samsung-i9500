@@ -81,8 +81,9 @@ guard.
 - This remains packaging/static validation only. It is not a phone boot test;
   USERDATA loop-root runtime behaviour is not tested, and the artifact must
   not be flashed.
-- Plasma v24.12 run #194 is in progress to validate the older Autotools
-  kmod 33 package path.
+- Plasma v24.12 run #194 has built the older Autotools kmod 33-r3 successfully;
+  kio-fuse, patched initramfs, Plasma OpenRC hook and rootfs/boot-image steps
+  are still pending/in progress.
 - No phone partition has been modified or flashed.
 
 ## Historical milestone — BUILD #69 (superseded by pmbootstrap #123 / diagnostic #29)
