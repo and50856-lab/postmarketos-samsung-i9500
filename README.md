@@ -46,10 +46,17 @@ The historical run notes below are retained, but the newest work is on
   `libcrypto.so.3`. The build separately checks the rebuilt kmod and
   libkmod ELF dependencies.
 
-Current validation: no-UI edge run #193 and Plasma v24.12 run #189 are
-building the kernel before the local kmod rebuild and final initramfs checks.
-Neither is counted as passed yet. No phone partition has been written or
-flashed by this work.
+The first retry pair (#193 edge and #189 v24.12) passed kernel compilation
+but failed during the local kmod package build. The ARMv7 buildroot showed
+that `pkgconf` was absent after `openssl-dev` had been removed; Alpine's
+`openssl-dev` had been pulling the `pkgconfig` dependency in transitively.
+The patch now adds `pkgconf` explicitly to kmod's build dependencies while
+keeping OpenSSL disabled. This is a targeted fix; the next runs must confirm
+it rather than treating the diagnosis as proven.
+
+Current retries: no-UI edge run #196 and Plasma v24.12 run #192. Neither is
+counted as passed yet. No phone partition has been written or flashed by
+this work.
 
 ### Latest CI diagnosis (2026-12-06)
 
