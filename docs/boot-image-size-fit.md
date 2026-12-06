@@ -134,6 +134,41 @@ or formatted without separate explicit authorization. The phone's actual
 by-name map, not generic internet PIT tables, is the authority for p21.
 
 
+## 7. kmod OpenSSL dependency and initramfs mount-tool correction (2026-12-06)
+
+A later inspection of the previous real CPIO found that `libcrypto.so.3`
+was not used only by the FDE stack: both `kmod` and `libkmod.so.2` had a
+direct ELF `DT_NEEDED` entry for it. Since `modprobe` is required to load
+the kernel modules used by initramfs, deleting libcrypto without rebuilding
+kmod would create a broken initramfs even if the image-size check passed.
+
+The experiment branch therefore rebuilds kmod from pinned Alpine aports
+sources with optional PKCS#7 module-signature support disabled:
+
+- Alpine v3.21 / kmod 33 uses Autoconf; the Alpine `--with-openssl` option is
+  changed to `--without-openssl`.
+- Current edge / kmod 34.4 uses Meson; its OpenSSL feature is explicitly set
+  to `-Dopenssl=disabled` because the Meson default is enabled.
+- The local APK release is bumped and the locally built `kmod` and
+  `kmod-libs` packages are indexed and selected for the rootfs/initramfs.
+- CI checks `readelf -d` on both kmod and libkmod and rejects
+  `libcrypto.so.3` as a direct dependency.
+
+The earlier missing `mount`, `umount`, and `libmount.so.1` error was a
+separate package/file-list problem. The initramfs package now explicitly
+depends on the util-linux `losetup`, `mount`, and `umount` packages and
+includes their command paths in `00-initramfs-base.files`. This preserves
+the util-linux mount operations used by the USERDATA loop-root cleanup hook.
+
+Finally, the pruner runs `readelf -d` on every retained ELF in the actual
+CPIO and fails if any retained file still needs a library in the pruned
+library sets. This prevents another false-green result from an unresolved
+runtime dependency.
+
+No successful result is claimed yet: no-UI edge run #193 and Plasma v24.12
+run #189 are rebuilding the kernel, then kmod, initramfs and the final
+8,388,608-byte boot-image check. No handset partition has been modified.
+
 ## 6. Run #173 regression and no-FDE pruning correction (2026-12-06)
 
 The full KDE Plasma Desktop X11 rootfs and postmarketOS initramfs completed in
