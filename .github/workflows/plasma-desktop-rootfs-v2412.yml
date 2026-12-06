@@ -671,8 +671,9 @@ jobs:
           test -n "$DEVICE_APK"
           echo "=== Verify the main device APK replaces the actual fstab owner ==="
           tar -xOf "$DEVICE_APK" .PKGINFO | grep -E '^(pkgname|pkgver|arch|replaces) = '
+          tar -xOf "$DEVICE_APK" .PKGINFO | grep -Fxq 'replaces = postmarketos-base'
           tar -xOf "$DEVICE_APK" .PKGINFO | grep -Fxq 'replaces = postmarketos-baselayout'
-          echo "Device package correctly declares postmarketos-baselayout as the /etc/fstab replacement owner."
+          echo "Device package correctly declares both v24.12 /etc/fstab replacement owners."
           echo "Metadata package build completed successfully"
 
       - name: Build the GT-I9500 ARMv7 Linux kernel
