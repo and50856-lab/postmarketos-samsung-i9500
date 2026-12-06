@@ -783,9 +783,15 @@ jobs:
           if ! timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kmod; then
             echo "=== pmbootstrap kmod build log (last 300 lines) ==="
             tail -n 300 "$RUNNER_TEMP/pmb-work/log.txt" || true
-            echo "=== kmod compiler diagnostics (config.log / meson-log.txt) ==="
+            echo "=== ccache directory ownership ==="
+            sudo ls -ld \
+              "$RUNNER_TEMP/pmb-work/chroot_buildroot_armv7/mnt/pmbootstrap/ccache" \
+              "$RUNNER_TEMP/pmb-work/chroot_buildroot_armv7/mnt/pmbootstrap/ccache/tmp" \
+              "$RUNNER_TEMP/pmb-work/chroot_buildroot_armv7/home/pmos/.ccache" \
+              "$RUNNER_TEMP/pmb-work/chroot_buildroot_armv7/home/pmos/.ccache/tmp" 2>/dev/null || true
+            echo "=== kmod compiler diagnostics (full config.log / meson-log.txt) ==="
             find "$RUNNER_TEMP/pmb-work/chroot_buildroot_armv7/home/pmos/build" -type f \
-              \( -name config.log -o -name meson-log.txt \) -print -exec tail -n 250 {} + 2>/dev/null || true
+              \( -name config.log -o -name meson-log.txt \) -print -exec cat {} + 2>/dev/null || true
             echo "=== kmod APKBUILD used for this build ==="
             sed -n '1,180p' "$PMAPORTS/main/kmod/APKBUILD"
             exit 1
