@@ -86,6 +86,12 @@ prepare() {
 		echo "Required initramfs decompressor did not resolve: CONFIG_RD_XZ=y"
 		return 1
 	}
+	for option in CONFIG_RD_GZIP CONFIG_RD_BZIP2 CONFIG_RD_LZMA; do
+		if grep -Fqx "${option}=y" "$_out/.config"; then
+			echo "Unused ramdisk decompressor remains enabled: $option"
+			return 1
+		fi
+	done
 	echo "Resolved kernel compressor: XZ only; initramfs decompressor: XZ"
 	for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC CONFIG_PROC_FS CONFIG_SYSFS CONFIG_TMPFS CONFIG_MMC_BLOCK CONFIG_MMC_DW_PLTFM CONFIG_MSDOS_PARTITION CONFIG_VFAT_FS; do
 		grep -Fqx "${option}=y" "$_out/.config" || {
