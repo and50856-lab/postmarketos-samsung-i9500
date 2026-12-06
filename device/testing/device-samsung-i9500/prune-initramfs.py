@@ -19,7 +19,13 @@ MAGIC = b"070701"
 # The initial GT-I9500 rootfs is ext4. Remove tools for unrelated filesystems
 # and partition editing to fit the legacy 8 MiB Android BOOT partition.
 REMOVE_FILES = {
+    # Alpine edge uses usr-merged /usr/bin/btrfs; Alpine v3.21 keeps the
+    # canonical executable under /sbin/btrfs. Both are optional for this
+    # ext4-only initramfs and must be pruned after mkinitfs has staged its files.
     "usr/bin/btrfs",
+    "sbin/btrfs",
+    "usr/sbin/btrfs",
+    "bin/btrfs",
     "usr/bin/fsck.f2fs",
     "usr/bin/fsck.xfs",
     "usr/bin/parted",
