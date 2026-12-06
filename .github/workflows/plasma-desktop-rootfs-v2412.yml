@@ -246,6 +246,7 @@ jobs:
           PMAPORTS_V2412_REV=6dbd3e3aa1e29b3ad11465eb713f17c082b3c998
           PMAPORTS_CHANNELS_REV=d9db1721a4bd6b515e71e60d46300698dc6bcb24
           git clone --depth=1 --branch v24.12 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
+          python3 -m py_compile scripts/patch-kmod-noopenssl.py
           python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
           test "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" = "$PMAPORTS_V2412_REV"
           # Keep usr-merge (/lib -> /usr/lib), but do NOT enable bin-merge.
