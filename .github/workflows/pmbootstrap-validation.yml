@@ -87,7 +87,6 @@ jobs:
           print("Patched pmbootstrap to install the local no-OpenSSL kmod and kmod-libs APKs")
           PY
           grep -n -A8 -B2 'local_overrides' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/apk.py"
-          python3 -m venv "$RUNNER_TEMP/pmb-venv"
           "$RUNNER_TEMP/pmb-venv/bin/pmbootstrap" --version
 
       - name: Fetch current pmaports and overlay local device packages
