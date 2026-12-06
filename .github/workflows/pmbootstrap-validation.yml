@@ -71,7 +71,7 @@ jobs:
           source = path.read_text()
           needle = '    commands: list[Sequence[PathString]] = [["add", *to_add]]\n'
           replacement = (
-              '    local_overrides = ("kmod", "kmod-libs")\n'
+              '    local_overrides = ("kmod", "kmod-libs", "postmarketos-initramfs")\n'
               '    for package in local_overrides:\n'
               '        if package in to_add:\n'
               '            local_apk = to_add_local.get(package)\n'
@@ -93,6 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth=1 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
+          python3 -m py_compile scripts/patch-kmod-noopenssl.py scripts/patch-pmaports-initramfs.py
           python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
           python3 scripts/patch-pmaports-initramfs.py "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs"
           echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
@@ -251,6 +252,16 @@ jobs:
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" kmod
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" kmod-libs
           echo "No-OpenSSL kmod and kmod-libs are built and indexed for ARMv7."
+          echo "Building the patched postmarketos-initramfs package with mount/umount/losetup"
+          timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force postmarketos-initramfs
+          INITRAMFS_APK="$(find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'postmarketos-initramfs-*.apk' -print -quit)"
+          test -n "$INITRAMFS_APK"
+          tar -xOf "$INITRAMFS_APK" .PKGINFO | grep -Fxq 'pkgname = postmarketos-initramfs'
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" index
+          INDEX_FILE="$(find "$RUNNER_TEMP/pmb-work/packages" -type f -path '*/armv7/APKINDEX*' -print -quit)"
+          test -n "$INDEX_FILE"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" postmarketos-initramfs
+          echo "Patched postmarketos-initramfs APK is built and indexed for the rootfs transaction."
 
       - name: Build a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs
         run: |
