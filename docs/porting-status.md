@@ -36,6 +36,38 @@ mount / umount, util-linux mount(8), AOSP legacy boot image header, mkinitfs
 hook behavior, and the pinned Exynos5410 kernel source.
 
 
+## Current audit update — 2026-12-06
+
+The latest review found two independent initramfs correctness issues after
+the no-FDE size reduction:
+
+1. The previous real CPIO showed `kmod` and `libkmod.so.2` directly depended
+   on `libcrypto.so.3`; pruning that library without changing kmod would
+   break `modprobe`.
+2. The generated CPIO lacked util-linux `mount`, `umount`, and
+   `libmount.so.1`, although the USERDATA loop-root hooks use the util-linux
+   mount operations.
+
+The experiment branch now vendors pinned Alpine aports kmod sources for both
+the v3.21 Autoconf and current-edge Meson variants, disables optional
+PKCS#7/OpenSSL support, bumps the local package release, and builds local
+`kmod`/`kmod-libs` APKs. It also patches the postmarketOS initramfs package
+dependencies and file list to include `losetup`, `mount`, and `umount`.
+
+The pruner additionally audits every retained CPIO ELF with `readelf -d`
+and refuses to remove any library still named by a retained ELF's
+`DT_NEEDED` entries. This includes the explicit `libcrypto.so.3` regression
+guard.
+
+- No-UI edge validation #193: kernel build in progress; kmod and rootfs
+  checks have not yet run.
+- Plasma v24.12 rootfs #189: kernel build in progress; kmod and initramfs
+  package builds have not yet run.
+- Neither run is counted as successful. The complete boot image must still
+  fit the measured 8 MiB BOOT partition and pass independent header, payload,
+  ELF, rootfs, ext4 and checksum checks.
+- No phone partition has been modified or flashed.
+
 ## Historical milestone — BUILD #69 (superseded by pmbootstrap #123 / diagnostic #29)
 
 CI now generates a complete Android legacy boot.img from the built ARMv7 kernel and pruned LZMA initramfs. The 7,757,824-byte image fits the 8 MiB BOOT partition with 630,784 bytes of static margin. Header geometry, payload round-trip, legacy SHA-1 ID and artifact checksums pass. Static comparison against the supplied stock boot-image metadata confirms matching legacy header version, page size, kernel/ramdisk load addresses and second-stage size. The candidate kernel source's ATAG offset also matches the generated header tags address. This is packaging and static source/config compatibility only; the Samsung bootloader handoff and actual device boot remain unverified.
