@@ -3589,3 +3589,30 @@ SECTION 64 — HOOKS-CLEANUP BACKPORT IMPLEMENTATION REFINEMENT (2026-12-06)
 - Run #149 is the current validation. It must prove the cleanup hook is in
   generated CPIO and then pass the remaining artifact checks.
 
+
+
+SECTION 65 — LEGACY BOOT IMAGE SIZE AND ARM KERNEL LZMA (2026-12-06)
+- Run #149 completed the Plasma Desktop X11 rootfs and mkinitfs stages. The
+  generated cleanup hook and required initramfs files passed validation.
+- The exact size report was: original initramfs 6,432,720 bytes; pruned LZMA
+  ramdisk 4,756,239 bytes; zImage 4,139,320 bytes; Android legacy boot image
+  8,900,608 bytes; BOOT partition 8,388,608 bytes. The image was 512,000 bytes
+  too large. CI correctly stopped before producing/uploading boot.img.
+- The pruner already removes optional Btrfs, F2FS, partition tools and related
+  libraries. Do not remove required init, ext4/loop-root utilities or hooks just
+  to silence the size check.
+- Reviewed the exact Linux 3.4.113 source pinned by the kernel APKBUILD:
+  ARM selects HAVE_KERNEL_LZMA; arch/arm/boot/compressed/Makefile selects
+  piggy.lzma when CONFIG_KERNEL_LZMA=y; scripts/Makefile.lib runs lzma -9.
+  Alpine v3.21 xz provides the lzma CLI.
+- Fix: build the normal ARM zImage with its built-in LZMA decompressor. The
+  Android boot header, load addresses, LZMA ramdisk, rootfs and initramfs
+  runtime remain unchanged. Kernel APKBUILD pins the updated config fragment,
+  checks for the lzma tool and asserts CONFIG_KERNEL_LZMA=y. CI checks the
+  exported kernel config independently.
+- Run #152 (commit 2dc78c4) validates the change:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47628422967
+- Expected size reduction is based on Linux Kconfig's documented LZMA vs gzip
+  comparison; actual zImage size and 8 MiB fit are NOT yet verified. No
+  successful boot image or physical boot is claimed.
+- No phone partition was written or flashed.
