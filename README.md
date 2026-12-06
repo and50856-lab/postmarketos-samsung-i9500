@@ -79,8 +79,8 @@ The run confirmed:
   passed static validation.
 
 The successful run is [GitHub Actions #198](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47640179229).
-The 75 MB artifact is available as
-[gt-i9500-postmarketos-boot-assets.zip](sandbox:/mnt/data/gt-i9500-postmarketos-boot-assets.zip).
+The 75 MB artifact is attached to the successful run under its
+**Actions → Artifacts** section.
 
 **Important:** this is packaging/static validation, not a successful phone
 boot. USERDATA loop-root runtime behaviour is not tested. The manifest
