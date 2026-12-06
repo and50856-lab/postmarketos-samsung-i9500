@@ -87,7 +87,7 @@ boot. USERDATA loop-root runtime behaviour is not tested. The manifest
 explicitly says not to flash this image. No phone partition has been written
 or flashed by this work.
 
-Plasma v24.12 run #194 has also built the older Autotools kmod 33-r3 successfully. It is continuing through kio-fuse, the patched initramfs package, the Plasma OpenRC hook, and the Plasma rootfs/boot-image build.
+Plasma v24.12 run #194 also built the older Autotools kmod 33-r3, kio-fuse, patched initramfs and Plasma OpenRC hook. Before its rootfs/pruning stage completed, review found that the ext4-only pruner removed edge's `usr/bin/btrfs` but not v3.21's canonical `/sbin/btrfs`. The pruner now removes all four common Btrfs path variants, with a regression test that also asserts kmod/modprobe and the mount stack remain. The new edge and Plasma validation runs are #199 and #195; kernel-audit #214 has passed the new test.
 
 ### Latest CI diagnosis (2026-12-06)
 
