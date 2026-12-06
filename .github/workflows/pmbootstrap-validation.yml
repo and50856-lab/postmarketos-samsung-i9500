@@ -10,6 +10,9 @@ on:
       - "scripts/build-android-boot-image.py"
       - "scripts/verify-gt-i9500-boot-handoff.py"
       - "scripts/build-rootfs-ext4-image.sh"
+      - "scripts/patch-kmod-noopenssl.py"
+      - "scripts/patch-pmaports-initramfs.py"
+      - "scripts/verify-arm-elf-deps.py"
       - "kernel/config-postmarketos.fragment"
 
 concurrency:
@@ -44,7 +47,7 @@ jobs:
       - name: Install host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git python3 python3-venv python3-pip qemu-user-static binfmt-support xz-utils e2fsprogs
+          sudo apt-get install -y git python3 python3-venv python3-pip qemu-user-static binfmt-support xz-utils e2fsprogs binutils
 
       - name: Install current pmbootstrap
         run: |
@@ -59,12 +62,40 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/pmb-venv"
           "$RUNNER_TEMP/pmb-venv/bin/pip" install --upgrade pip
           "$RUNNER_TEMP/pmb-venv/bin/pip" install "$RUNNER_TEMP/pmbootstrap"
+          # Install the locally rebuilt kmod/kmod-libs APKs in the main rootfs
+          # transaction instead of silently selecting the upstream signed-module build.
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "pmbootstrap/pmb/chroot/apk.py"
+          source = path.read_text()
+          needle = '    commands: list[Sequence[PathString]] = [["add", *to_add]]\n'
+          replacement = (
+              '    local_overrides = ("kmod", "kmod-libs")\n'
+              '    for package in local_overrides:\n'
+              '        if package in to_add:\n'
+              '            local_apk = to_add_local.get(package)\n'
+              '            if local_apk is None:\n'
+              '                raise RuntimeError(f"Patched local {package} APK was not indexed")\n'
+              '            to_add = [pkg for pkg in to_add if pkg != package]\n'
+              '            to_add = [*to_add, os.fspath(local_apk)]\n'
+              + needle
+          )
+          if source.count(needle) != 1:
+              raise SystemExit("Could not locate unique pmbootstrap APK add command")
+          path.write_text(source.replace(needle, replacement, 1))
+          print("Patched pmbootstrap to install the local no-OpenSSL kmod and kmod-libs APKs")
+          PY
+          grep -n -A8 -B2 'local_overrides' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/apk.py"
+          python3 -m venv "$RUNNER_TEMP/pmb-venv"
           "$RUNNER_TEMP/pmb-venv/bin/pmbootstrap" --version
 
       - name: Fetch current pmaports and overlay local device packages
         run: |
           set -euo pipefail
           git clone --depth=1 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
+          python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
+          python3 scripts/patch-pmaports-initramfs.py "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs"
           echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
           git -C "$RUNNER_TEMP/pmaports" remote -v
           mkdir -p "$RUNNER_TEMP/pmaports/device/testing"
@@ -79,7 +110,7 @@ jobs:
           kernel = downstream
           # Explicitly include the locally built kernel payload in the rootfs;
           # the selected device kernel subpackage remains installed as well.
-          extra_packages = linux-postmarketos-samsung-i9500
+          extra_packages = linux-postmarketos-samsung-i9500 kmod
           user = pmos
           ui = none
           service_manager = openrc
@@ -202,6 +233,26 @@ jobs:
           fi
           echo "GT-I9500 kernel package build completed successfully"
 
+      - name: Build no-OpenSSL ARMv7 kmod package
+        run: |
+          set -euo pipefail
+          echo "Building kmod with optional PKCS#7/OpenSSL support disabled"
+          timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kmod
+          echo "=== locally built kmod packages ==="
+          find "$RUNNER_TEMP/pmb-work/packages" -type f \( -name 'kmod-*.apk' -o -name 'kmod-libs-*.apk' \) -printf '%p %s bytes\n'
+          KMOD_APK="$(find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'kmod-*.apk' -print -quit)"
+          KMOD_LIBS_APK="$(find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'kmod-libs-*.apk' -print -quit)"
+          test -n "$KMOD_APK"
+          test -n "$KMOD_LIBS_APK"
+          tar -xOf "$KMOD_APK" .PKGINFO | grep -Fxq 'pkgname = kmod'
+          tar -xOf "$KMOD_LIBS_APK" .PKGINFO | grep -Fxq 'pkgname = kmod-libs'
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" index
+          INDEX_FILE="$(find "$RUNNER_TEMP/pmb-work/packages" -type f -path '*/armv7/APKINDEX*' -print -quit)"
+          test -n "$INDEX_FILE"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" kmod
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" kmod-libs
+          echo "No-OpenSSL kmod and kmod-libs are built and indexed for ARMv7."
+
       - name: Build a genuine postmarketOS ARMv7 rootfs and mkinitfs initramfs
         run: |
           set -euo pipefail
@@ -243,6 +294,22 @@ jobs:
           KERNEL_RELEASE="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.release"
           SYSTEM_MAP="$ROOTFS/boot/System.map-postmarketos-samsung-i9500"
           KERNEL_MODULES="$ROOTFS/usr/lib/modules"
+          echo "=== Verifying kmod has no OpenSSL DT_NEEDED dependency ==="
+          KMOD_BIN="$ROOTFS/usr/bin/kmod"
+          KMOD_LIB="$ROOTFS/usr/lib/libkmod.so.2"
+          [ -e "$KMOD_BIN" ] || KMOD_BIN="$ROOTFS/bin/kmod"
+          [ -e "$KMOD_LIB" ] || KMOD_LIB="$ROOTFS/lib/libkmod.so.2"
+          test -f "$KMOD_BIN"
+          test -f "$KMOD_LIB"
+          for elf in "$KMOD_BIN" "$KMOD_LIB"; do
+            if readelf -d "$elf" | grep -Fq 'libcrypto.so.3'; then
+              echo "ERROR: $elf still has DT_NEEDED libcrypto.so.3"
+              readelf -d "$elf"
+              exit 1
+            fi
+            echo "PASS: no libcrypto.so.3 DT_NEEDED in ${elf#"$ROOTFS"}"
+          done
+          python3 scripts/verify-arm-elf-deps.py "$ROOTFS" "${KMOD_BIN#"$ROOTFS"/}" "${KMOD_LIB#"$ROOTFS"/}"
           echo "=== Checking installed GT-I9500 kernel package ==="
           APK_DB="$ROOTFS/lib/apk/db/installed"
           test -s "$APK_DB"
