@@ -187,10 +187,12 @@ fits the measured BOOT partition:
 - Remaining margin: 2,025,472 bytes.
 - Kernel: 4,142,608 bytes.
 - XZ/ARM-BCJ initramfs: 2,216,276 bytes.
-- Original CPIO: 4,456,924 bytes; pruned CPIO: 4,593,944 bytes
-  (the CPIO became slightly larger after adding mount tools, while the
-  compressed XZ image still became much smaller).
-- CPIO entries: 200 before pruning, 174 after pruning, 175 including trailer.
+- Original mkinitfs input: 4,456,924 bytes.
+- Final XZ/ARM-BCJ initramfs: 2,216,276 bytes.
+- Independent decompression of the final image yielded a 4,593,944-byte
+  CPIO with 175 entries including the trailer.
+- The pruning log reports 200 CPIO entries before pruning and 174 after
+  pruning; the archive trailer is counted separately by the independent parser.
 
 The build log confirms:
 - Local `kmod` and `kmod-libs` 34.4-r1 packages built and indexed.
