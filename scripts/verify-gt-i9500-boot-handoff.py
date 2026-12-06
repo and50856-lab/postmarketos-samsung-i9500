@@ -111,6 +111,9 @@ def main() -> None:
     require(image_id[:20] == sha.digest() and image_id[20:] == b"\0" * 12,
             "legacy Android SHA-1 ID does not match payloads")
 
+    require(config_value(config, "CONFIG_KERNEL_LZMA") != "y",
+            "CONFIG_KERNEL_LZMA must be disabled; ja3gxx uses XZ only")
+
     for key, expected in {
         "CONFIG_MACH_UNIVERSAL5410": "y",
         "CONFIG_UNIVERSAL5410_3G_REV00": "y",
