@@ -21,8 +21,9 @@ deviceinfo_flash_offset_base="0x10000000"
 deviceinfo_flash_offset_kernel="0x00008000"
 deviceinfo_flash_offset_ramdisk="0x01000000"
 
-# The kernel has CONFIG_RD_LZMA=y. Device-specific CI pruning keeps the
-# initramfs small enough for the legacy 8 MiB BOOT partition.
+# mkinitfs creates its source archive as LZMA; device-specific CI pruning
+# repacks the final Android ramdisk as XZ with the ARM BCJ filter.
+# The kernel is built with CONFIG_RD_XZ=y for the final boot payload.
 deviceinfo_initfs_compression="lzma"
 
 # No separate initramfs-extra is used: the opt-in USERDATA loop-root hook
