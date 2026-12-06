@@ -245,7 +245,13 @@ jobs:
         run: |
           set -euo pipefail
           echo "Building kmod with optional PKCS#7/OpenSSL support disabled"
-          timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kmod
+          if ! timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kmod; then
+            echo "=== pmbootstrap kmod build log (last 300 lines) ==="
+            tail -n 300 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            echo "=== kmod APKBUILD used for this build ==="
+            sed -n '1,180p' "$PMAPORTS/main/kmod/APKBUILD"
+            exit 1
+          fi
           echo "=== locally built kmod packages ==="
           find "$RUNNER_TEMP/pmb-work/packages" -type f \( -name 'kmod-*.apk' -o -name 'kmod-libs-*.apk' \) -printf '%p %s bytes\n'
           KMOD_APK="$(find "$RUNNER_TEMP/pmb-work/packages" -type f -name 'kmod-[0-9]*.apk' -print -quit)"
