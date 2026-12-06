@@ -114,6 +114,12 @@ def main() -> None:
     require(config_value(config, "CONFIG_KERNEL_LZMA") != "y",
             "CONFIG_KERNEL_LZMA must be disabled; ja3gxx uses XZ only")
 
+    for compressor in ("CONFIG_KERNEL_GZIP", "CONFIG_KERNEL_BZIP2",
+                       "CONFIG_KERNEL_LZMA", "CONFIG_KERNEL_LZO",
+                       "CONFIG_KERNEL_LZ4"):
+        require(config_value(config, compressor) != "y",
+                f"{compressor} must be disabled; ja3gxx uses XZ only")
+
     for key, expected in {
         "CONFIG_MACH_UNIVERSAL5410": "y",
         "CONFIG_UNIVERSAL5410_3G_REV00": "y",
