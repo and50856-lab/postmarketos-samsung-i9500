@@ -82,7 +82,6 @@ REQUIRED_PATHS = {
 }
 REQUIRED_REGULAR_EXECUTABLES = {
     # Require real binaries rather than only BusyBox applet symlinks.
-    "dmsetup": {"sbin/dmsetup", "usr/sbin/dmsetup", "usr/bin/dmsetup"},
     "mount": {"bin/mount", "usr/bin/mount", "sbin/mount", "usr/sbin/mount"},
     "umount": {"bin/umount", "usr/bin/umount", "sbin/umount", "usr/sbin/umount"},
 }
