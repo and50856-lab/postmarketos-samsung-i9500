@@ -55,7 +55,7 @@ def main() -> None:
     else:
         raise SystemExit("Unknown kmod build system; refusing to guess how to disable OpenSSL")
 
-    source = re.sub(r"(?<!\S)openssl-dev(?:>3)?(?=\s|["']|$)", "", source)
+    source = re.sub(r"(?<!\S)openssl-dev(?:>3)?(?=\s|[\"']|$)", "", source)
 
     pkgrel = re.search(r"(?m)^pkgrel=(\d+)$", source)
     if not pkgrel:
