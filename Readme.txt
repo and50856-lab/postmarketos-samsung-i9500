@@ -3616,3 +3616,24 @@ SECTION 65 — LEGACY BOOT IMAGE SIZE AND ARM KERNEL LZMA (2026-12-06)
   comparison; actual zImage size and 8 MiB fit are NOT yet verified. No
   successful boot image or physical boot is claimed.
 - No phone partition was written or flashed.
+
+
+SECTION 66 — RUN 152 SIZE REGRESSION AND ARM XZ CORRECTION (2026-12-06)
+- Run #152: pruned ramdisk 4,756,239 bytes; zImage 4,357,872 bytes;
+  Android boot image 9,117,696 bytes; 729,088 bytes over the 8 MiB BOOT.
+- The pinned ja3gxx defconfig already selects CONFIG_KERNEL_XZ=y. Replacing
+  that with plain CONFIG_KERNEL_LZMA produced a larger zImage (4,357,872
+  bytes vs 4,139,320 in Run #149). ARM XZ uses the BCJ filter and can be a
+  few percent smaller than plain LZMA. The earlier LZMA assumption was wrong.
+- Correction: restore XZ as the sole kernel image compressor and assert that
+  every other kernel compression mode is disabled. CI logs component sizes:
+  Image, piggy.xzkern, compressed vmlinux and zImage.
+- The pruner now compares LZMA-alone against XZ/LZMA2 with ARM BCJ and an
+  extreme preset, reports both sizes, and reports the 25 largest retained
+  initramfs files. The shipped ramdisk is XZ; CONFIG_RD_XZ=y is enabled and
+  unused gzip, bzip2 and LZMA ramdisk decoders are disabled.
+- The Android boot builder and independent audit now validate XZ ramdisks.
+  Run #172 is the pending validation:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47629904664
+- The 8 MiB fit and actual handset boot are NOT yet confirmed. No phone
+  partition has been written or flashed.
