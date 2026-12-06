@@ -777,7 +777,13 @@ jobs:
             echo "ERROR: kmod APKBUILD still enables OpenSSL"
             exit 1
           fi
-          timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kmod
+          if ! timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kmod; then
+            echo "=== pmbootstrap kmod build log (last 300 lines) ==="
+            tail -n 300 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            echo "=== kmod APKBUILD used for this build ==="
+            sed -n '1,180p' "$PMAPORTS/main/kmod/APKBUILD"
+            exit 1
+          fi
           KMOD_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'kmod-[0-9]*.apk' -print -quit)"
           KMOD_LIBS_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'kmod-libs-*.apk' -print -quit)"
           test -n "$KMOD_APK"
