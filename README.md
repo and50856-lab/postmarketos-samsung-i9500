@@ -289,3 +289,14 @@ boot is claimed. No phone partition has been written.
 - Run #152 (commit 2dc78c4) is the validation run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47628422967
 - Upstream references: ARM kernel compression Kconfig https://github.com/torvalds/linux/blob/master/init/Kconfig ; exact vendor ARM Kconfig and compressed Makefile are pinned in the kernel APKBUILD; Alpine v3.21 xz package contents https://pkgs.alpinelinux.org/package/v3.21/main/armv7/xz
 - No phone partition was written or flashed. Even if CI creates a size-valid boot image, that is only static packaging validation, not proof of a successful handset boot.
+
+
+### Run #152: the LZMA kernel experiment was larger; restore ARM XZ and test XZ ramdisk (2026-12-06)
+
+- Run #152 completed the kernel and rootfs build but the 8 MiB BOOT size check failed: ramdisk 4,756,239 bytes; zImage 4,357,872 bytes; boot image 9,117,696 bytes; 729,088 bytes over the partition.
+- Source inspection found that the exact vendor `lineageos_ja3gxx_defconfig` already selects `CONFIG_KERNEL_XZ=y`. The earlier change to `CONFIG_KERNEL_LZMA=y` replaced that ARM XZ path and produced a larger zImage (4,357,872 bytes versus 4,139,320 bytes in Run #149). The ARM XZ path uses the BCJ filter; upstream kernel Kconfig explicitly notes that XZ can be a few percent smaller than plain LZMA on ARM. The previous assumption that LZMA would reduce this zImage was wrong.
+- Correction: restore XZ as the only kernel image compressor, assert all other kernel compressors are disabled, and log the sizes of `Image`, `piggy.xzkern`, compressed `vmlinux`, and `zImage` for diagnosis.
+- The final pruned ramdisk is now recompressed using XZ/LZMA2 with the ARM BCJ filter and an extreme preset. The pruner reports both LZMA-alone and XZ candidate sizes and lists the 25 largest retained files. The kernel enables `CONFIG_RD_XZ=y` and disables unused gzip, bzip2 and LZMA ramdisk decoders; the boot-image builder and independent verifier now recognize and validate the XZ payload.
+- This is a new compression path and is not yet validated on the device. The 8 MiB fit remains pending until the new CI run completes. Run #172 (head commit cbc061c, workflow queued at documentation time): https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47629904664
+- References: Linux Kconfig's kernel compression comparison https://github.com/torvalds/linux/blob/master/init/Kconfig ; ARM compressed-kernel decompressor https://github.com/torvalds/linux/blob/master/arch/arm/boot/compressed/decompress.c ; Android legacy boot-image page alignment https://source.android.com/docs/core/architecture/bootloader/boot-image-header
+- No phone partition was written or flashed. Static CI validation is not a successful handset boot.
