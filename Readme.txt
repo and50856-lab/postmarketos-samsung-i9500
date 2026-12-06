@@ -3638,3 +3638,33 @@ SECTION 66 — RUN 152 SIZE REGRESSION AND ARM XZ CORRECTION (2026-12-06)
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47629997664
 - The 8 MiB fit and actual handset boot are NOT yet confirmed. No phone
   partition has been written or flashed.
+
+
+SECTION 67 — RUN 173 BOOT OVERFLOW AND NO-FDE INITRAMFS CORRECTION (2026-12-06)
+- Full Plasma rootfs run #173 (commit bbaa176) completed kernel compilation,
+  installation of the KDE Plasma Desktop X11 rootfs, mkinitfs generation,
+  kernel/config checks, and kmod/eudev and hook checks. It failed at the final
+  8 MiB BOOT size guard, not during package installation or kernel compilation.
+- Exact geometry from the CI log: zImage 4,142,128 bytes; pruned XZ/ARM-BCJ
+  initramfs 4,828,936 bytes; Android legacy boot image 8,974,336 bytes;
+  BOOT p9 capacity 8,388,608 bytes; overflow 585,728 bytes. With the 2048-byte
+  legacy page size, the required size is one header page plus page-aligned
+  kernel and ramdisk payloads. The arithmetic matches AOSP header-v0 rules.
+- The full rootfs uses postmarketos-base-nofde (the no-full-disk-encryption
+  unlocker stub), while the generic initramfs still contains FDE unlock UI,
+  cryptsetup and device-mapper components. The pruning script additionally
+  required libcrypto.so.3 and a real dmsetup binary, preventing their removal.
+  This was an unnecessary payload for the selected no-FDE USERDATA/ext4 design.
+- Commit 0a4a65d removes the FDE unlock UI binaries (buffyboard and unl0kr),
+  cryptsetup/dmsetup and their dedicated shared libraries from the final CPIO.
+  Commit 7430905 removes the stale dmsetup regular-executable requirement.
+  Required ext4/loop-root tools, udev/kmod, mount/umount/switch_root, and both
+  USERDATA loop-root hooks remain mandatory. The pruner checks the repacked
+  archive again and reports the FDE-only removals separately.
+- Full Plasma run #175 is validating commit 7430905. Its required proof is a
+  measured XZ ramdisk and complete Android boot image no larger than
+  8,388,608 bytes, followed by the independent header/handoff, rootfs archive,
+  ext4 image, checksums and artifact upload checks. Until that run succeeds,
+  the size fix is a hypothesis under CI validation, not a successful build.
+- No phone partition was written, formatted or flashed. Static BOOT fit does
+  not prove that the bootloader accepts the image or that postmarketOS boots.
