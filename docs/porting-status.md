@@ -60,12 +60,15 @@ and refuses to remove any library still named by a retained ELF's
 guard.
 
 - No-UI edge validation #193 and Plasma v24.12 run #189 both passed kernel
-  compilation but failed during the kmod package build.
-- The ARMv7 buildroot did not contain `pkgconf` after `openssl-dev` was
-  removed. Since Alpine's `openssl-dev` had supplied the `pkgconfig`
-  dependency transitively, the helper now adds `pkgconf` explicitly to
-  `makedepends_build` while keeping OpenSSL disabled.
-- Retry runs #196 (edge) and #192 (v24.12) are validating that targeted fix.
+  compilation but failed during kmod APK validation.
+- The ARMv7 buildroot lacked `pkgconf` after `openssl-dev` was removed; the
+  helper now adds `pkgconf` explicitly to `makedepends_build`.
+- Plasma run #192 confirmed `pkgconf` was installed, then exposed a second
+  packaging issue: pmbootstrap had not copied the Alpine `kmod.trigger`
+  script into its build directory.
+- The helper now adds the pinned trigger file to APKBUILD `source` and
+  `sha512sums`, and the workflows preserve its executable mode.
+- Edge run #198 and Plasma v24.12 run #194 are the next validation attempts.
 - Neither run is counted as successful. The complete boot image must still
   fit the measured 8 MiB BOOT partition and pass independent header, payload,
   ELF, rootfs, ext4 and checksum checks.
