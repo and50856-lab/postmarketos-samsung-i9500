@@ -36,6 +36,13 @@ GT-I9505 is a different Snapdragon device. Its kernel, device tree and images ar
 - Run #147 is validating this backport. The required proof is that the generated CPIO contains `hooks-cleanup/99-i9500-userdata-loop-root.sh`, followed by the 8 MiB BOOT fit, boot image, rootfs archive, and ext4 image checks. No successful artifact is claimed yet.
 - No phone partition was written or flashed.
 
+### mkinitfs 2.6.1 hooks-cleanup backport follow-up (2026-12-06)
+
+- Run #147 (2d5131d) stopped in the pmaports overlay step before package builds because the v24.12 postmarketos-mkinitfs APKBUILD already defines prepare(); the first backport draft incorrectly assumed it did not. No kernel/rootfs work was started in #147.
+- The backport was moved into the existing build() function, after the package's normal prepare phase, so it does not replace or override the upstream prepare() implementation. Run #148 was cancelled during cache restore when the follow-up source check was refined.
+- Commit 0291398 changes the Go source guard to count the FileLister statement independent of Go indentation. A local test with tab-indented Go source confirms the sed insertion adds both cleanup FileLister entries.
+- Run #149 is the current validation. It must show the backport in the package build log, then prove the cleanup hook appears in CPIO and pass all remaining artifact checks.
+
 ## Current status
 
 ### Successfully built in GitHub Actions
