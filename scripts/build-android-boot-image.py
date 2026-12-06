@@ -69,6 +69,9 @@ def main():
         if r.startswith(b"\x1f\x8b"):
             cpio_data = gzip.decompress(r)
             ramdisk_compression = "gzip"
+        elif r.startswith(b"\xfd7zXZ\x00"):
+            cpio_data = lzma.decompress(r, format=lzma.FORMAT_XZ)
+            ramdisk_compression = "XZ"
         else:
             cpio_data = lzma.decompress(r, format=lzma.FORMAT_ALONE)
             ramdisk_compression = "LZMA-alone"
