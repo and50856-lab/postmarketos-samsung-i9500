@@ -166,13 +166,19 @@ library sets. This prevents another false-green result from an unresolved
 runtime dependency.
 
 The first retry pair (#193 edge and #189 v24.12) passed kernel compilation
-but failed in the kmod package build. The ARMv7 buildroot lacked `pkgconf`
-after `openssl-dev` was removed; Alpine's `openssl-dev` had supplied the
-`pkgconfig` dependency transitively. The helper now adds `pkgconf` explicitly
-to `makedepends_build`, while keeping the OpenSSL feature disabled. The
-diagnostic retry runs #196 (edge) and #192 (v24.12) must confirm this fix.
+but failed during kmod APK validation. The ARMv7 buildroot lacked `pkgconf`
+after `openssl-dev` was removed; the helper now adds `pkgconf` explicitly
+to `makedepends_build`. In v24.12 run #192, `pkgconf` was present after this
+change, but `abuild` reported that `kmod.trigger` was missing from its build
+directory.
 
-No successful boot-image result is claimed yet. The complete output must
+The trigger script is now fetched from the pinned Alpine aports commit,
+made executable, added to the APKBUILD `source` list, and included in the
+`sha512sums` block. This ensures pmbootstrap copies it into the build
+directory rather than leaving it only in the pmaports checkout.
+
+No successful boot-image result is claimed yet. Edge run #198 and Plasma
+v24.12 run #194 are the next validation attempts; the complete output must
 still pass the ELF dependency scan and fit the 8,388,608-byte BOOT partition.
 No handset partition has been modified.
 
