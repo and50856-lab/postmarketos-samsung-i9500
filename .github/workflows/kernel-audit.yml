@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/kernel-audit.yml"
       - "scripts/audit-kernel.sh"
+      - "device/testing/device-samsung-i9500/prune-initramfs.py"
+      - "scripts/tests/test-prune-initramfs.py"
       - "README.md"
       - "docs/**"
   pull_request:
@@ -19,6 +21,9 @@ jobs:
     steps:
       - name: Check out porting repository
         uses: actions/checkout@v4
+
+      - name: Test initramfs pruning path rules
+        run: python3 scripts/tests/test-prune-initramfs.py
 
       - name: Fetch pinned LineageOS 16.0 kernel source
         run: |
