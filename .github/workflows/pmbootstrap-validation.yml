@@ -93,6 +93,14 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth=1 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
+          # kmod is an Alpine aports package, not a pmaports package.
+          # Vendor a pinned upstream APKBUILD, then disable PKCS#7/OpenSSL locally.
+          ALPINE_APORTS_COMMIT="a535a9c07f310bf25aef7f958c0d334b648263eb"
+          mkdir -p "$RUNNER_TEMP/pmaports/main/kmod"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://raw.githubusercontent.com/alpinelinux/aports/$ALPINE_APORTS_COMMIT/main/kmod/APKBUILD" \
+            -o "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
+          test -s "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
           python3 -m py_compile scripts/patch-kmod-noopenssl.py scripts/patch-pmaports-initramfs.py
           python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
           python3 scripts/patch-pmaports-initramfs.py "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs"
