@@ -6,7 +6,11 @@ import argparse
 import gzip
 import lzma
 import os
+import re
+import shutil
 import stat
+import subprocess
+import tempfile
 from dataclasses import dataclass
 
 HEADER_SIZE = 110
@@ -159,6 +163,53 @@ def should_remove(name: str) -> bool:
     return False
 
 
+def verify_no_removed_library_dependencies(entries: list[Entry]) -> None:
+    """Reject any retained ELF that still needs a library removed by pruning.
+
+    This checks every regular ELF file in the actual CPIO, not just kmod. In
+    particular, libcrypto.so.3 must not remain a DT_NEEDED dependency after the
+    no-FDE initramfs drops the OpenSSL runtime library.
+    """
+    readelf = shutil.which("readelf")
+    if not readelf:
+        raise SystemExit("ERROR: readelf is required to verify initramfs ELF dependencies")
+
+    forbidden = REMOVE_LIBRARIES | FDE_REMOVE_LIBRARIES
+    offenders: list[tuple[str, str]] = []
+    with tempfile.TemporaryDirectory(prefix="i9500-initramfs-elf-") as temp_dir:
+        for index, entry in enumerate(entries):
+            if not stat.S_ISREG(entry.fields[1]) or not entry.data.startswith(b"\\x7fELF"):
+                continue
+            elf_path = os.path.join(temp_dir, f"{index}.elf")
+            with open(elf_path, "wb") as stream:
+                stream.write(entry.data)
+            result = subprocess.run(
+                [readelf, "-d", elf_path],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode != 0:
+                raise SystemExit(
+                    f"ERROR: readelf could not inspect retained ELF {entry.name}: "
+                    + result.stderr.strip()
+                )
+            for soname in re.findall(r"Shared library: \\[(.*?)\\]", result.stdout):
+                if soname in forbidden:
+                    offenders.append((entry.name, soname))
+
+    if offenders:
+        details = ", ".join(f"{name} -> {soname}" for name, soname in offenders)
+        raise SystemExit(
+            "ERROR: retained initramfs ELF still depends on a pruned library: "
+            + details
+        )
+    print(
+        "PASS: all retained ELF DT_NEEDED entries are independent of the "
+        "pruned optional/FDE libraries (including libcrypto.so.3)"
+    )
+
+
 def align(value: int, page_size: int) -> int:
     return (value + page_size - 1) // page_size * page_size
 
@@ -222,6 +273,7 @@ def main() -> int:
             "ERROR: FDE-only files remain in the no-FDE initramfs: "
             + ", ".join(unexpected_fde)
         )
+    verify_no_removed_library_dependencies(kept)
     pruned_cpio = build_newc(kept)
 
     # Compare the existing LZMA-alone output with XZ/LZMA2 plus the ARM BCJ
@@ -251,6 +303,7 @@ def main() -> int:
     verified = parse_newc(
         lzma.decompress(output, format=decompress_format)
     )
+    verify_no_removed_library_dependencies(verified)
     verified_names = {entry.name for entry in verified}
     missing = sorted(REQUIRED - verified_names)
     missing_paths = [
