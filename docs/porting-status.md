@@ -68,10 +68,21 @@ guard.
   script into its build directory.
 - The helper now adds the pinned trigger file to APKBUILD `source` and
   `sha512sums`, and the workflows preserve its executable mode.
-- Edge run #198 and Plasma v24.12 run #194 are the next validation attempts.
-- Neither run is counted as successful. The complete boot image must still
-  fit the measured 8 MiB BOOT partition and pass independent header, payload,
-  ELF, rootfs, ext4 and checksum checks.
+- No-UI edge run #198 completed successfully: local kmod/kmod-libs
+  34.4-r1 built; rootfs and initramfs generated; Android boot image
+  6,363,136 bytes against an 8,388,608-byte BOOT partition (2,025,472-byte
+  margin).
+- The rootfs check confirmed no `libcrypto.so.3` DT_NEEDED entry in kmod or
+  libkmod. The actual CPIO contains kmod/modprobe, mount/umount, losetup and
+  libmount; all 37 retained ELF objects passed the removed-library dependency
+  scan.
+- The artifact's SHA-256 manifest, Android legacy header v0, aligned payload
+  size and XZ initramfs were independently checked after download.
+- This remains packaging/static validation only. It is not a phone boot test;
+  USERDATA loop-root runtime behaviour is not tested, and the artifact must
+  not be flashed.
+- Plasma v24.12 run #194 is in progress to validate the older Autotools
+  kmod 33 package path.
 - No phone partition has been modified or flashed.
 
 ## Historical milestone — BUILD #69 (superseded by pmbootstrap #123 / diagnostic #29)
