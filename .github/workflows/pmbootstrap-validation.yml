@@ -77,6 +77,9 @@ jobs:
           work = $RUNNER_TEMP/pmb-work
           device = samsung-i9500
           kernel = downstream
+          # Explicitly include the locally built kernel payload in the rootfs;
+          # the selected device kernel subpackage remains installed as well.
+          extra_packages = linux-postmarketos-samsung-i9500
           user = pmos
           ui = none
           service_manager = openrc
@@ -241,6 +244,12 @@ jobs:
           SYSTEM_MAP="$ROOTFS/boot/System.map-postmarketos-samsung-i9500"
           KERNEL_MODULES="$ROOTFS/usr/lib/modules"
           echo "=== Checking installed GT-I9500 kernel package ==="
+          APK_DB="$ROOTFS/lib/apk/db/installed"
+          test -s "$APK_DB"
+          echo "=== Kernel package records in installed APK database ==="
+          awk 'BEGIN { RS=""; ORS="\\n\\n" } /P:linux-postmarketos-samsung-i9500/ || /P:device-samsung-i9500-kernel-downstream/ { print }' "$APK_DB"
+          echo "=== Kernel-related files present in rootfs ==="
+          sudo find "$ROOTFS/boot" "$ROOTFS/usr/share/kernel" "$ROOTFS/usr/lib/modules" -maxdepth 4 -type f -o -type l 2>/dev/null | sort | sed -n '1,160p'
           test -s "$KERNEL_IMAGE"
           test -s "$KERNEL_CONFIG"
           test -s "$KERNEL_RELEASE"
