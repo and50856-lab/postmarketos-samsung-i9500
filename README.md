@@ -87,7 +87,7 @@ boot. USERDATA loop-root runtime behaviour is not tested. The manifest
 explicitly says not to flash this image. No phone partition has been written
 or flashed by this work.
 
-Plasma v24.12 run #194 is still validating the older Autotools kmod 33 path.
+Plasma v24.12 run #194 has also built the older Autotools kmod 33-r3 successfully. It is continuing through kio-fuse, the patched initramfs package, the Plasma OpenRC hook, and the Plasma rootfs/boot-image build.
 
 ### Latest CI diagnosis (2026-12-06)
 
