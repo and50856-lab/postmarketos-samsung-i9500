@@ -1181,7 +1181,7 @@ jobs:
               echo "Architecture: postmarketOS armv7 (32-bit hard-float ARM)"
               echo "Kernel release: $(cat "$KERNEL_RELEASE")"
               echo "Kernel image: kernel/vmlinuz"
-              echo "Initramfs: boot/initramfs (LZMA-alone, ext4-only pruned)"
+              echo "Initramfs: boot/initramfs (XZ ARM-BCJ + LZMA2 preset 9e, ext4-only pruned)"
               echo "Root filesystem archive: rootfs/rootfs.tar.gz"
               echo "Root filesystem image: rootfs/pmos-root.ext4 (ext4 label pmOS_root; KDE Plasma Desktop X11; host-validated only)"
               echo "Kernel modules: kernel/modules/"
