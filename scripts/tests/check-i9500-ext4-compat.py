@@ -28,10 +28,13 @@ def main() -> int:
     assert revision == EXPECTED_COMMIT, f"wrong kernel source revision: {revision}"
 
     header = Path(header_path).read_text()
+    compat = macro_body(header, "EXT4_FEATURE_COMPAT_SUPP")
     incompat = macro_body(header, "EXT4_FEATURE_INCOMPAT_SUPP")
     ro_compat = macro_body(header, "EXT4_FEATURE_RO_COMPAT_SUPP")
     assert "EXT4_FEATURE_INCOMPAT_64BIT" in incompat, incompat
     assert "EXT4_FEATURE_RO_COMPAT_METADATA_CSUM" not in ro_compat, ro_compat
+    assert "EXT4_FEATURE_INCOMPAT_CSUM_SEED" not in incompat, incompat
+    assert "EXT4_FEATURE_COMPAT_ORPHAN_FILE" not in compat, compat
 
     defconfig = Path(defconfig_path).read_text()
     for option in (
@@ -45,7 +48,7 @@ def main() -> int:
 
     print(f"PASS: immutable GT-I9500 kernel source revision {revision}")
     print("PASS: ext4 64bit incompat feature is supported by this 32-bit ARM kernel")
-    print("PASS: ext4 metadata_csum is not supported for read-write mounts")
+    print("PASS: metadata_csum, metadata_csum_seed and orphan_file are not in the supported kernel feature masks")
     print("PASS: LBDAF, ext4, loop, MMC block and DesignWare MMC are enabled")
     return 0
 
