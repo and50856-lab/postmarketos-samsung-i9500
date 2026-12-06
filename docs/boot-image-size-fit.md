@@ -216,9 +216,13 @@ The manifest explicitly marks the image `PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_
 The USERDATA loop-root hook and switch_root cleanup hook still require
 runtime validation. Do not flash this artifact.
 
-Plasma v24.12 run #194 has built the older Autotools kmod 33-r3 successfully
-and is continuing through kio-fuse, the patched initramfs, the Plasma OpenRC
-hook, and the Plasma rootfs/boot-image build.
+Plasma v24.12 run #194 built the older Autotools kmod 33-r3, kio-fuse,
+the patched initramfs and the Plasma OpenRC hook. Before its rootfs/pruning
+stage completed, review found that the ext4-only pruner removed edge's
+`usr/bin/btrfs` but not v3.21's canonical `/sbin/btrfs`. The pruner now
+removes all four common Btrfs path variants. A regression test also asserts
+that kmod/modprobe and the mount stack are retained. New validation runs are
+#199 (edge) and #195 (Plasma v24.12); kernel-audit #214 passed the test.
 
 ## 6. Run #173 regression and no-FDE pruning correction (2026-12-06)
 
