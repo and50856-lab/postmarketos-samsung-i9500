@@ -92,6 +92,8 @@ def main() -> None:
         ramdisk_format = "LZMA-alone"
     else:
         raise SystemExit("ERROR: unsupported Android ramdisk compression")
+    require(ramdisk_format == "XZ",
+            "GT-I9500 boot image must contain the XZ-compressed ramdisk")
     require(manifest.get("ramdisk_compression") == ramdisk_format,
             "manifest ramdisk compression differs from actual payload")
     require(b"070701" in cpio and b"TRAILER!!!" in cpio,
@@ -114,6 +116,10 @@ def main() -> None:
     require(config_value(config, "CONFIG_KERNEL_LZMA") != "y",
             "CONFIG_KERNEL_LZMA must be disabled; ja3gxx uses XZ only")
 
+    for decoder in ("CONFIG_RD_GZIP", "CONFIG_RD_BZIP2", "CONFIG_RD_LZMA"):
+        require(config_value(config, decoder) != "y",
+                f"{decoder} must be disabled; only the XZ ramdisk is shipped")
+
     for compressor in ("CONFIG_KERNEL_GZIP", "CONFIG_KERNEL_BZIP2",
                        "CONFIG_KERNEL_LZMA", "CONFIG_KERNEL_LZO",
                        "CONFIG_KERNEL_LZ4"):
@@ -126,7 +132,6 @@ def main() -> None:
         "CONFIG_MACH_JA": "y",
         "CONFIG_CMDLINE_EXTEND": "y",
         "CONFIG_BLK_DEV_INITRD": "y",
-        "CONFIG_RD_GZIP": "y",
         "CONFIG_RD_XZ": "y",
         "CONFIG_KERNEL_XZ": "y",
         "CONFIG_DEVTMPFS": "y",
