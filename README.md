@@ -300,3 +300,13 @@ boot is claimed. No phone partition has been written.
 - This is a new compression path and is not yet validated on the device. The 8 MiB fit remains pending until the new CI run completes. Run #172 was superseded/cancelled when the artifact-manifest label was corrected. Run #173 (head commit bbaa176) is the current validation: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47629997664
 - References: Linux Kconfig's kernel compression comparison https://github.com/torvalds/linux/blob/master/init/Kconfig ; ARM compressed-kernel decompressor https://github.com/torvalds/linux/blob/master/arch/arm/boot/compressed/decompress.c ; Android legacy boot-image page alignment https://source.android.com/docs/core/architecture/bootloader/boot-image-header
 - No phone partition was written or flashed. Static CI validation is not a successful handset boot.
+
+
+### Run #173: BOOT overflow and no-FDE initramfs correction (2026-12-06)
+
+- Run #173 (commit bbaa176) completed the ARMv7 kernel build, installed the KDE Plasma Desktop X11 rootfs, generated the postmarketOS initramfs, and passed the kernel, Plasma, kmod/eudev and hook checks. It failed only at the 8 MiB legacy BOOT size guard.
+- Exact report: kernel zImage 4,142,128 bytes; XZ/ARM-BCJ pruned initramfs 4,828,936 bytes; Android legacy image 8,974,336 bytes; BOOT partition 8,388,608 bytes. The image is 585,728 bytes too large. AOSP legacy header v0 requires the header, kernel and ramdisk to be page-aligned; this is not a header-size arithmetic bug.
+- Repository review found an avoidable mismatch: the installed system uses postmarketos-base-nofde, but the generic initramfs still carries the FDE-only unlock UI and cryptsetup/device-mapper stack. The pruner also incorrectly required libcrypto.so.3 and a real dmsetup executable, preserving part of that stack in a no-FDE build.
+- Commits 0a4a65d and 7430905 remove the FDE-only buffyboard/unl0kr UI, cryptsetup, dmsetup, and their dedicated libraries from the final initramfs, and remove the obsolete dmsetup requirement. Required ext4, loop, blkid, udev, kmod, mount/switch_root commands and both USERDATA hooks remain required. The source CPIO is revalidated after repacking.
+- Full Plasma validation run #175 is testing this change. Do not mark the fix successful until its generated ramdisk and complete Android boot image fit the actual 8,388,608-byte partition and the rest of the artifact checks pass.
+- No phone partition was written or flashed. A size-valid artifact would still be packaging-only and not proof of a successful handset boot.
