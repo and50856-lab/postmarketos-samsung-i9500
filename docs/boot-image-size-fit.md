@@ -165,9 +165,16 @@ CPIO and fails if any retained file still needs a library in the pruned
 library sets. This prevents another false-green result from an unresolved
 runtime dependency.
 
-No successful result is claimed yet: no-UI edge run #193 and Plasma v24.12
-run #189 are rebuilding the kernel, then kmod, initramfs and the final
-8,388,608-byte boot-image check. No handset partition has been modified.
+The first retry pair (#193 edge and #189 v24.12) passed kernel compilation
+but failed in the kmod package build. The ARMv7 buildroot lacked `pkgconf`
+after `openssl-dev` was removed; Alpine's `openssl-dev` had supplied the
+`pkgconfig` dependency transitively. The helper now adds `pkgconf` explicitly
+to `makedepends_build`, while keeping the OpenSSL feature disabled. The
+diagnostic retry runs #196 (edge) and #192 (v24.12) must confirm this fix.
+
+No successful boot-image result is claimed yet. The complete output must
+still pass the ELF dependency scan and fit the 8,388,608-byte BOOT partition.
+No handset partition has been modified.
 
 ## 6. Run #173 regression and no-FDE pruning correction (2026-12-06)
 
