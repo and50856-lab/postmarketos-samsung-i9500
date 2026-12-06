@@ -41,7 +41,6 @@ REQUIRED = {
     "init_functions_2nd.sh",
     "hooks-extra/00-i9500-userdata-loop-root.sh",
     "hooks-cleanup/99-i9500-userdata-loop-root.sh",
-    "usr/lib/libcrypto.so.3",
     "usr/lib/libkmod.so.2",
     "usr/lib/libblkid.so.1",
     "usr/lib/libmount.so.1",
@@ -49,12 +48,26 @@ REQUIRED = {
     "usr/lib/libuuid.so.1",
     "usr/lib/libc.musl-armv7.so.1",
 }
+# The target rootfs explicitly installs postmarketos-base-nofde. The initramfs
+# therefore does not need disk-unlock UI or device-mapper/cryptsetup support.
+# Remove this generic FDE payload rather than spending BOOT space on it.
+FDE_REMOVE_FILES = {
+    "usr/bin/buffyboard",
+    "usr/bin/unl0kr",
+    "usr/bin/cryptsetup",
+    "usr/bin/dmsetup",
+}
+FDE_REMOVE_LIBRARIES = {
+    "libcrypto.so.3",
+    "libcryptsetup.so.12",
+    "libdevmapper.so.1.02",
+}
+
 # Alpine v3.21 keeps several system utilities in /bin and /sbin. Do not
 # incorrectly require Debian-style /usr/bin paths in the CPIO archive.
 REQUIRED_PATHS = {
     "busybox": {"bin/busybox", "usr/bin/busybox"},
     "blkid": {"sbin/blkid", "usr/sbin/blkid", "usr/bin/blkid"},
-    "dmsetup": {"sbin/dmsetup", "usr/sbin/dmsetup", "usr/bin/dmsetup"},
     "losetup": {"sbin/losetup", "usr/sbin/losetup", "usr/bin/losetup"},
     # util-linux mount/umount are required for the cleanup hook's
     # --make-rprivate and MS_MOVE operations across switch_root.
@@ -137,10 +150,10 @@ def build_newc(entries: list[Entry]) -> bytes:
 
 
 def should_remove(name: str) -> bool:
-    if name in REMOVE_FILES:
+    if name in REMOVE_FILES or name in FDE_REMOVE_FILES:
         return True
     base = name.rsplit("/", 1)[-1]
-    for soname in REMOVE_LIBRARIES:
+    for soname in REMOVE_LIBRARIES | FDE_REMOVE_LIBRARIES:
         stem = soname.split(".so.", 1)[0] + ".so."
         if base == soname or base.startswith(stem):
             return True
@@ -195,6 +208,21 @@ def main() -> int:
     removed = sorted(
         entry.name for entry in entries if should_remove(entry.name)
     )
+    pruned_names = {entry.name for entry in kept}
+    unexpected_fde = sorted(
+        name for name in pruned_names
+        if name in FDE_REMOVE_FILES
+        or any(
+            name.rsplit("/", 1)[-1] == soname
+            or name.rsplit("/", 1)[-1].startswith(soname.split(".so.", 1)[0] + ".so.")
+            for soname in FDE_REMOVE_LIBRARIES
+        )
+    )
+    if unexpected_fde:
+        raise SystemExit(
+            "ERROR: FDE-only files remain in the no-FDE initramfs: "
+            + ", ".join(unexpected_fde)
+        )
     pruned_cpio = build_newc(kept)
 
     # Compare the existing LZMA-alone output with XZ/LZMA2 plus the ARM BCJ
@@ -271,6 +299,8 @@ def main() -> int:
     print(f"Pruned initramfs: {len(output)} bytes")
     print(f"CPIO entries: {len(entries)} -> {len(verified)}")
     print("Removed files: " + ", ".join(removed))
+    print("FDE-only components removed for postmarketos-base-nofde: "
+          + ", ".join(sorted(FDE_REMOVE_FILES | FDE_REMOVE_LIBRARIES)))
     print(f"Kernel zImage: {kernel_size} bytes")
     print(
         "Android boot image size (header + aligned kernel + aligned ramdisk): "
