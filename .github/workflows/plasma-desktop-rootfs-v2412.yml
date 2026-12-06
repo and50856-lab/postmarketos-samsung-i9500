@@ -301,7 +301,8 @@ jobs:
           done
           chmod +x "$RUNNER_TEMP/pmaports/main/kmod/kmod.trigger"
           test -x "$RUNNER_TEMP/pmaports/main/kmod/kmod.trigger"
-          python3 -m py_compile scripts/patch-kmod-noopenssl.py
+          python3 -m py_compile scripts/patch-kmod-noopenssl.py device/testing/device-samsung-i9500/prune-initramfs.py
+python3 scripts/tests/test-prune-initramfs.py
           python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
           echo "Vendored and patched Alpine kmod from aports commit $ALPINE_APORTS_COMMIT"
           mkdir -p "$RUNNER_TEMP/pmaports/main/kio-fuse"
