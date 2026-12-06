@@ -540,6 +540,9 @@ jobs:
           work = $RUNNER_TEMP/pmb-work
           device = samsung-i9500
           kernel = downstream
+          # Explicitly include the locally built kernel payload in the rootfs;
+          # the selected device kernel subpackage remains installed as well.
+          extra_packages = linux-postmarketos-samsung-i9500
           user = pmos
           ui = plasma-desktop
           service_manager = openrc
