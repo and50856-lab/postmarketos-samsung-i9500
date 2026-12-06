@@ -118,7 +118,7 @@ jobs:
           kernel = downstream
           # Explicitly include the locally built kernel payload in the rootfs;
           # the selected device kernel subpackage remains installed as well.
-          extra_packages = linux-postmarketos-samsung-i9500 kmod
+          extra_packages = linux-postmarketos-samsung-i9500,kmod
           user = pmos
           ui = none
           service_manager = openrc
