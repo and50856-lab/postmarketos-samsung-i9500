@@ -76,6 +76,26 @@ def main() -> None:
 
     kernel = image[kernel_start:kernel_start + kernel_size]
     ramdisk = image[ramdisk_start:ramdisk_start + ramdisk_size]
+    if ramdisk.startswith(b"\xfd7zXZ\x00"):
+        import lzma
+        try:
+            cpio = lzma.decompress(ramdisk, format=lzma.FORMAT_XZ)
+        except lzma.LZMAError as error:
+            raise SystemExit(f"ERROR: invalid XZ ramdisk: {error}")
+        ramdisk_format = "XZ"
+    elif ramdisk.startswith(b"\x5d\x00\x00"):
+        import lzma
+        try:
+            cpio = lzma.decompress(ramdisk, format=lzma.FORMAT_ALONE)
+        except lzma.LZMAError as error:
+            raise SystemExit(f"ERROR: invalid LZMA ramdisk: {error}")
+        ramdisk_format = "LZMA-alone"
+    else:
+        raise SystemExit("ERROR: unsupported Android ramdisk compression")
+    require(manifest.get("ramdisk_compression") == ramdisk_format,
+            "manifest ramdisk compression differs from actual payload")
+    require(b"070701" in cpio and b"TRAILER!!!" in cpio,
+            "decompressed ramdisk is not a newc CPIO archive")
     require(hashlib.sha256(kernel).hexdigest() == manifest["kernel_sha256"],
             "kernel payload SHA-256 differs from manifest")
     require(hashlib.sha256(ramdisk).hexdigest() == manifest["ramdisk_sha256"],
@@ -98,7 +118,8 @@ def main() -> None:
         "CONFIG_CMDLINE_EXTEND": "y",
         "CONFIG_BLK_DEV_INITRD": "y",
         "CONFIG_RD_GZIP": "y",
-        "CONFIG_RD_LZMA": "y",
+        "CONFIG_RD_XZ": "y",
+        "CONFIG_KERNEL_XZ": "y",
         "CONFIG_DEVTMPFS": "y",
         "CONFIG_VT": "y",
         "CONFIG_FB": "y",
