@@ -19,6 +19,15 @@ Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx
 
 GT-I9505 is a different Snapdragon device. Its kernel, device tree and images are not interchangeable with this project.
 
+
+### Latest CI diagnosis (2026-12-06)
+
+- Run #145 (commit `f547c99`) successfully built the Exynos 5410 kernel, installed the KDE Plasma Desktop X11 rootfs, and generated `/boot/initramfs` (6,432,276 bytes). The previous `/usr/bin/dmsetup` mkinitfs failure was passed.
+- The run then failed in the workflow's post-install assertions. The generic mkinitfs compatibility wrapper intentionally stages canonical `/usr/bin/*` executables only for the duration of `mkinitfs` and restores the original rootfs paths in its EXIT trap. A later assertion incorrectly required that temporary `/usr/bin/btrfs` copy to remain after cleanup. That assertion contradicted the cleanup design.
+- Commit `642f733` removes the invalid persistent-copy assertions, keeps the real Alpine `/sbin/btrfs` check, and adds explicit diagnostics if the installed mkinitfs file lists do not contain the expected `/sbin/blkid` and `/sbin/btrfs` entries. The next CI run must validate this change; no successful boot image is claimed yet.
+- The official mkinitfs history documents the usr-merge canonicalization behavior and its later correction to stop rewriting `/usr/sbin` into `/usr/bin`. See [upstream mkinitfs history](https://git.solarcene.community/smallsolar/postmarketos-mkinitfs/compare/2.6.1...main).
+- No phone partition was changed or flashed by this CI fix.
+
 ## Current status
 
 ### Successfully built in GitHub Actions
