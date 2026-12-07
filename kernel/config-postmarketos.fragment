@@ -13,6 +13,12 @@ CONFIG_IKCONFIG_PROC=y
 CONFIG_BLK_DEV_INITRD=y
 CONFIG_EXT4_FS=y
 
+# GT-I9500 exposes USERDATA as mmcblk0p21. Linux 3.4 allocates one
+# minor for the whole disk plus one per partition; 8 minors would expose
+# only p1-p7, making the initramfs USERDATA loop-root hook fail forever.
+# 32 minors allow p1-p31 and preserve room for the device's full partition map.
+CONFIG_MMC_BLOCK_MINORS=32
+
 # The boot diagnostic hook writes pmOS-boot-log.txt to the FAT32 microSD.
 # The base LineageOS defconfig has VFAT disabled; enable it in the merged config.
 CONFIG_VFAT_FS=y
