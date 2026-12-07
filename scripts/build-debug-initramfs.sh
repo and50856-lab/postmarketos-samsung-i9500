@@ -73,7 +73,8 @@ mknod -m 600 "$ROOT/dev/tty0" c 4 0
 cat > "$ROOT/init" <<'INIT'
 #!/bin/busybox.static sh
 
-# Diagnostic initramfs only: never mount or modify phone storage partitions.
+# Diagnostic initramfs only: never mount or modify eMMC/USERDATA/BOOT/RECOVERY.
+# Optional removable microSD is mounted read-write only for diagnostic logging.
 mount -t devtmpfs devtmpfs /dev 2>/dev/null || echo "WARN: devtmpfs mount failed"
 mount -t proc proc /proc 2>/dev/null || echo "WARN: proc mount failed"
 mount -t sysfs sysfs /sys 2>/dev/null || echo "WARN: sysfs mount failed"
@@ -116,6 +117,15 @@ else
 fi
 diag_log "kernel command line: $(cat /proc/cmdline 2>/dev/null)"
 diag_log "kernel release: $(cat /etc/kernel.release 2>/dev/null)"
+if [ -r /proc/last_kmsg ]; then
+    diag_log "previous boot /proc/last_kmsg found; appending it to the diagnostic log"
+    if [ -n "$DIAG_LOG" ]; then
+        cat /proc/last_kmsg >> "$DIAG_LOG" 2>/dev/null || true
+        sync
+    fi
+else
+    diag_log "previous boot /proc/last_kmsg is unavailable"
+fi
 diag_log "block devices:"
 if [ -n "$DIAG_LOG" ]; then
     cat /proc/partitions >> "$DIAG_LOG" 2>/dev/null || true
@@ -167,7 +177,7 @@ echo
 echo "Block devices (read-only listing):"
 cat /proc/partitions 2>/dev/null || true
 echo
-echo "No storage partitions are mounted. No storage writes are performed."
+echo "No eMMC partitions are mounted or modified. Optional removable microSD is used only for diagnostics."
 echo "Type 'help' for BusyBox applets."
 echo
 
@@ -209,8 +219,8 @@ Contents:
 
 Purpose:
 The diagnostic initramfs logs the first successful /init entry, kernel command
-line, kernel release, memory summary, /proc/partitions and the last available
-kernel messages. It searches only MMC block devices whose sysfs
+line, kernel release, memory summary, /proc/partitions, the current kernel
+messages and the previous boot's /proc/last_kmsg when available. It searches only MMC block devices whose sysfs
 `removable` attribute is exactly 1, and attempts to mount a VFAT partition
 from that removable device. It never mounts or writes eMMC, USERDATA, BOOT or
 RECOVERY. When a removable FAT32 microSD is detected, it appends the log to
@@ -232,7 +242,8 @@ pre-kernel failure, or reset before early userspace.
 
 Safety:
 - PACKAGING-ONLY diagnostic image; it has NOT been boot-tested on the handset.
-- It does not mount, format, erase or write any phone storage partition.
+- It never mounts, formats, erases or writes eMMC partitions (including USERDATA, BOOT and RECOVERY).
+- If a removable FAT32 microSD is present, it is mounted read-write solely to append the diagnostic log; no other microSD files are changed.
 - It does not use the USERDATA loop-root hook and does not search for pmOS_root.
 - Do not flash or boot this image until its header, kernel provenance, console
   path and recovery procedure have been independently reviewed.
