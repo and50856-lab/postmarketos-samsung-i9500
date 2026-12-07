@@ -182,6 +182,27 @@ jobs:
           echo "Generating ARMv7 musl sysroot package and gcc-armv7 (including g++-armv7)"
           echo "Redirecting Alpine aports GitLab clone to the official GitHub mirror"
           git config --global url."https://github.com/alpinelinux/aports.git".insteadOf "https://gitlab.alpinelinux.org/alpine/aports.git"
+          # Pin the cached Alpine aports tree to the exact master commit used
+          # by build #224. pmbootstrap's aportgen only switches to branch
+          # master; it does not update an existing cached clone.
+          APORTS_REV="040715540de4e35758d789c064533e093731c0bc"
+          APORTS_DIR="$RUNNER_TEMP/pmb-work/cache_git/aports_upstream"
+          mkdir -p "$(dirname "$APORTS_DIR")"
+          if [ ! -d "$APORTS_DIR/.git" ]; then
+            git init "$APORTS_DIR"
+          fi
+          if git -C "$APORTS_DIR" remote get-url origin >/dev/null 2>&1; then
+            git -C "$APORTS_DIR" remote set-url origin https://gitlab.alpinelinux.org/alpine/aports.git
+          else
+            git -C "$APORTS_DIR" remote add origin https://gitlab.alpinelinux.org/alpine/aports.git
+          fi
+          git -C "$APORTS_DIR" fetch --no-tags --depth=1 origin "$APORTS_REV"
+          git -C "$APORTS_DIR" update-ref refs/remotes/origin/master FETCH_HEAD
+          git -C "$APORTS_DIR" checkout -B master FETCH_HEAD
+          test "$(git -C "$APORTS_DIR" branch --show-current)" = "master"
+          test "$(git -C "$APORTS_DIR" rev-parse HEAD)" = "$APORTS_REV"
+          test "$(git -C "$APORTS_DIR" rev-parse origin/master)" = "$APORTS_REV"
+          echo "Alpine aports source commit: $APORTS_REV"
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen musl-armv7
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" aportgen gcc-armv7
           echo "=== generated ARMv7 cross packages ==="
