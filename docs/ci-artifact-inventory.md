@@ -251,3 +251,13 @@ build until the workflow and artifact verification finish.
 A source review also identified the potential Samsung UART2 DEBUG_LL path;
 it is not enabled because the pinned Kconfig requires the bootloader to have
 initialized UART2. See [boot-loop analysis](boot-loop-analysis-2026-12-07.md).
+
+### pmbootstrap validation #225 — cancelled before build
+
+[Run #225](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802668793)
+checked out the exact pmaports revision recorded by #224 and passed the
+fetch/checkout step. It was cancelled during pmbootstrap initialization;
+cross-compiler generation, APKBUILD parsing, kernel and rootfs builds, and
+artifact upload were skipped. No artifact was created. The retrieved run
+metadata does not identify the cancellation reason, so this is not classified
+as a source/build failure. #224 remains the latest completed full artifact.

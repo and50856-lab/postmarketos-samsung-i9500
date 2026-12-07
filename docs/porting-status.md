@@ -331,3 +331,12 @@ the bootloader must already have initialized the selected UART. The saved
 was made; this path remains a candidate pending evidence of bootloader UART
 initialization. See
 [boot-loop analysis](boot-loop-analysis-2026-12-07.md).
+
+## Reproducibility run #225 status
+
+pmbootstrap validation #225 was cancelled during pmbootstrap initialization
+after the pinned pmaports fetch/checkout succeeded. It did not reach APKBUILD
+parsing, kernel compilation, rootfs/initramfs generation or artifact upload.
+No new artifact exists; build #224 remains the latest completed full build.
+The cancellation reason is not available in the retrieved GitHub run/job
+status and is not inferred as a build failure.

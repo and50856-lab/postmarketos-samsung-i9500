@@ -484,3 +484,13 @@ The current kernel config was not changed; enabling early debug remains
 blocked on verifying the bootloader UART initialization. Details and exact
 source links are in
 [the boot-loop analysis](docs/boot-loop-analysis-2026-12-07.md).
+
+## Reproducibility check #225 — status update
+
+The first run after pinning pmaports to the build #224 revision,
+[pmbootstrap validation #225](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802668793),
+was cancelled during pmbootstrap initialization. The pinned pmaports fetch and
+checkout steps had passed, but package parsing, kernel/rootfs build and artifact
+upload were skipped. No new artifact was produced; #224 remains the latest
+completed full build. The cancellation reason is not exposed by the retrieved
+run/job status, so it is not attributed to a source failure.

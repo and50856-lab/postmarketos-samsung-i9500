@@ -3787,3 +3787,16 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
 - The pmbootstrap validation #225 was started after pinning pmaports to the
   exact commit used by build #224. At the time of this note it was still
   running; #224 remains the latest completed full artifact.
+
+## 73. 2026-12-07 — pmbootstrap validation #225 cancelled
+
+- Run #225 (47802668793) used the newly pinned pmaports revision
+  df6380571d9ae7d842191c521266e15ceae0c95b, matching the revision recorded
+  by successful build #224.
+- The pmaports fetch/checkout and verification steps passed.
+- The run was cancelled while pmbootstrap initialization was in progress.
+  ARM cross-compiler generation, APKBUILD parsing, kernel build, kmod build,
+  rootfs/initramfs build and artifact upload were skipped.
+- No new artifact was produced. The cancellation reason is not available in
+  the fetched workflow/job status and is not assumed to be a build error.
+  Build #224 remains the latest completed full artifact.
