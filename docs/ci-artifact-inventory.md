@@ -1,30 +1,49 @@
 # CI build and artifact inventory — GT-I9500
 
-Last checked: 2026-12-05  
+Last checked: 2026-12-07  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500  
-Default branch: `main`  
+Default branch: `main`
 
-## Current branch snapshot — 2026-12-05
+## Current branch snapshot — 2026-12-07
 
 Active work branch: `experiment/boot-image-size-fit`.
 
 | Workflow / run | Result | What it proves |
 |---|---|---|
-| [No-UI pmbootstrap #127](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47492709174) | Success | ARMv7 kernel, postmarketOS rootfs, initramfs, ext4 rootfs image and static Android boot-image packaging; artifact #15921776433 |
-| [Diagnostic boot image #34](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47502611130) | Success | Legacy header v0, payload round-trip, SHA-1 ID and 8 MiB BOOT-size checks |
-| [Diagnostic boot image #36](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47503898901) | Success | Repeated static packaging from the successful #127 kernel artifact |
-| [USERDATA loop-root integration #35](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47504544080) | Success | Nested loop/ext4 rootfs, label discovery, mount preservation, failure cleanup and removable-only logging |
-| [Standalone kernel build #30](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47504223967) | Success | Pinned Exynos5410 kernel compiles with the Linaro GCC 5.5 hard-float toolchain |
-| [Device/kernel APKBUILD checks #30](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47505279876) | Success | Alpine abuild checksum verification for both device and kernel package sources |
-| [Plasma X11 QEMU/Xvfb probe #17](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47287520862) | Success | 479 ARMv7/OpenRC packages; kwin_x11 and plasmashell remained alive for the smoke test |
-| Full Plasma rootfs #108 | In progress | Latest full desktop rootfs and mkinitfs pipeline |
-| No-UI pmbootstrap validation #153 | In progress | Latest device/kernel/rootfs validation path |
+| [pmbootstrap validation #224](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47780308855) | Success | Latest complete ARMv7 kernel, Nura edge UI-none rootfs, XZ initramfs, ext4 rootfs image and static Android boot packaging. Artifact #16042493471; ZIP SHA-256 `257d54237423cd59dabc4964634bf01a38127ee219dfd8d3f23c29c4a25b3e7b`. |
+| [Kernel source audit #228](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47782388986) | Success | Initramfs-pruning regression test and exact pinned kernel source/defconfig audit. Audit-only; no artifact. |
+| [USERDATA loop-root integration #24](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47174413610) | Success | Host loop/ext4 integration, cleanup, failure handling and removable-only FAT32 logging. Does not run the phone's kernel. |
+| [Historical diagnostic boot image #24](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47167813367) | Success (static) | Legacy header, payload hashes and size checks. The image was later physically attempted and reboot-looped. |
+| [Plasma X11 QEMU/Xvfb probe #17](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47287520862) | Success | 479 ARMv7/OpenRC packages; KWin and Plasma shell remained alive in a virtual X11 session, not on the handset. |
 
-The latest full Plasma and no-UI workflows are not counted as successful until
-their jobs finish green. The diagnostic images are static packaging checks,
-not proof of bootloader acceptance or successful phone boot.
+Run #224 produced two 6,363,136-byte Android legacy boot images against the
+8,388,608-byte BOOT partition, leaving 2,025,472 bytes of static margin.
+The regular image does not enable USERDATA loop-root; the separate
+`boot-loop-test.img` adds `pmos.rootfs=userdata`. Both remain
+PACKAGING-ONLY and NOT BOOT-TESTED.
 
-This inventory covers the complete tracked workflow-run index and focuses on the pmbootstrap/kernel milestones relevant to boot preparation; older diagnostic runs are summarized below.
+The rootfs image is 1 GiB, label `pmOS_root`, with ext4 `64bit` enabled and
+`metadata_csum`, `metadata_csum_seed`, and `orphan_file` disabled. The
+pinned 3.4.113 kernel supports `64bit` and does not advertise
+`metadata_csum` for read-write mounts. Host checks are not a target-kernel
+mount test.
+
+The historical TWRP audit summary records p21 without `64bit` or
+`metadata_csum`; its recorded feature set is detailed in
+[the device audit](device-audit.md). The CI loop-root fixture is synthetic
+and host-mounted, not a copy of the handset filesystem.
+
+The standalone diagnostic builder had an XZ/GZ filename mismatch in its
+final checksum/archive/upload stages. The current audit commit corrects the
+paths to `.xz`; a fresh diagnostic workflow run is required to validate it.
+
+**Physical boot remains unverified.** BUILD #91 and diagnostic image #24
+caused reboot loops. No successful postmarketOS boot, USERDATA RW mount,
+loop-root attach or switch_root has been confirmed. CI does not flash or
+write phone partitions.
+
+This inventory covers the tracked workflow milestones relevant to boot
+preparation; older runs are summarized below.
 
 ## Current pmbootstrap validation
 

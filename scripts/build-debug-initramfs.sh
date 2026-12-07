@@ -241,10 +241,10 @@ README
 
 (
   cd "$OUTPUT_DIR"
-  sha256sum zImage initramfs.cpio.gz README.txt > SHA256SUMS
-  tar -czf "$WORK_DIR/gt-i9500-early-userspace.tar.gz" zImage initramfs.cpio.gz README.txt SHA256SUMS
+  sha256sum zImage initramfs.cpio.xz README.txt > SHA256SUMS
+  tar -czf "$WORK_DIR/gt-i9500-early-userspace.tar.gz" zImage initramfs.cpio.xz README.txt SHA256SUMS
 )
 
 test -s "$WORK_DIR/gt-i9500-early-userspace.tar.gz"
 echo "Early-userspace diagnostic components created:"
-ls -lh "$WORK_DIR/gt-i9500-early-userspace.tar.gz" "$OUTPUT_DIR/initramfs.cpio.gz" "$OUTPUT_DIR/zImage"
+ls -lh "$WORK_DIR/gt-i9500-early-userspace.tar.gz" "$OUTPUT_DIR/initramfs.cpio.xz" "$OUTPUT_DIR/zImage"

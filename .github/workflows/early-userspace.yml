@@ -102,11 +102,11 @@ jobs:
           cp "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt" "$RUNNER_TEMP/early-userspace-output/SOURCE-BUILD.txt"
           cd "$RUNNER_TEMP/early-userspace-output"
           rm -f SHA256SUMS
-          sha256sum zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json README.txt SOURCE-BUILD.txt > SHA256SUMS
+          sha256sum zImage initramfs.cpio.xz boot-diagnostic.img boot-diagnostic-manifest.json README.txt SOURCE-BUILD.txt > SHA256SUMS
           tar -czf gt-i9500-early-userspace-diagnostic.tar.gz \
-            zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json README.txt SOURCE-BUILD.txt SHA256SUMS
+            zImage initramfs.cpio.xz boot-diagnostic.img boot-diagnostic-manifest.json README.txt SOURCE-BUILD.txt SHA256SUMS
           gzip -t gt-i9500-early-userspace-diagnostic.tar.gz
-          ls -lh zImage initramfs.cpio.gz boot-diagnostic.img boot-diagnostic-manifest.json gt-i9500-early-userspace-diagnostic.tar.gz
+          ls -lh zImage initramfs.cpio.xz boot-diagnostic.img boot-diagnostic-manifest.json gt-i9500-early-userspace-diagnostic.tar.gz
 
       - name: Upload GT-I9500 diagnostic bundle
         uses: actions/upload-artifact@v4
@@ -114,7 +114,7 @@ jobs:
           name: gt-i9500-early-userspace-diagnostic
           path: |
             ${{ runner.temp }}/early-userspace-output/zImage
-            ${{ runner.temp }}/early-userspace-output/initramfs.cpio.gz
+            ${{ runner.temp }}/early-userspace-output/initramfs.cpio.xz
             ${{ runner.temp }}/early-userspace-output/boot-diagnostic.img
             ${{ runner.temp }}/early-userspace-output/boot-diagnostic-manifest.json
             ${{ runner.temp }}/early-userspace-output/README.txt

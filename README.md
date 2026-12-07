@@ -1,47 +1,53 @@
 # postmarketOS on Samsung Galaxy S4 (GT-I9500)
 
-Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **KDE Plasma Desktop**: a traditional Linux desktop with a panel, windows and a mouse pointer (not Plasma Mobile). A historical stable-release probe tested the **postmarketOS v24.12 / Alpine v3.21 ARMv7 Plasma Desktop X11** package set: CI probe #17 resolved 479 packages (about 1.4 GiB installed) and kept `kwin_x11` and `plasmashell` alive for 20 seconds under ARMv7 QEMU + Xvfb at 1080×1920, with compositing disabled. This was a userspace smoke test, not a physical framebuffer/GPU/touch test. **The latest completed boot-assets artifact (#218) is a separate Nura edge, UI-none build, not a v24.12 Plasma image.** See the [v24.12 ARMv7 Plasma Desktop package](https://pkgs.alpinelinux.org/package/v3.21/community/armv7/plasma-desktop), the [Nura release-channel documentation](https://docs.nura.eco/pmaports/main/releases.html), and the [Nura edge package channel](https://nura.eco/edge/).
+Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **KDE Plasma Desktop X11**, not Plasma Mobile. The Plasma package set passed a QEMU + Xvfb userspace smoke test (#17), but the latest complete boot-assets build is deliberately **Nura edge with UI-none**. It is not a Plasma image.
 
-**This repository is a development workspace, not a flashable release.** BUILD #91 caused a reboot loop; its BOOT p9 backup was restored and Android/LineageOS was confirmed to boot after that restore. A later physical attempt with diagnostic image #24 also caused a reboot loop. BOOT p9 was restored again and its SHA-256 matched the original backup, but confirmation of the latest reboot after that second restore remains pending.
+**Latest complete build:** [pmbootstrap validation #224](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47780308855), commit `9aa4b04876bf317a6ac35602e5aacc603ccb7c4b`. Artifact #16042493471 is a 74,892,513-byte ZIP with SHA-256 `257d54237423cd59dabc4964634bf01a38127ee219dfd8d3f23c29c4a25b3e7b`. It contains 28 files; all 11 `SHA256SUMS` entries were independently verified.
 
-### Previous artifact audit — pmbootstrap validation run #217 (2026-12-07)
+## Current build and audit snapshot — 2026-12-07
 
-- Workflow: [pmbootstrap validation #217](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47775463767).
-- Artifact: [gt-i9500-postmarketos-boot-assets](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47775463767/artifacts/16040990692) (about 74.6 MiB ZIP). The downloaded archive contains 28 files; all 11 entries in `SHA256SUMS` were independently recomputed and matched.
-- This run selected **Nura edge** and **no UI**. The exported rootfs identifies itself as `Nura edge`, its APK repositories point at Alpine `edge`, and its installed `alpine-release` is `3.25.0-r0`. It is not the v24.12 / Alpine 3.21 Plasma build. The workflow pins pmbootstrap and the kmod aport revision, but currently clones the pmaports default branch without pinning its commit; future edge builds are therefore not fully reproducible. Nura documents edge as a rolling channel with less testing than stable releases.
-- Kernel payload: ARM zImage, Linux `3.4.113`, 4,140,520 bytes. Its SHA-256 matches the kernel embedded in both boot images. The exported modules report `3.4.113 SMP preempt mod_unload ARMv7` vermagic. The kernel config has built-in XZ kernel decompression, XZ initramfs decoding, ext4, loop devices, MMC block support, `CONFIG_LBDAF=y`, and `CONFIG_CMDLINE_EXTEND=y`.
-- Initramfs: XZ/ARM-BCJ, 2,216,276 bytes, 175 CPIO entries including the trailer. The extracted archive contains both USERDATA loop-root hooks and all required mount/loop/blkid/switch-root tools. All 57 ELF objects inspected have their declared dynamic dependencies and interpreters present; the extracted initramfs symlinks resolve. The local kmod and libkmod have no `DT_NEEDED libcrypto.so.3` dependency. The hook scripts pass shell syntax checks.
-- Root filesystem: `rootfs.tar.gz` is about 28.5 MB. `pmos-root.ext4` is 1 GiB, label `pmOS_root`, 4 KiB blocks. Its features are `has_journal ext_attr resize_inode dir_index filetype extent 64bit flex_bg sparse_super large_file huge_file dir_nlink extra_isize`; `metadata_csum`, `metadata_csum_seed`, and `orphan_file` are absent. CI ran read-only `e2fsck` and mounted the image read-only on the CI host successfully. This does not test mounting it with the phone's 3.4.113 kernel.
-- A deeper scan of the complete exported rootfs found one non-target executable: `usr/bin/qemu-arm-static` is a statically linked x86-64 host helper injected into the pmbootstrap chroot. The other 391 regular ELF files are 32-bit ARM, and their declared dynamic dependencies resolve. This host helper is not used by the handset and does not explain the historical reboot loops, but it should not ship in the target filesystem. Commit `405eb382de6c818c35da80ced5c3e7ee621207fe` adds an archive-wide ARM ELF architecture guard; commit `f17b78ad55ebcf7772c16bb987d891f149d489cc` excludes the helper from the exported rootfs. Run #218 subsequently validated the correction and its exported rootfs excludes the x86-64 helper; the #217 artifact itself still contains that host binary.
-- The rootfs also contains the optional `e2scrub` and `e2scrub_all` maintenance scripts from `e2fsprogs-extra`; both have a `/bin/bash` shebang, while Bash is not installed in this UI-none image. They are not linked into an OpenRC runlevel and are not called by the boot path, so this is not a boot blocker. Add the Bash package if these optional scrub commands are intended to be used on-device.
-- Both Android images are legacy header v0, page size 2,048, kernel address `0x10008000`, ramdisk address `0x11000000`, tags address `0x10000100`, and 6,361,088 bytes against the 8,388,608-byte BOOT partition (2,027,520 bytes of size margin). Kernel and ramdisk payload hashes, aligned payload boundaries, and the legacy SHA-1 header ID were independently checked.
-- **Important image-selection distinction:** `boot/boot.img` has only `buildvariant=userdebug`. With that command line the USERDATA loop-root hook intentionally remains inert, so this image does **not** activate the file-backed rootfs at `/data/pmos-root.ext4`. `boot/boot-loop-test.img` adds `pmos.rootfs=userdata`, which activates the hook that mounts the GT-I9500 USERDATA partition, attaches `pmos-root.ext4` as a loop device, and exposes its `pmOS_root` label to normal root discovery. The latter is the image matching the current file-backed-root design, but it is still only a **test candidate**, not a validated boot image.
-- Online compatibility cross-checks: the exported initramfs is version `3.12.9-r1`; its `init_functions.sh` uses `losetup --show -Pf --direct-io=on` and `losetup -d`, without the obsolete `-v` option from the Nura edge boot regression. It also reads `/usr/lib/os-release`, matching the later Nura fix for the missing `/etc/os-release` boot check. OpenRC was selected; the incompatible systemd-262/old-kernel warning does not apply to this OpenRC build. The known initramfs-extra/zstd regression does not apply because this image uses one XZ initramfs and no initramfs-extra archive. See [Nura's losetup boot-failure note](https://nura.eco/edge/2026/05/15/losetup-option-removal-leading-to-boot-failure/), [os-release boot-failure fix](https://nura.eco/edge/2026/10/10/etc-os-release-symlink-boot-broken/), [systemd 262 kernel requirement note](https://nura.eco/edge/2026/10/04/System-may-not-boot-on-kernels-older-than-7.2-with-recent-systemd-update/), and [AOSP legacy boot-header documentation](https://source.android.com/docs/core/architecture/bootloader/boot-image-header).
-- **Not proven:** no full kernel/initramfs boot was run in QEMU, no bootloader handoff/ATAG behaviour was observed on the handset, and no USERDATA mount/loop attach/switch-root operation was tested on the phone. The hard-coded USERDATA device path still depends on the previously read GT-I9500 partition map being correct. The earlier physical reboot-loop history remains unresolved.
+- Build #224 produced the ARMv7 Linux 3.4.113 kernel, Nura edge UI-none rootfs,
+  XZ initramfs, both Android legacy boot images and a 1 GiB ext4 image labeled
+  `pmOS_root`.
+- Both boot images are 6,363,136 bytes against the 8,388,608-byte BOOT
+  partition, leaving 2,025,472 bytes of static margin. The regular image
+  leaves USERDATA loop-root inactive; `boot-loop-test.img` adds
+  `pmos.rootfs=userdata`.
+- The rootfs ext4 feature list is
+  `has_journal ext_attr resize_inode dir_index filetype extent 64bit flex_bg sparse_super large_file huge_file dir_nlink extra_isize`.
+  `metadata_csum`, `metadata_csum_seed`, and `orphan_file` are absent.
+  The exact pinned 3.4.113 kernel source supports ext4 `64bit` but does not
+  advertise `metadata_csum` for read-write mounts. CI e2fsck and read-only
+  host mounting passed; target-kernel mounting has not been tested.
+- The historical TWRP audit summary records USERDATA p21 without `64bit` or
+  `metadata_csum`, and with
+  `has_journal ext_attr filetype needs_recovery extent flex_bg sparse_super large_file uninit_bg`.
+  The exact kernel feature masks support this recorded set. The raw TWRP
+  terminal transcript is not in the current file set; see
+  [the audit report](docs/audit-2026-12-07.md) for the evidence boundary.
+- [Kernel source audit #228](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47782388986)
+  passed, but it was audit-only and produced no boot artifact.
+- The standalone diagnostic builder previously created
+  `initramfs.cpio.xz` but referred to `.gz` in its checksum/archive/upload
+  steps. The current audit commit corrects these references; a fresh
+  diagnostic workflow run is required to validate the new bundle.
+- Build #224 used pmaports commit
+  `df6380571d9ae7d842191c521266e15ceae0c95b`; the workflow still clones the
+  moving pmaports default branch, so future builds are not fully reproducible.
 
-### Latest completed full build — pmbootstrap validation run #218 (2026-12-07)
+**Physical boot remains unverified.** BUILD #91 and diagnostic image #24 both
+caused reboot loops. Diagnostic image #24 did not mount USERDATA or invoke the
+production loop-root hook, so that hook cannot explain both failures. No
+successful postmarketOS boot or target-kernel USERDATA RW mount/loop-root test
+is confirmed. The exact reboot-loop cause remains unknown.
 
-- Workflow: [pmbootstrap validation #218](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47777993951).
-- Artifact: [gt-i9500-postmarketos-boot-assets](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47777993951/artifacts/16041536455), 74,889,608 bytes. The ZIP SHA-256 is `bf37eb787d4809f2c642cfb97f51cccd7f8e56cfddf7642f4411c5631be007c5`.
-- The workflow completed all 14 build and upload steps successfully, including the ARMv7 kernel, no-OpenSSL kmod, rootfs, initramfs, both legacy boot images, and ext4 image.
+**This repository is a development workspace, not a flashable release.**
+Do not flash either image. No phone partition was written during this audit.
+Preserve the original BOOT/RECOVERY backups, LineageOS and TWRP.
 
-The #218 archive was downloaded and independently inspected:
-
-- All 11 `SHA256SUMS` entries match.
-- The x86-64 host helper `usr/bin/qemu-arm-static` is absent from the exported rootfs.
-- All 391 regular ELF files in the rootfs and all 37 regular ELF files in the initramfs are ELF32, little-endian, `EM_ARM`; all declared `DT_NEEDED` libraries and ELF interpreters were found in their respective filesystem trees.
-- Both initramfs hooks are present. The standard `init_2nd.sh` sequence invokes `/hooks-extra` after `mount_subpartitions()` and before `wait_root_partition()`; `/hooks-cleanup` runs immediately before `switch_root`. This is the intended insertion point for the loop-root setup/cleanup.
-- The XZ initramfs has 175 CPIO entries including its trailer. Both boot images are 6,363,136 bytes, against the 8,388,608-byte BOOT partition.
-
-**MMC partition-count clarification:** the #218 kernel config has `CONFIG_MMC_BLOCK_MINORS=8`. The exact pinned Linux 3.4.113 Kconfig describes this as the number of consecutive minors reserved per MMC disk, with one for each partition plus one for the whole disk. However, the exact same kernel source explicitly supports partitions beyond that consecutive range. The MMC block driver sets `md->disk->flags = GENHD_FL_EXT_DEVT`; `disk_max_parts()` consequently returns `DISK_MAX_PARTS`, and `disk_part_scan_enabled()` permits the scan. `add_partition()` names the node with `dev_set_name(..., "%sp%d", ..., partno)` and calls `blk_alloc_devt()`, which allocates an extended device number using `BLOCK_EXT_MAJOR` (major 259) when the partition number exceeds `disk->minors`. `blk_lookup_devt()` also resolves such partitions. Therefore **the value 8 alone does not prove that `/dev/mmcblk0p21` is missing**; the previous claim that it limited the device to p1-p7 was incorrect.
-
-The temporary change to force `CONFIG_MMC_BLOCK_MINORS=32` and the corresponding >=22 assertions have been reverted. No conclusion about the historic reboot loops should be drawn from this setting. The actual existence of `/dev/mmcblk0p21` under this built kernel still needs runtime confirmation on the handset (or a sufficiently faithful kernel/device test).
-
-Sources: [exact Linux 3.4.113 MMC Kconfig](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/drivers/mmc/card/Kconfig), [exact MMC block driver](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/drivers/mmc/card/block.c), [exact block-layer extended-device-number implementation](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/block/genhd.c), and [Linux MMC minor-count explanation](https://cateee.net/lkddb/web-lkddb/MMC_BLOCK_MINORS.html).
-
-CI validation run #221 was cancelled during the kmod step after its temporary 32-minor kernel build had succeeded; no artifact was uploaded. The branch has since been restored to the original MMC setting. CI run #224 ([Kernel source audit](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47780593410)) completed successfully, but it only ran the initramfs-pruning regression test and audited the pinned LineageOS 16.0 kernel source/defconfig. It did not compile the kernel, build a rootfs, or produce boot assets. The restored MMC configuration was already used by full build #218, which remains the latest completed package build.
-
-**Safety status: packaging and static checks passed; handset boot is untested. Do not flash either image.** In particular, do not mistake the 2 MiB size margin or passing SHA-256 checks for proof that the Samsung bootloader will accept the image or that Linux will reach userspace.
+See [the 2026-12-07 source and artifact audit](docs/audit-2026-12-07.md),
+[device audit](docs/device-audit.md), and
+[CI artifact inventory](docs/ci-artifact-inventory.md).
 
 ## Device target
 

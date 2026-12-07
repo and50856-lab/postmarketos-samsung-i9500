@@ -1,6 +1,6 @@
 # GT-I9500 read-only device audit
 
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-07
 
 This document records the read-only facts used by the port. It is not a
 flashing guide. The collection script is
@@ -40,6 +40,36 @@ The Android ramdisk uses the Samsung by-name convention
 the authority for physical partition numbers; generic PIT tables or another
 Galaxy S4 model must not be substituted.
 
+## Historical USERDATA ext4 feature audit
+
+The chronological handoff (`Readme.txt`, section 25) records a read-only
+TWRP 3.1.1-0 `tune2fs` inspection of live `/dev/block/mmcblk0p21` on
+2026-12-03. The recorded feature list is:
+
+`has_journal ext_attr filetype needs_recovery extent flex_bg sparse_super large_file uninit_bg`
+
+The handoff records no `metadata_csum` and no `64bit`, 4096-byte blocks,
+2,344,956 filesystem blocks and 1,676,607 free blocks. The raw TWRP terminal
+transcript is not present in the current repository/file set; these values
+are a preserved historical audit summary, not a fresh device read.
+
+The filesystem size is 2,344,956 × 4096 = 9,604,939,776 bytes. The partition
+size is 18,759,680 × 512 = 9,604,956,160 bytes. The filesystem is 16,384
+bytes (four 4 KiB blocks) smaller than the partition; the old handoff's claim
+that the sizes “agree exactly” was inaccurate.
+
+The pinned kernel source supports the recorded p21 features: `EXT_ATTR` in
+the compat mask; `FILETYPE`, `RECOVER`, `EXTENTS`, and `FLEX_BG` in the
+incompat mask; and `SPARSE_SUPER`, `LARGE_FILE`, and `GDT_CSUM` (the
+`uninit_bg` feature) in the read-write RO_COMPAT mask. `CONFIG_JBD2=y`
+enables journal support. The same kernel supports the generated
+`pmOS_root` image's `64bit` feature but does not advertise `metadata_csum`
+for read-write mounts. This is source-level compatibility, not a runtime
+mount test.
+
+The CI USERDATA filesystem is a synthetic host fixture, not a byte-for-byte
+copy of p21 and not a test using the target kernel.
+
 ## Rootfs-on-USERDATA design
 
 The rootfs is stored as a regular ext4 image file on USERDATA, not as a
@@ -73,9 +103,10 @@ phone without a separate, explicit device-test decision and verified backup.
   again; the live partition SHA-256 matched the original backup. Confirmation
   of the latest reboot into LineageOS after this second restore remains
   pending.
-- Diagnostic images #34 and #36 passed static Android header, payload,
-  SHA-1 ID, kernel-config and 8 MiB size checks. They have not been
-  physically tested.
+- The latest full boot-assets artifact is pmbootstrap validation #224; it
+  passed static packaging checks but has not been physically boot-tested.
+- Historical diagnostic image #24 passed static packaging checks but its
+  physical attempt caused a reboot loop. The cause remains unresolved.
 
 No successful postmarketOS boot is confirmed. The cause of the physical
 reboot loops is unresolved.
@@ -89,10 +120,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\collect-device-inf
 ```
 
 The script locates ADB from PATH or the known Android Platform Tools
-installation, requires exactly one authorized device, captures system
-properties, kernel command line, CPU/memory, block-device names, sizes,
-filesystem metadata and by-name symlinks, and redacts the serial before
-writing the report. Review the generated report before sharing it.
+installation, requires exactly one authorized device, captures selected system properties, attempts to read the kernel command
+line, CPU/memory, block-device names and sizes, the current mount table, and
+by-name symlinks. It does not run `tune2fs`/`dumpe2fs` and does not collect
+on-disk ext4 superblock feature flags. The historical p21 feature summary
+above came from a separate TWRP audit recorded in `Readme.txt`, not from this
+ADB collector. The script redacts the serial before writing the report. Review the generated report before sharing it.
 
 Do not use `dd`, `flash_image`, `fastboot flash`, `parted`, `fdisk`
 write commands, `mkfs`, or recovery install actions as part of this audit.

@@ -16,6 +16,7 @@ on:
       - "device/testing/device-samsung-i9500/pmos-root-loop.sh"
       - "device/testing/device-samsung-i9500/pmos-root-loop-cleanup.sh"
       - "scripts/tests/test-i9500-loop-root.sh"
+      - "scripts/tests/check-i9500-ext4-compat.py"
       - ".github/workflows/i9500-loop-root-tests.yml"
 
 permissions:

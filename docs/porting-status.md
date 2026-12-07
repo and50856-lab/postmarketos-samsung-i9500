@@ -1,7 +1,41 @@
 # Porting status — Samsung Galaxy S4 GT-I9500
 
-Last reviewed: 2026-12-04  
+Last reviewed: 2026-12-07  
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
+
+## Current audit update — 2026-12-07
+
+- Latest complete pmbootstrap build: [run #224](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47780308855),
+  commit `9aa4b04876bf317a6ac35602e5aacc603ccb7c4b`. Artifact ID
+  `16042493471`, 74,892,513-byte ZIP, SHA-256
+  `257d54237423cd59dabc4964634bf01a38127ee219dfd8d3f23c29c4a25b3e7b`.
+- Run #224 built the ARMv7 Linux 3.4.113 kernel, Nura edge UI-none rootfs,
+  XZ initramfs, both Android legacy boot images and the 1 GiB ext4
+  `pmOS_root` image. Both boot images are 6,363,136 bytes against the
+  8,388,608-byte BOOT partition (2,025,472-byte static margin).
+- All 11 artifact checksum entries passed; static boot-header/payload,
+  ELF architecture/dependency, ext4 feature and host e2fsck checks passed.
+  The image is not boot-tested.
+- [Kernel source audit #228](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47782388986)
+  passed, but was audit-only and uploaded no boot artifact.
+- The historical TWRP audit summary records p21 features
+  `has_journal ext_attr filetype needs_recovery extent flex_bg sparse_super large_file uninit_bg`.
+  The exact pinned kernel's ext4 masks support these features; this is
+  source-level evidence, not a physical RW mount test.
+- The diagnostic builder emitted `initramfs.cpio.xz` while its final
+  checksum/archive/upload steps referenced `.gz`. This audit corrects the
+  paths; the diagnostic workflow must pass before the new bundle is counted.
+- The ADB collector records `/proc/mounts` but does not collect ext4
+  superblock flags. The separate TWRP feature summary is preserved in
+  `Readme.txt` section 25; its raw terminal transcript is not in the file set.
+- Build #224 used pmaports commit
+  `df6380571d9ae7d842191c521266e15ceae0c95b`, but the workflow still clones
+  the moving default branch. This is a reproducibility limitation.
+- BUILD #91 and diagnostic image #24 caused physical reboot loops. No
+  successful postmarketOS boot or target-kernel USERDATA mount is confirmed.
+  No phone partition was written during this audit.
+
+See [the 2026-12-07 audit report](audit-2026-12-07.md) for details.
 
 ## Current audit update — 2026-12-05
 

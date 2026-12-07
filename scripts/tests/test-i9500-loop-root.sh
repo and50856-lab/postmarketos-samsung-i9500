@@ -37,11 +37,15 @@ mkdir -p "$WORK/mnt-seed" "$WORK/mnt-hook" "$WORK/sysroot/usr/lib" "$WORK/fakebi
 printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
 printf 'NAME=postmarketOS-test\n' > "$WORK/sysroot/usr/lib/os-release"
 
-# Match the handset's USERDATA ext4 feature policy (no 64bit, no metadata_csum).
+# Synthetic host fixture: mirror p21's no-64bit/no-metadata_csum profile and
+# reject newer unsupported flags. This is not the live USERDATA filesystem and
+# does not execute the phone's 3.4.113 kernel.
 truncate -s 128M "$WORK/userdata.img"
 mkfs.ext4 -q -F -L I9500_USERDATA -O ^64bit,^metadata_csum "$WORK/userdata.img"
 USERDATA_FEATURES="$(dumpe2fs -h "$WORK/userdata.img" 2>/dev/null | sed -n "/^Filesystem features:/p")"
 [[ "$USERDATA_FEATURES" != *64bit* && "$USERDATA_FEATURES" != *metadata_csum* ]]
+[[ "$USERDATA_FEATURES" != *metadata_csum_seed* && "$USERDATA_FEATURES" != *orphan_file* ]]
+echo "Synthetic USERDATA fixture: $USERDATA_FEATURES"
 OUTER_LOOP="$(losetup --find --show "$WORK/userdata.img")"
 
 # The pinned GT-I9500 3.4.113 kernel supports ext4 64bit, but not metadata_csum.
@@ -49,6 +53,8 @@ truncate -s 32M "$WORK/rootfs.img"
 mkfs.ext4 -q -F -L pmOS_root -O 64bit,^metadata_csum "$WORK/rootfs.img"
 ROOTFS_FEATURES="$(dumpe2fs -h "$WORK/rootfs.img" 2>/dev/null | sed -n "/^Filesystem features:/p")"
 [[ "$ROOTFS_FEATURES" == *64bit* && "$ROOTFS_FEATURES" != *metadata_csum* ]]
+[[ "$ROOTFS_FEATURES" != *metadata_csum_seed* && "$ROOTFS_FEATURES" != *orphan_file* ]]
+echo "Synthetic pmOS_root fixture: $ROOTFS_FEATURES"
 [[ "$(blkid -p -s TYPE -o value "$WORK/rootfs.img")" == ext4 ]]
 [[ "$(blkid -p -s LABEL -o value "$WORK/rootfs.img")" == pmOS_root ]]
 

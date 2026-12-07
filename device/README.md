@@ -53,21 +53,25 @@ to removable microSD even when loop-root activation is not requested.
 
 ## Verified CI milestones
 
-- Kernel source audit #164 passed against the immutable kernel commit.
-- Kernel APKBUILD checksum validation #27 passed.
-- Standalone ARMv7 kernel build #30 passed with the pinned Linaro GCC 5.5
-  hard-float toolchain.
-- USERDATA loop-root integration test #35 passed, including nested loop/ext4
-  handling, label discovery, cleanup mount movement, failure paths, and
-  removable-only VFAT logging.
-- No-UI pmbootstrap build #127 passed and exported the ARMv7 kernel, genuine
-  postmarketOS rootfs, initramfs, ext4 rootfs image and statically checked
-  Android boot assets.
-- Diagnostic boot-image workflows #34 and #36 passed static header, payload,
-  SHA-1 ID and 8 MiB BOOT-size checks. These images have not been physically
-  tested.
-- Latest full Plasma rootfs run #108 and no-UI pmbootstrap validation #153
-  were in progress at the last status check; do not count them as passed.
+- Latest complete pmbootstrap validation #224 passed: ARMv7 kernel, Nura edge
+  UI-none rootfs, XZ initramfs, ext4 rootfs image, both legacy Android boot
+  images and static packaging checks. Artifact #16042493471; 6,363,136-byte
+  boot images with 2,025,472 bytes of BOOT-partition margin.
+- Kernel source audit #228 passed against the immutable Exynos5410 source
+  commit; it was audit-only and produced no new artifact.
+- USERDATA loop-root integration workflow #24 passed on the CI host with
+  nested ext4/loop devices, cleanup, failure paths and removable-only logging.
+  This is not a test on the handset's kernel.
+- Plasma X11 QEMU/Xvfb probe #17 passed with 479 ARMv7/OpenRC packages. This
+  does not validate the GT-I9500 framebuffer, PowerVR GPU or touchscreen.
+- Historical diagnostic image #24 passed static packaging checks but its
+  physical test caused a reboot loop. The current XZ diagnostic builder
+  filename mismatch is corrected in the audit commit; a fresh CI run is
+  required to validate the updated diagnostic bundle.
+- The 2026-12-03 TWRP audit summary records the p21 ext4 feature set; see
+  [the read-only device audit](../docs/device-audit.md). The raw terminal
+  transcript is not present in the current file set.
+
 
 See [the CI artifact inventory](../docs/ci-artifact-inventory.md) and
 [porting status](../docs/porting-status.md) for run links and artifact details.
@@ -75,10 +79,11 @@ See [the CI artifact inventory](../docs/ci-artifact-inventory.md) and
 ## Physical test status and safety
 
 BUILD #91 and diagnostic image #24 were physically attempted and both caused
-reboot loops; neither reached a successful postmarketOS userspace. BOOT p9
-was restored after each attempt and the latest restored partition matched the
-original backup SHA-256. Confirmation of the latest reboot into LineageOS
-after the #24 restore remains pending.
+reboot loops; neither produced a confirmed successful postmarketOS userspace.
+The diagnostic image #24 did not mount USERDATA or invoke the production
+loop-root hook, so the USERDATA hook cannot explain both failures. BOOT p9 was
+restored after the attempts and its hash matched the original backup. The
+precise reboot-loop cause remains unknown.
 
 No successful postmarketOS boot is confirmed. No CI workflow flashes or
 writes handset partitions. The USERDATA hook has only been exercised in host

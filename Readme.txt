@@ -1,73 +1,33 @@
 POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 61 is the latest update)
+CURRENT VERIFIED STATUS (section 68 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
-- BUILD #91 and diagnostic image #24 both produced physical reboot-loop
-  symptoms; no successful postmarketOS boot is confirmed. Diagnostic image
-  #24's exact write/read-back hash was verified, but the handset repeatedly
-  flashed the Samsung logo and never displayed the diagnostic shell.
-- After diagnostic image #24 failed, the user restored original BOOT p9 from
-  /external_sd/I9500_BACKUP/BOOT.img. The live BOOT p9 SHA-256 matched the
-  original backup hash e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45.
-  The user is rebooting the restored phone; confirmation of this latest
-  reboot is pending. Earlier restoration after BUILD #91 had booted LineageOS.
-  RECOVERY p10 and USERDATA p21 were not written, formatted or erased.
-- The exact pinned kernel source supports the ext4 64bit on-disk feature even
-  though the CPU and userspace are 32-bit ARMv7. This feature is not ARM64.
-  The same source does not advertise metadata_csum as supported for
-  read-write ext4 mounts. The generated pmOS_root image therefore disables
-  metadata_csum; retaining ext4 64bit is valid for this kernel.
-- The USERDATA loop-root hook fails closed, validates the rootfs image
-  without polluting blkid's cache, and confirms that the exact postmarketOS
-  root-label lookup resolves to the loop block device.
-- The cleanup hook makes the initramfs mount tree recursively private before
-  moving USERDATA under /sysroot; this is required for MS_MOVE when the
-  previous parent mount is shared.
-- GT-I9500 USERDATA loop-root integration CI passed: workflow run #24
-  (47174413610). It exercised real ext4/nested loop devices and a real
-  loop-backed FAT32 filesystem, including persistent boot-log write/readback.
-- Full pmbootstrap validation run #120 passed: ARMv7 kernel, genuine postmarketOS
-  rootfs, LZMA initramfs, 8 MiB Android boot-image packaging and static handoff
-  audit. Run #120 artifact is the current base for diagnostic image #28.
-- Full pmbootstrap validation run #123 passed after the production boot-log
-  hook was changed to scan only removable MMC. The updated device APK checksum,
-  ARMv7 kernel, genuine rootfs, LZMA initramfs, ext4 rootfs image and static
-  Android boot-image handoff all passed. Artifact #15815229562 is 84,414,691
-  bytes (ZIP SHA-256 9e35afade7e08ab16462a45b17ae056f7feb170bd3172524d6748ccbc631750a).
-  The generated boot.img is 7,782,400 bytes, leaving 606,208 bytes in BOOT p9.
-  Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47282133296
-- Standalone diagnostic Android boot image workflow #29 passed and was
-  rebuilt from the exact #123 kernel artifact. Artifact #15816965789 contains
-  a 5,445,632-byte legacy boot image (2,942,976 bytes of BOOT margin), an
-  early-userspace logger and SOURCE-BUILD.txt with the source run ID and
-  kernel SHA-256. Static packaging passed; the handset has not boot-tested it.
-  The diagnostic initramfs never mounts or writes eMMC/USERDATA.
-- KDE Plasma Desktop X11 package/runtime probes #14 and #17 passed under QEMU:
-  Xorg and KWin work on Xvfb; #17 also kept plasmashell alive alongside KWin for
-  20 seconds. The v24.12 ARMv7/OpenRC package set with explicit plasma-desktop
-  is 479 packages / 1.4 GiB. Seven ELF targets and 189 ARM ELF objects passed
-  recursive dependency checks. Artifact #15817459085:
-  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47287520862/artifacts/15817459085
-  This is a virtual-display smoke test, not a GT-I9500 framebuffer/GPU/input
-  test or a bootable rootfs artifact.
-- The production USERDATA loop-root hook now discovers removable MMC devices
-  by checking sysfs removable=1, then attempts VFAT partitions only on those
-  devices. It no longer trusts a hard-coded /dev/mmcblk1p1 path. Integration
-  workflow #31 passed, including a test with FAT-formatted fake eMMC and
-  removable microSD loop devices: the logger wrote only to the removable one.
-- The logger only works after Linux reaches the initramfs hook and the FAT32
-  card can be mounted. It cannot create a file if the bootloader rejects the
-  image, the kernel fails before early userspace, or the card is unavailable.
-  The physical boot-loop cause remains unknown.
-- No phone partition has been written since original BOOT p9 was restored.
-  Do not flash the updated image until the new kernel build and all static
-  checks have passed and a new physical test is separately approved.
-- Read sections 42–53 for the latest build, diagnostic image, boot-loop,
-  kernel/ext4 compatibility, persistent boot logging and checksum investigation. Older
-  sections preserve history and may contain superseded status.
+- Latest complete build: pmbootstrap validation #224, commit
+  9aa4b04876bf317a6ac35602e5aacc603ccb7c4b. Artifact #16042493471,
+  74,892,513 bytes; ZIP SHA-256
+  257d54237423cd59dabc4964634bf01a38127ee219dfd8d3f23c29c4a25b3e7b.
+- Build #224 created the ARMv7 kernel, Nura edge UI-none rootfs, XZ initramfs,
+  both Android legacy boot images and a 1 GiB ext4 pmOS_root image. Both boot
+  images are 6,363,136 bytes and fit the 8 MiB BOOT partition with
+  2,025,472 bytes of static margin. They are packaging-only, not boot-tested.
+- Kernel source audit #228 passed but produced no artifact.
+- The historical TWRP audit summary records USERDATA p21 as ext4 without
+  64bit or metadata_csum. Its recorded features are
+  has_journal ext_attr filetype needs_recovery extent flex_bg sparse_super
+  large_file uninit_bg. The exact pinned kernel source supports this feature
+  set. The raw TWRP terminal transcript is not present in the current file
+  set; see section 25 and docs/audit-2026-12-07.md for the evidence boundary.
+- BUILD #91 and diagnostic image #24 caused physical reboot loops. Diagnostic
+  image #24 did not mount USERDATA or invoke the production loop-root hook.
+  The cause remains unresolved; no successful postmarketOS boot is confirmed.
+- The diagnostic builder's XZ/GZ filename mismatch is corrected in the
+  current audit commit. A fresh diagnostic workflow run is still required.
+- The original BOOT p9 restore hash matched the recorded backup hash. No phone
+  partition has been written during this audit; RECOVERY p10 and USERDATA p21
+  remain untouched by these CI builds.
 
 PURPOSE
 This file is a compact handoff for continuing the project in a new ChatGPT chat.
@@ -993,10 +953,7 @@ NEXT SAFE MILESTONE AFTER BUILD #69
 - tune2fs reports filesystem revision 1 (dynamic), state clean, 4096-byte
   blocks, 2,344,956 total blocks and 1,676,607 free blocks. Feature flags:
   has_journal ext_attr filetype needs_recovery extent flex_bg sparse_super
-  large_file uninit_bg. The live USERDATA feature list does not include
-  metadata_csum or 64bit. This is a promising compatibility match for the
-  downstream Linux 3.4.113 ext4 implementation, but it is not a successful
-  mount test using that kernel.
+  large_file uninit_bg. The recorded live USERDATA feature list does not include metadata_csum or 64bit. The exact pinned kernel feature masks support the listed features, but this is not a successful mount test using that kernel. The raw TWRP terminal transcript is not preserved in the current file set; these values are the contemporaneous project-handoff summary.
 - TWRP sysfs reports /sys/block/mmcblk0/mmcblk0p21/size = 18,759,680 sectors.
   At 512 bytes per sector this is 9,604,956,160 bytes (about 8.94 GiB).
   The whole eMMC reports /sys/block/mmcblk0/size = 30,777,344 sectors
@@ -1039,9 +996,10 @@ NEXT SAFE MILESTONE AFTER BUILD #69
   mmcblk0p20: 2,830,336 blocks;
   mmcblk0p21 USERDATA: 9,379,840 blocks = 9,604,956,160 bytes
   (about 8.94 GiB).
-- The USERDATA block count agrees exactly with the previously recorded
-  sysfs sector count (18,759,680 sectors x 512 bytes) and the tune2fs
-  filesystem block count (2,344,956 x 4096 bytes).
+- The partition size is 18,759,680 sectors x 512 bytes = 9,604,956,160 bytes.
+The tune2fs filesystem block count is 2,344,956 x 4096 bytes =
+9,604,939,776 bytes, 16,384 bytes (four 4 KiB blocks) smaller than the
+partition. The previous phrase “agrees exactly” was inaccurate.
 - This output establishes the partition inventory and size correspondence,
   but the numeric BOOT/RECOVERY mapping is still provisional until the
   actual by-name symlinks are resolved. Do not assume p9/p10 solely from
@@ -1545,8 +1503,7 @@ RO_COMPAT feature list does not include metadata_csum. BUILD #91's rootfs
 image was deliberately created without metadata_csum, and its recorded
 feature set is compatible with the supported list; the earlier BUILD #87
 metadata_csum failure should therefore not be assumed to explain BUILD #91.
-The USERDATA ext4 filesystem was also inspected in TWRP and reported without
-metadata_csum or 64bit.
+The historical TWRP audit summary in section 25 reports USERDATA without metadata_csum or 64bit. The raw terminal transcript is not preserved in the current file set, so do not describe this as a fresh re-read.
 
 This lowers the likelihood of the previously identified ext4 metadata-checksum
 problem, but it does not prove that the kernel successfully mounted USERDATA
@@ -1659,11 +1616,7 @@ Ubuntu GitHub Actions runner. It checks:
    wrong rootfs label, symlinked rootfs file and losetup failure are fatal and
    clean up mounts/loop devices.
 
-The filesystem fixture mirrors the target feature constraints:
-- USERDATA fixture: ext4 without 64bit and without metadata_csum, matching the
-  observed handset USERDATA feature set;
-- rootfs fixture: ext4 with 64bit enabled but metadata_csum disabled, matching
-  the BUILD #91 rootfs feature policy and the pinned kernel's feature support.
+The integration test uses synthetic host ext4 fixtures. The USERDATA fixture excludes 64bit and metadata_csum, matching the two compatibility-relevant constraints in the historical TWRP audit summary; it is not a byte-for-byte copy of the handset filesystem. The rootfs fixture uses 64bit but disables metadata_csum, matching the generated pmOS_root policy and pinned kernel feature support.
 
 The separate compatibility check fetches exact kernel commit
 `aa57b6327ea617be33c9f14007fa6acde2a53469` from
@@ -3668,3 +3621,76 @@ SECTION 67 — RUN 173 BOOT OVERFLOW AND NO-FDE INITRAMFS CORRECTION (2026-12-06
   the size fix is a hypothesis under CI validation, not a successful build.
 - No phone partition was written, formatted or flashed. Static BOOT fit does
   not prove that the bootloader accepts the image or that postmarketOS boots.
+
+
+## 68. 2026-12-07 — Full build #224, source audit #228 and file-by-file corrections
+
+### Latest complete artifact
+
+- Full pmbootstrap validation run #224:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47780308855
+- Build commit: `9aa4b04876bf317a6ac35602e5aacc603ccb7c4b`.
+- Artifact ID: `16042493471`; ZIP size 74,892,513 bytes; SHA-256:
+  `257d54237423cd59dabc4964634bf01a38127ee219dfd8d3f23c29c4a25b3e7b`.
+- All 11 SHA256SUMS entries were independently recomputed and matched.
+  The archive contains 28 files.
+- Kernel zImage: 4,142,528 bytes; initramfs: 2,216,276 bytes.
+  Android legacy boot images: 6,363,136 bytes each, against the
+  8,388,608-byte BOOT p9 capacity (2,025,472-byte static margin).
+- Rootfs image: 1,073,741,824 bytes, ext4 label `pmOS_root`, 4096-byte
+  blocks. Features:
+  `has_journal ext_attr resize_inode dir_index filetype extent 64bit flex_bg sparse_super large_file huge_file dir_nlink extra_isize`.
+  `metadata_csum`, `metadata_csum_seed`, and `orphan_file` are absent.
+  Host e2fsck and read-only host mount passed.
+- The artifact is Nura edge with UI-none, not the KDE Plasma Desktop image.
+  Plasma X11 remains a separate QEMU/Xvfb userspace smoke test.
+- Build #224 used pmaports commit
+  `df6380571d9ae7d842191c521266e15ceae0c95b`; the workflow still clones
+  the moving default branch, so this part of the build is not fully pinned.
+
+### Source audit and ext4 compatibility
+
+- Kernel source audit #228 passed:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47782388986
+  It was audit-only and did not produce a new boot artifact.
+- The exact pinned kernel source supports the recorded p21 features:
+  EXT_ATTR; FILETYPE, RECOVER, EXTENTS and FLEX_BG; SPARSE_SUPER,
+  LARGE_FILE and GDT_CSUM (`uninit_bg`). `CONFIG_JBD2=y`.
+- The generated rootfs image uses ext4 `64bit`, which this 32-bit ARM kernel
+  supports. The kernel does not advertise `metadata_csum` for read-write
+  mounts, and the generated rootfs disables it.
+- The historical TWRP audit summary records p21 as:
+  `has_journal ext_attr filetype needs_recovery extent flex_bg sparse_super large_file uninit_bg`,
+  without `64bit` or `metadata_csum`. The raw TWRP terminal transcript is
+  not present in the currently available file set; treat this as a preserved
+  historical observation, not a fresh device read.
+- p21's recorded filesystem size is 9,604,939,776 bytes; its partition is
+  9,604,956,160 bytes. The filesystem is 16,384 bytes (four 4 KiB blocks)
+  smaller than the partition; it does not match exactly.
+- The CI USERDATA image is a synthetic host fixture. The integration test
+  validates hook behavior with host loop/ext4 devices and checks source-level
+  feature masks; it does not boot or mount with the handset's 3.4.113 kernel.
+
+### Diagnostic pipeline defect found and corrected
+
+- `scripts/build-debug-initramfs.sh` correctly generated
+  `initramfs.cpio.xz`, but its final SHA256/tar/list commands still expected
+  `initramfs.cpio.gz`. The diagnostic workflow repeated the same stale
+  `.gz` references in packaging and artifact upload.
+- The current audit commit changes these references to `.xz`. The fresh
+  diagnostic workflow result must pass before the updated bundle is counted.
+- The ADB collector only records `/proc/mounts`; it does not collect ext4
+  superblock feature flags. The device-audit documentation now distinguishes
+  the collector from the separate historical TWRP audit summary.
+
+### Physical status and safety
+
+- BUILD #91 and diagnostic image #24 caused reboot loops. The diagnostic
+  image #24 did not mount USERDATA or run the production USERDATA loop-root
+  hook, so that hook cannot explain both physical failures.
+- No successful postmarketOS boot, target-kernel USERDATA RW mount, loop
+  attach, root discovery or switch_root has been confirmed. No single
+  reboot-loop cause is established.
+- No phone partition was written, formatted or flashed during this audit.
+  Preserve the original BOOT/RECOVERY backups, LineageOS and TWRP. Any future
+  physical test requires separate explicit approval.
