@@ -93,7 +93,13 @@ jobs:
       - name: Fetch current pmaports and overlay local device packages
         run: |
           set -euo pipefail
-          git clone --depth=1 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
+          PMAPORTS_REV="df6380571d9ae7d842191c521266e15ceae0c95b"
+          git init "$RUNNER_TEMP/pmaports"
+          git -C "$RUNNER_TEMP/pmaports" remote add origin https://gitlab.nura.eco/nura/pmaports.git
+          git -C "$RUNNER_TEMP/pmaports" fetch --no-tags --depth=1 origin "$PMAPORTS_REV"
+          git -C "$RUNNER_TEMP/pmaports" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" = "$PMAPORTS_REV"
+          echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
           # kmod is an Alpine aports package, not a pmaports package.
           # Vendor a pinned upstream APKBUILD, then disable PKCS#7/OpenSSL locally.
           ALPINE_APORTS_COMMIT="a535a9c07f310bf25aef7f958c0d334b648263eb"
