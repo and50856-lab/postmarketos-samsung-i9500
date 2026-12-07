@@ -780,6 +780,10 @@ jobs:
             echo "ERROR: kmod APKBUILD still enables OpenSSL"
             exit 1
           fi
+          echo "Preparing writable ARMv7 ccache temporary directory"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build_init --buildroot armv7
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" chroot --buildroot armv7 -- sh -c 'test -d /mnt/pmbootstrap/ccache || { echo "pmbootstrap ccache mount is missing"; exit 1; }; mkdir -p /mnt/pmbootstrap/ccache/tmp; chown pmos:pmos /mnt/pmbootstrap/ccache/tmp; chmod 1777 /mnt/pmbootstrap/ccache/tmp; stat -c "owner=%u:%g mode=%a path=%n" /mnt/pmbootstrap/ccache/tmp'
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" chroot --buildroot armv7 --user -- sh -c 'test -w /mnt/pmbootstrap/ccache/tmp && : > /mnt/pmbootstrap/ccache/tmp/.pmos-write-test && rm /mnt/pmbootstrap/ccache/tmp/.pmos-write-test'
           if ! timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kmod; then
             echo "=== pmbootstrap kmod build log (last 300 lines) ==="
             tail -n 300 "$RUNNER_TEMP/pmb-work/log.txt" || true
