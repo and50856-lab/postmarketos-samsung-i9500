@@ -98,3 +98,17 @@ explicit authorization. Preserve the original backups, LineageOS and TWRP.
 - [Alpine v3.21 ARMv7 util-linux package split](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/util-linux-misc)
 - [Alpine v3.21 ARMv7 losetup package](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/losetup)
 - [util-linux mount manual](https://man7.org/linux/man-pages/man8/mount.8.html)
+
+## Latest diagnostics and unresolved boot loop — 2026-12-07
+
+Kernel source audit #229, USERDATA loop-root tests #37 and diagnostic image
+#54 all passed CI. Diagnostic artifact #16050064099 is static-only and has
+not been physically boot-tested. It records current dmesg and previous
+`/proc/last_kmsg` when available, with optional removable FAT32 microSD
+logging; it does not mount/write eMMC, USERDATA, BOOT or RECOVERY.
+
+Build #91's physical test used the USERDATA loop-root image. Diagnostic #24
+did not mount USERDATA and also reboot-looped, so the production loop-root
+hook cannot be the common cause. The actual bootloader ATAG/register handoff
+and early kernel output remain unobserved. See
+[the boot-loop analysis](../docs/boot-loop-analysis-2026-12-07.md).

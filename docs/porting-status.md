@@ -285,3 +285,27 @@ The package build merges `kernel/config-postmarketos.fragment`. CI verifies that
 ## Safety
 
 Do not flash any kernel, boot image, recovery image or rootfs from this repository. Preserve the current LineageOS/TWRP installation and original backups. A successful CI build is not proof of handset bootability.
+
+## Latest validation and physical boot investigation — 2026-12-07
+
+- Kernel source audit #229 passed:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47799757055
+- USERDATA loop-root tests #37 passed:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47799756812
+- Diagnostic image #54 passed static build/packaging:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47801230978
+  Artifact #16050064099, 21,950,098 bytes, SHA-256
+  `52431df512121b93122e696a8465c58818b9beabf9e0e20b812340c27063c941`.
+- The updated diagnostic captures current `dmesg` and previous
+  `/proc/last_kmsg` when available, optionally appending to removable FAT32
+  microSD. It does not mount/write eMMC partitions.
+- Build #91 and diagnostic image #24 both reboot-looped physically. #91 used
+  USERDATA loop-root; #24 did not touch USERDATA. The latter rules out the
+  production loop-root hook as the common cause. See
+  [boot-loop analysis](boot-loop-analysis-2026-12-07.md).
+- Legacy boot-header geometry matches the public LineageOS i9500 build
+  convention. Actual bootloader r1/r2/ATAG handoff and early kernel output
+  remain unobserved. Old defconfig lacked `CONFIG_DEBUG_LL`.
+- No successful postmarketOS boot is confirmed. Diagnostic image #54 has not
+  been physically tested. No phone eMMC partition was written during this
+  audit.

@@ -2,7 +2,7 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-07
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 68 is the latest update)
+CURRENT VERIFIED STATUS (section 69 is the latest update)
 - Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
   hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
 - Latest complete build: pmbootstrap validation #224, commit
@@ -23,8 +23,10 @@ CURRENT VERIFIED STATUS (section 68 is the latest update)
 - BUILD #91 and diagnostic image #24 caused physical reboot loops. Diagnostic
   image #24 did not mount USERDATA or invoke the production loop-root hook.
   The cause remains unresolved; no successful postmarketOS boot is confirmed.
-- The diagnostic builder's XZ/GZ filename mismatch is corrected in the
-  current audit commit. A fresh diagnostic workflow run is still required.
+- Diagnostic image #54 passed static packaging; artifact #16050064099.
+  It captures current dmesg and previous /proc/last_kmsg when available,
+  writing only to an optional removable FAT32 microSD. It has not been
+  physically boot-tested.
 - The original BOOT p9 restore hash matched the recorded backup hash. No phone
   partition has been written during this audit; RECOVERY p10 and USERDATA p21
   remain untouched by these CI builds.
@@ -3694,3 +3696,46 @@ SECTION 67 — RUN 173 BOOT OVERFLOW AND NO-FDE INITRAMFS CORRECTION (2026-12-06
 - No phone partition was written, formatted or flashed during this audit.
   Preserve the original BOOT/RECOVERY backups, LineageOS and TWRP. Any future
   physical test requires separate explicit approval.
+
+## 69. 2026-12-07 — Boot-loop comparison, ARM handoff and diagnostic image #54
+
+See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
+
+- Build #91 physical test: run 47089960037, commit
+  246d5072ad3cbc031cc668ec1cbb42eb452c60b4. The tested
+  `boot-loop-test.img` had `pmos.rootfs=userdata`, size 7,759,872 bytes,
+  and caused a reboot loop. The USERDATA hook in that historical build was
+  fail-open; the current hook is fail-closed and host-tested.
+- Diagnostic #24 physical test: run 47167813367, commit
+  aa43b89824f91885888ac624e51139948cad2933. It reused the kernel from
+  pmbootstrap run #106 (47166151588), used a standalone gzip BusyBox initramfs,
+  did not mount USERDATA and still reboot-looped. Thus the USERDATA hook
+  cannot explain both failures.
+- Both old attempts used kernel source
+  aa57b6327ea617be33c9f14007fa6acde2a53469 and old config fragment
+  3a85ea1fa5b70010020705a4a7ce1df22afe6122. Build #91 used LZMA
+  initramfs with CONFIG_RD_LZMA=y; diagnostic #24 used gzip with
+  CONFIG_RD_GZIP=y. Neither old compression format was unsupported by the
+  old defconfig.
+- The generated header geometry matches the public LineageOS i9500
+  BoardConfig and classic mkbootimg defaults: base 0x10000000, page size
+  2048, kernel 0x10008000, ramdisk 0x11000000, tags 0x10000100.
+- The pinned kernel uses MACHINE_START(UNIVERSAL5410), machine type 9999,
+  atag_offset 0x100, and PLAT_PHYS_OFFSET 0x40000000. The bootloader's actual
+  r1 machine ID, r2 ATAG pointer and memory map during the failed boots were
+  not captured. The saved Android audit reports Hardware UNIVERSAL5410,
+  ro.boot.hardware=universal5410 and ro.boot.console=ttySAC2.
+- Old defconfig had CONFIG_DEBUG_LL unset, CONFIG_PANIC_TIMEOUT=5 and
+  CONFIG_S3C2410_WATCHDOG=y. Diagnostic #24's header requested panic=0, but
+  the failed boot's actual /proc/cmdline was not captured. No exact cause is
+  established.
+- Kernel source audit #229 and loop-root tests #37 passed. Diagnostic image
+  #54 passed static packaging: run 47801230978, artifact #16050064099,
+  21,950,098 bytes, SHA-256
+  52431df512121b93122e696a8465c58818b9beabf9e0e20b812340c27063c941.
+  It logs current dmesg and previous /proc/last_kmsg when available, and
+  optionally appends to a removable FAT32 microSD. It does not mount/write
+  eMMC, USERDATA, BOOT or RECOVERY. It has not been physically tested.
+- No phone eMMC partition was written, formatted or flashed during this audit.
+  The exact reboot-loop cause remains unknown; no new physical test is
+  authorized by this documentation update.

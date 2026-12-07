@@ -4,6 +4,26 @@ Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx
 
 **Latest complete build:** [pmbootstrap validation #224](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47780308855), commit `9aa4b04876bf317a6ac35602e5aacc603ccb7c4b`. Artifact #16042493471 is a 74,892,513-byte ZIP with SHA-256 `257d54237423cd59dabc4964634bf01a38127ee219dfd8d3f23c29c4a25b3e7b`. It contains 28 files; all 11 `SHA256SUMS` entries were independently verified.
 
+
+## Latest CI and boot-loop audit — 2026-12-07
+
+- Kernel source audit #229 and USERDATA loop-root tests #37 passed on commit
+  `cd12f97e5d98a8fd154873621a8b5a30c413c200`.
+- Diagnostic image #54 passed static packaging on commit
+  `8374360bd42edc1859fbbc470a4c77f1397ec3bd`. Artifact #16050064099
+  (21,950,098 bytes), SHA-256
+  `52431df512121b93122e696a8465c58818b9beabf9e0e20b812340c27063c941`.
+- The diagnostic initramfs records current `dmesg` and copies
+  `/proc/last_kmsg` if available. It can append the log to a removable
+  FAT32 microSD; it does not mount or write eMMC, USERDATA, BOOT or RECOVERY.
+- Comparing failed physical attempts #91 and diagnostic #24 shows that
+  USERDATA loop-root cannot be the common cause: diagnostic #24 never mounted
+  USERDATA. The shared failure area is still kernel/bootloader handoff or
+  early kernel/initramfs execution; no exact cause is proven.
+- See [the boot-loop and ARM handoff analysis](docs/boot-loop-analysis-2026-12-07.md).
+  **No physical boot test was performed for diagnostic image #54.**
+
+
 ## Current build and audit snapshot — 2026-12-07
 
 - Build #224 produced the ARMv7 Linux 3.4.113 kernel, Nura edge UI-none rootfs,

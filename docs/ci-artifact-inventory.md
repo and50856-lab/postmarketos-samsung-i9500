@@ -213,3 +213,21 @@ The live audit confirms BOOT and RECOVERY are each 8 MiB. Run #123 reproducibly 
 - A successful physical postmarketOS boot.
 
 A green CI run means its listed build checks passed. It does not mean the phone has booted postmarketOS.
+
+## Latest CI follow-up — 2026-12-07
+
+| Workflow | Result | Notes |
+|---|---|---|
+| [Kernel source audit #229](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47799757055) | Success | Exact pinned kernel source/config and initramfs-pruning checks. |
+| [USERDATA loop-root tests #37](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47799756812) | Success | Host synthetic ext4/loop integration and full recorded p21 feature-mask checks. |
+| [Diagnostic image #54](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47801230978) | Success (static) | Artifact #16050064099; 21,950,098 bytes; SHA-256 `52431df512121b93122e696a8465c58818b9beabf9e0e20b812340c27063c941`. Captures current dmesg and previous `/proc/last_kmsg` when available; optional removable microSD logging. |
+
+The diagnostic initramfs never mounts or writes eMMC, USERDATA, BOOT or
+RECOVERY. It may mount a removable FAT32 microSD read-write solely to append
+`/pmOS-boot-log.txt`; it does not change other files on that card. Static
+CI does not prove a physical boot.
+
+The physical boot-loop comparison is documented in
+[boot-loop analysis](boot-loop-analysis-2026-12-07.md). Build #91 used
+USERDATA loop-root, but diagnostic #24 reboot-looped without touching
+USERDATA, so the hook cannot explain both failures.

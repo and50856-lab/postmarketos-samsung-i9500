@@ -59,3 +59,25 @@ workflow run is required to validate the corrected bundle.
 See [Readme.txt](../Readme.txt) for the chronological handoff and
 [the 2026-12-07 audit report](../docs/audit-2026-12-07.md) for the full
 source/artifact review.
+
+## ARM boot handoff and early diagnostics
+
+The pinned source selects `MACHINE_START(UNIVERSAL5410)` (machine type
+9999), `.atag_offset=0x100`, and `PLAT_PHYS_OFFSET=0x40000000`.
+The public LineageOS i9500 BoardConfig uses Android header base
+`0x10000000` and 2048-byte pages; the generated legacy header follows the
+classic mkbootimg offsets. The bootloader's actual `r1` machine ID, `r2`
+ATAG pointer and memory map were not captured during the failed physical
+attempts. The saved Android audit identifies `Hardware: UNIVERSAL5410`
+and `ro.boot.console=ttySAC2`, but those do not replace a failed-boot
+handoff trace.
+
+The older defconfig lacked `CONFIG_DEBUG_LL`, had
+`CONFIG_PANIC_TIMEOUT=5`, and enabled `CONFIG_S3C2410_WATCHDOG`. Thus
+early UART diagnostics before the normal Samsung serial driver were not
+available. Android persistent RAM console support exists and can expose
+`/proc/last_kmsg`; diagnostic image #54 now copies it when available to
+removable microSD. This diagnostic passed static CI only; no physical boot
+is confirmed.
+
+See [the boot-loop analysis](../docs/boot-loop-analysis-2026-12-07.md).

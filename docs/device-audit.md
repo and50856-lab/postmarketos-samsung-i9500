@@ -139,3 +139,27 @@ Never read or expose EFS contents, modem identity data, or personal files.
 - Preserve the original BOOT/RECOVERY backups, LineageOS and TWRP.
 - Treat every generated boot image as not-for-flashing until a separate,
   explicit device-test plan is approved.
+
+## Boot identity and handoff evidence — 2026-12-07
+
+The saved Android audit reports `Hardware: UNIVERSAL5410`,
+`ro.boot.hardware=universal5410` and `ro.boot.console=ttySAC2`. This
+confirms the currently installed ROM selects the UNIVERSAL5410 machine
+descriptor and uses the expected Samsung UART console. It does not capture
+the bootloader's numeric `r1` or physical ATAG pointer `r2` for a failed
+postmarketOS boot.
+
+The pinned kernel has `MACHINE_START(UNIVERSAL5410)` (machine type 9999),
+`.atag_offset=0x100`, and `PLAT_PHYS_OFFSET=0x40000000`. The public
+LineageOS i9500 BoardConfig uses `BOARD_KERNEL_BASE=0x10000000` and
+2048-byte pages; the generated legacy header follows that board configuration
+and classic mkbootimg defaults. The bootloader's address translation and
+actual ATAG placement remain unobserved.
+
+The old defconfig did not enable `CONFIG_DEBUG_LL`, so early UART output
+before the normal Samsung serial driver was unavailable. It did enable
+Android persistent RAM console support; the source can expose
+`/proc/last_kmsg`. The diagnostic image #54 now copies that file when
+available to an optional removable FAT32 microSD log. The microSD is the
+only intentional write target; eMMC/USERDATA/BOOT/RECOVERY are not mounted
+or modified by that diagnostic initramfs.
