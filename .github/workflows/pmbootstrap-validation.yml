@@ -206,8 +206,6 @@ jobs:
           set -e
           if [ "$status" -ne 0 ]; then
             echo "pmbootstrap build failed or timed out (status: $status)"
-            echo "=== pmbootstrap log ==="
-            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
             echo "=== last 400 lines of work log ==="
             tail -n 400 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== remaining pmbootstrap/abuild processes ==="
@@ -342,8 +340,6 @@ jobs:
             echo "Rootfs installation failed (status: $status)"
             echo "=== rootfs install output ==="
             tail -n 300 "$RUNNER_TEMP/rootfs-install.log" || true
-            echo "=== pmbootstrap log ==="
-            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
             echo "=== last 500 lines of pmbootstrap work log ==="
             tail -n 500 "$RUNNER_TEMP/pmb-work/log.txt" || true
             echo "=== rootfs package and filesystem state ==="
