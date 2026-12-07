@@ -10,6 +10,7 @@ on:
       - "scripts/build-android-boot-image.py"
       - "scripts/verify-gt-i9500-boot-handoff.py"
       - "scripts/build-rootfs-ext4-image.sh"
+      - "scripts/verify-rootfs-elf-arch.py"
       - "scripts/patch-kmod-noopenssl.py"
       - "scripts/patch-pmaports-initramfs.py"
       - "scripts/verify-arm-elf-deps.py"
@@ -455,15 +456,22 @@ jobs:
           # The installed rootfs contains root-only files. Run tar as root, but
           # redirect its output as the runner user so the artifact remains readable.
           # Exclude /mnt: pmbootstrap bind-mounts its private abuild signing key there.
+          # qemu-arm-static is an x86_64 host helper injected for chroot execution, not a target ARM binary.
           sudo tar -C "$ROOTFS" --numeric-owner --xattrs --acls --one-file-system \
             --exclude='./dev/*' --exclude='./proc/*' --exclude='./sys/*' \
             --exclude='./run/*' --exclude='./tmp/*' --exclude='./mnt/*' \
             --exclude='./var/cache/apk/*' --exclude='./var/cache/distfiles/*' \
             --exclude='./var/tmp/*' \
+            --exclude='./usr/bin/qemu-arm-static' \
             -czf - . > "$ROOTFS_ARCHIVE"
           test -s "$ROOTFS_ARCHIVE"
           gzip -t "$ROOTFS_ARCHIVE"
+          python3 scripts/verify-rootfs-elf-arch.py "$ROOTFS_ARCHIVE"
           tar -tzf "$ROOTFS_ARCHIVE" > "$RUNNER_TEMP/rootfs-file-list.txt"
+          if grep -Fxq './usr/bin/qemu-arm-static' "$RUNNER_TEMP/rootfs-file-list.txt"; then
+            echo "ERROR: host qemu-arm-static leaked into the target rootfs archive"
+            exit 1
+          fi
           test "$(wc -l < "$RUNNER_TEMP/rootfs-file-list.txt")" -gt 100
           grep -Fxq './etc/os-release' "$RUNNER_TEMP/rootfs-file-list.txt"
           grep -Fxq './usr/share/deviceinfo/deviceinfo' "$RUNNER_TEMP/rootfs-file-list.txt"
