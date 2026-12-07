@@ -261,3 +261,15 @@ cross-compiler generation, APKBUILD parsing, kernel and rootfs builds, and
 artifact upload were skipped. No artifact was created. The retrieved run
 metadata does not identify the cancellation reason, so this is not classified
 as a source/build failure. #224 remains the latest completed full artifact.
+
+### pmbootstrap validation #226 — cancelled during initialization
+
+[Run #226](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47803780792)
+passed the pinned pmaports fetch/checkout and pmbootstrap installation, but
+was cancelled during pmbootstrap initialization. No kernel/rootfs build or
+artifact upload occurred. The cancellation reason is not exposed by the
+retrieved run/job metadata.
+
+The validation workflow's concurrency policy has been changed to
+`cancel-in-progress: false`: an active long build is retained when a newer
+push arrives; GitHub may keep only the newest pending run for the group.

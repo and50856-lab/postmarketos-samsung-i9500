@@ -3813,3 +3813,16 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
   logger continues to discover removable media by sysfs removable=1.
 - Source: board-universal5410-mmc.c at pinned kernel commit
   aa57b6327ea617be33c9f14007fa6acde2a53469.
+
+## 75. 2026-12-07 — pmbootstrap validation #226 cancelled; concurrency hardened
+
+- Run #226 (47803780792) again passed checkout, host dependency installation,
+  pmbootstrap installation and the exact pmaports revision fetch/checkout.
+- It was cancelled during pmbootstrap initialization. All later steps were
+  skipped and no artifact was created. The fetched GitHub metadata does not
+  expose the cancellation reason; this is not attributed to a source error.
+- The pmbootstrap workflow previously used cancel-in-progress=true for its
+  120-minute build group. It now uses false so a newer push does not
+  automatically terminate an active build. A newer pending run may replace
+  an older pending run in the same group.
+- Build #224 remains the latest completed full artifact.

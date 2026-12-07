@@ -494,3 +494,14 @@ checkout steps had passed, but package parsing, kernel/rootfs build and artifact
 upload were skipped. No new artifact was produced; #224 remains the latest
 completed full build. The cancellation reason is not exposed by the retrieved
 run/job status, so it is not attributed to a source failure.
+
+## Reproducibility run #226 — status update
+
+[pmbootstrap validation #226](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47803780792)
+was also cancelled during pmbootstrap initialization. The pinned pmaports
+fetch/checkout succeeded, but no package parsing, compilation or artifact
+upload occurred. The cancellation reason is not present in the retrieved
+GitHub job metadata. To avoid losing long builds when newer commits arrive,
+the validation workflow now keeps an active run instead of cancelling it
+automatically on every newer push. #224 remains the latest completed full
+artifact.

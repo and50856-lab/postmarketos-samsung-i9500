@@ -18,7 +18,9 @@ on:
 
 concurrency:
   group: pmos-validation-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep an active 120-minute build running when a newer commit is pushed.
+  # GitHub may retain only the newest pending run for this concurrency group.
+  cancel-in-progress: false
 
 permissions:
   contents: read

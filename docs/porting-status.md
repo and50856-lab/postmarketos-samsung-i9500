@@ -352,3 +352,12 @@ but does not substitute for runtime enumeration by the new postmarketOS
 kernel. The diagnostic logger correctly scans the sysfs removable flag.
 See [device audit](device-audit.md) and
 [boot-loop analysis](boot-loop-analysis-2026-12-07.md).
+
+## pmbootstrap validation concurrency
+
+Two runs (#225 and #226) after the pmaports pin were cancelled during
+pmbootstrap initialization, after the pmaports fetch/checkout step had passed.
+Neither reached compilation or produced an artifact; the retrieved metadata
+does not identify the cancellation reason. The workflow now sets
+`cancel-in-progress: false` so future pushes do not automatically terminate
+an active long-running validation.
