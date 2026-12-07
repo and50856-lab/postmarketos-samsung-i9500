@@ -105,9 +105,13 @@ jobs:
           # pinned commit instead of tracking a moving upstream branch.
           PMAPORTS_BRANCH="$(git -C "$RUNNER_TEMP/pmaports" show FETCH_HEAD:channels.cfg | awk -F= '$0=="[edge]"{edge=1;next} substr($0,1,1)=="["{edge=0} edge && $1=="branch_pmaports"{print $2;exit}')"
           test -n "$PMAPORTS_BRANCH"
+          # pmbootstrap reads channels.cfg from origin/<branch>, so pin that
+          # remote-tracking ref to the same exact commit as the local branch.
+          git -C "$RUNNER_TEMP/pmaports" update-ref "refs/remotes/origin/$PMAPORTS_BRANCH" FETCH_HEAD
           git -C "$RUNNER_TEMP/pmaports" checkout -B "$PMAPORTS_BRANCH" FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/pmaports" branch --show-current)" = "$PMAPORTS_BRANCH"
           test "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" = "$PMAPORTS_REV"
+          test "$(git -C "$RUNNER_TEMP/pmaports" rev-parse "origin/$PMAPORTS_BRANCH")" = "$PMAPORTS_REV"
           echo "pmaports channel branch: $PMAPORTS_BRANCH"
           echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
           # kmod is an Alpine aports package, not a pmaports package.
