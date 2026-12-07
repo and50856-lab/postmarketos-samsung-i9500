@@ -90,7 +90,7 @@ jobs:
           grep -n -A8 -B2 'local_overrides' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/apk.py"
           "$RUNNER_TEMP/pmb-venv/bin/pmbootstrap" --version
 
-      - name: Fetch current pmaports and overlay local device packages
+      - name: Fetch pmaports revision recorded by build 224 and overlay local device packages
         run: |
           set -euo pipefail
           PMAPORTS_REV="df6380571d9ae7d842191c521266e15ceae0c95b"
