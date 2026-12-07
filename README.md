@@ -472,3 +472,15 @@ safety checks in [Device audit collector check #1](https://github.com/and50856-l
 Kernel source audit #231 also passed after the collector update. These CI
 checks do not connect to or run commands on the phone; historical device
 reports have not been regenerated.
+
+## Early boot diagnostics — unresolved next step
+
+The pinned kernel source supports a device-specific low-level UART2 debug
+path (`DEBUG_LL` / `DEBUG_S3C_UART2` / `EARLY_PRINTK`). The ja3gxx
+defconfig selects UART port 2, and the board file configures hwport 2.
+However, the kernel Kconfig explicitly requires UART2 to have been initialized
+by the bootloader. `ro.boot.console=ttySAC2` does not prove that condition.
+The current kernel config was not changed; enabling early debug remains
+blocked on verifying the bootloader UART initialization. Details and exact
+source links are in
+[the boot-loop analysis](docs/boot-loop-analysis-2026-12-07.md).

@@ -3769,3 +3769,21 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
 - The collector CI does not connect to the phone or execute ADB commands.
   The two historical device-audit files remain unchanged; no new device
   command was run.
+
+## 72. 2026-12-07 — Early UART debugging source review
+
+- The exact pinned kernel source provides DEBUG_LL, DEBUG_S3C_UART2 and
+  EARLY_PRINTK. The ja3gxx defconfig selects
+  CONFIG_S3C_LOWLEVEL_UART_PORT=2 and disables CONFIG_FIQ_DEBUGGER.
+- The UNIVERSAL5410 board file configures UART hwport 2 in that mode.
+  The low-level debug macro selects the Exynos5 UART base for Cortex-A15
+  and uses the configured UART index.
+- The ARM Kconfig help says DEBUG_LL's UART must already be initialized by
+  the bootloader. ro.boot.console=ttySAC2 does not prove that precondition.
+- Therefore this is a plausible next diagnostic path, not a verified fix.
+  No kernel config, source or build was changed to enable it.
+- Exact source links and reasoning:
+  docs/boot-loop-analysis-2026-12-07.md
+- The pmbootstrap validation #225 was started after pinning pmaports to the
+  exact commit used by build #224. At the time of this note it was still
+  running; #224 remains the latest completed full artifact.

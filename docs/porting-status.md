@@ -318,3 +318,16 @@ static safety checks in
 [Kernel source audit #231](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802167615)
 also passed. Neither workflow connected to the phone; no device commands were
 run and the historical reports were not changed.
+
+## Early UART debug investigation — 2026-12-07
+
+Source review confirms a possible device-specific early debug route through
+Samsung UART2: the ja3gxx defconfig sets
+`CONFIG_S3C_LOWLEVEL_UART_PORT=2`, the UNIVERSAL5410 board configures
+hwport 2, and the pinned source provides `DEBUG_LL`,
+`DEBUG_S3C_UART2` and `EARLY_PRINTK`. However, Kconfig explicitly says
+the bootloader must already have initialized the selected UART. The saved
+`ro.boot.console=ttySAC2` property does not prove that. No config change
+was made; this path remains a candidate pending evidence of bootloader UART
+initialization. See
+[boot-loop analysis](boot-loop-analysis-2026-12-07.md).

@@ -237,3 +237,17 @@ USERDATA, so the hook cannot explain both failures.
 [Device audit collector check #1](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802285825) passed on Windows. It parses the PowerShell collector and checks serial redaction, optional read-only p21 ext4 probes, kernel-version collection and absence of root escalation/flash/format/reboot commands. It does not connect to the phone or execute ADB.
 
 [Kernel source audit #231](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802167615) also passed after the collector changes.
+
+## Reproducibility follow-up — 2026-12-07
+
+pmbootstrap validation [#225](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802668793)
+was started after changing the workflow from a floating shallow clone to an
+explicit pmaports revision pin:
+`df6380571d9ae7d842191c521266e15ceae0c95b`, the revision recorded by build
+#224. The fetch and checkout steps passed; pmbootstrap initialization was
+still running at the time of this update. Do not count #225 as a completed
+build until the workflow and artifact verification finish.
+
+A source review also identified the potential Samsung UART2 DEBUG_LL path;
+it is not enabled because the pinned Kconfig requires the bootloader to have
+initialized UART2. See [boot-loop analysis](boot-loop-analysis-2026-12-07.md).

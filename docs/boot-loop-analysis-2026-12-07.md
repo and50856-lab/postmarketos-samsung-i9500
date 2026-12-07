@@ -183,3 +183,36 @@ tokens in `/proc/cmdline`, captures the kernel version, and attempts
 read-only p21 ext4 feature queries with `tune2fs`/ `dumpe2fs` if available.
 No new device command has been run and no existing device data has been
 changed.
+
+## Early UART debug option — source-verified, bootloader dependency unresolved
+
+The pinned kernel source provides a device-specific low-level Samsung UART path:
+
+- `lineageos_ja3gxx_defconfig` sets `CONFIG_S3C_LOWLEVEL_UART_PORT=2`
+  and leaves `CONFIG_FIQ_DEBUGGER` disabled.
+- `mach-universal5410.c` configures the board UART array's port 2 as
+  `hwport = 2` when the FIQ debugger is not enabled.
+- `arch/arm/mach-exynos/include/mach/debug-macro.S` selects the Exynos5
+  UART base on Cortex-A15 and adds `0x10000 * CONFIG_DEBUG_S3C_UART`;
+  `plat-samsung/Kconfig` maps `DEBUG_S3C_UART2` to port index 2.
+- `arch/arm/Kconfig.debug` documents that `DEBUG_LL` emits output before
+  the normal console is initialized, and that the selected UART must already
+  have been initialized by the bootloader. `EARLY_PRINTK` depends on
+  `DEBUG_LL`.
+
+Sources at the exact pinned revision:
+- [ja3gxx defconfig](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/arch/arm/configs/lineageos_ja3gxx_defconfig)
+- [UNIVERSAL5410 UART board setup](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/arch/arm/mach-exynos/mach-universal5410.c)
+- [Exynos low-level UART macro](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/arch/arm/mach-exynos/include/mach/debug-macro.S)
+- [Samsung platform Kconfig](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/arch/arm/plat-samsung/Kconfig)
+- [ARM debug Kconfig](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/arch/arm/Kconfig.debug)
+
+This makes a dedicated `DEBUG_LL + DEBUG_S3C_UART2 + EARLY_PRINTK`
+diagnostic kernel a technically plausible next investigation. It is **not**
+enabled in the current build. The Kconfig help explicitly requires the
+bootloader to have initialized UART2 before low-level debug writes; the
+saved Android property `ro.boot.console=ttySAC2` does not prove that
+hardware precondition. Enabling this blindly could hang or produce no output,
+so no kernel config or build source was changed. First obtain independent
+evidence that UART2 is initialized by the Samsung bootloader, or use a
+known-good hardware UART capture setup.

@@ -81,3 +81,19 @@ removable microSD. This diagnostic passed static CI only; no physical boot
 is confirmed.
 
 See [the boot-loop analysis](../docs/boot-loop-analysis-2026-12-07.md).
+
+## Low-level UART debug for a future diagnostic kernel
+
+The pinned ja3gxx defconfig already selects low-level decompressor UART port 2
+(`CONFIG_S3C_LOWLEVEL_UART_PORT=2`) and disables the Exynos FIQ debugger.
+The UNIVERSAL5410 board file configures UART hwport 2 in this configuration.
+The source also offers `DEBUG_LL`, `DEBUG_S3C_UART2` and `EARLY_PRINTK`
+for output before the normal serial console starts.
+
+Important source caveat: the Samsung platform Kconfig help says UART2 must
+already have been initialized by the bootloader for DEBUG_LL to work. The
+Android property `ro.boot.console=ttySAC2` only identifies the selected
+console; it does not prove the hardware UART is initialized at the required
+stage. Therefore the current kernel configuration remains unchanged until
+that precondition can be independently verified. See the
+[boot-loop analysis](../docs/boot-loop-analysis-2026-12-07.md).
