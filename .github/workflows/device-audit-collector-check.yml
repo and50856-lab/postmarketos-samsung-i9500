@@ -1,0 +1,24 @@
+name: Device audit collector check
+
+on:
+  push:
+    branches:
+      - experiment/boot-image-size-fit
+    paths:
+      - "scripts/collect-device-info.ps1"
+      - "scripts/tests/test-device-audit-collector.ps1"
+      - ".github/workflows/device-audit-collector-check.yml"
+  pull_request:
+    paths:
+      - "scripts/collect-device-info.ps1"
+      - "scripts/tests/test-device-audit-collector.ps1"
+      - ".github/workflows/device-audit-collector-check.yml"
+
+jobs:
+  powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse and verify read-only collector
+        shell: pwsh
+        run: ./scripts/tests/test-device-audit-collector.ps1
