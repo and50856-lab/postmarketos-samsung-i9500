@@ -3758,3 +3758,14 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
   and kernel provenance cannot be inferred from the fingerprint alone.
 - The historical files remain unchanged. No device commands were rerun as
   part of this correction.
+
+## 71. 2026-12-07 — Collector CI verification
+
+- The improved `scripts/collect-device-info.ps1` passed the Windows
+  PowerShell parser and static read-only/safety checks in workflow run #1:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802285825
+- Kernel source audit #231 passed after the collector update:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802167615
+- The collector CI does not connect to the phone or execute ADB commands.
+  The two historical device-audit files remain unchanged; no new device
+  command was run.

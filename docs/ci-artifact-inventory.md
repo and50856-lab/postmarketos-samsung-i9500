@@ -231,3 +231,9 @@ The physical boot-loop comparison is documented in
 [boot-loop analysis](boot-loop-analysis-2026-12-07.md). Build #91 used
 USERDATA loop-root, but diagnostic #24 reboot-looped without touching
 USERDATA, so the hook cannot explain both failures.
+
+## Device-audit collector CI — 2026-12-07
+
+[Device audit collector check #1](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802285825) passed on Windows. It parses the PowerShell collector and checks serial redaction, optional read-only p21 ext4 probes, kernel-version collection and absence of root escalation/flash/format/reboot commands. It does not connect to the phone or execute ADB.
+
+[Kernel source audit #231](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802167615) also passed after the collector changes.

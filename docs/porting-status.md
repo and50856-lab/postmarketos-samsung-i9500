@@ -309,3 +309,12 @@ Do not flash any kernel, boot image, recovery image or rootfs from this reposito
 - No successful postmarketOS boot is confirmed. Diagnostic image #54 has not
   been physically tested. No phone eMMC partition was written during this
   audit.
+
+## Collector validation — 2026-12-07
+
+The updated read-only ADB collector passed Windows PowerShell parsing and
+static safety checks in
+[workflow #1](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802285825).
+[Kernel source audit #231](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802167615)
+also passed. Neither workflow connected to the phone; no device commands were
+run and the historical reports were not changed.

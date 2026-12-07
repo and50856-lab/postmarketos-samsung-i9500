@@ -464,3 +464,11 @@ ext4 feature queries when `tune2fs` or `dumpe2fs` is available. It also
 records `/data` free space and rootfs-image metadata. It does not request
 root or perform device writes, mounts, repairs, formatting or reboots.
 Historical device reports have not been regenerated.
+
+## Collector validation
+
+The improved read-only ADB collector passed PowerShell syntax and static
+safety checks in [Device audit collector check #1](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802285825).
+Kernel source audit #231 also passed after the collector update. These CI
+checks do not connect to or run commands on the phone; historical device
+reports have not been regenerated.

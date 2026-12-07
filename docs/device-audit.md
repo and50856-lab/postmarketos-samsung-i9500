@@ -182,3 +182,8 @@ historical property set also has an identity inconsistency:
 `I9500XXUHPK1`. Do not infer the exact running ROM/kernel source from that
 fingerprint alone. The historical audit did not capture `uname -r` or
 `/proc/version`.
+
+The updated collector passed Windows PowerShell parsing and static safety
+checks in [workflow #1](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47802285825).
+This validates script syntax and required read-only probes only; it did not
+connect to the handset or regenerate either historical audit file.
