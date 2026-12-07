@@ -19,6 +19,27 @@ Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx
 - Online compatibility cross-checks: the exported initramfs is version `3.12.9-r1`; its `init_functions.sh` uses `losetup --show -Pf --direct-io=on` and `losetup -d`, without the obsolete `-v` option from the Nura edge boot regression. It also reads `/usr/lib/os-release`, matching the later Nura fix for the missing `/etc/os-release` boot check. OpenRC was selected; the incompatible systemd-262/old-kernel warning does not apply to this OpenRC build. The known initramfs-extra/zstd regression does not apply because this image uses one XZ initramfs and no initramfs-extra archive. See [Nura's losetup boot-failure note](https://nura.eco/edge/2026/05/15/losetup-option-removal-leading-to-boot-failure/), [os-release boot-failure fix](https://nura.eco/edge/2026/10/10/etc-os-release-symlink-boot-broken/), [systemd 262 kernel requirement note](https://nura.eco/edge/2026/10/04/System-may-not-boot-on-kernels-older-than-7.2-with-recent-systemd-update/), and [AOSP legacy boot-header documentation](https://source.android.com/docs/core/architecture/bootloader/boot-image-header).
 - **Not proven:** no full kernel/initramfs boot was run in QEMU, no bootloader handoff/ATAG behaviour was observed on the handset, and no USERDATA mount/loop attach/switch-root operation was tested on the phone. The hard-coded USERDATA device path still depends on the previously read GT-I9500 partition map being correct. The earlier physical reboot-loop history remains unresolved.
 
+### Run #218 follow-up: critical MMC partition-count defect found (2026-12-07)
+
+The #218 archive was downloaded and independently inspected:
+
+- All 11 `SHA256SUMS` entries match.
+- The x86-64 host helper `usr/bin/qemu-arm-static` is absent from the exported rootfs.
+- All 391 regular ELF files in the rootfs and all 37 regular ELF files in the initramfs are ELF32, little-endian, `EM_ARM`; all declared `DT_NEEDED` libraries and ELF interpreters were found in their respective filesystem trees.
+- Both initramfs hooks are present. The standard `init_2nd.sh` sequence invokes `/hooks-extra` after `mount_subpartitions()` and before `wait_root_partition()`; `/hooks-cleanup` runs immediately before `switch_root`. This is the intended insertion point for the loop-root setup/cleanup.
+- The XZ initramfs has 175 CPIO entries including its trailer. Both boot images are 6,363,136 bytes, against the 8,388,608-byte BOOT partition.
+
+**Critical defect found in the #218 kernel config:** it still has `CONFIG_MMC_BLOCK_MINORS=8`. The exact pinned Linux source's `drivers/mmc/card/Kconfig` says one minor is needed for each partition plus one for the whole disk; the MMC block driver allocates each disk with `alloc_disk(perdev_minors)`. The GT-I9500's device-reported partition map has USERDATA at `/dev/block/mmcblk0p21`. Eight minors are therefore insufficient to expose p21 (only p1-p7 fit). The initramfs loop-root hook waits for `/dev/mmcblk0p21` and deliberately halts on failure, so #218's loop-root image is not bootable with this config. This is a real boot blocker, not merely a theoretical concern.
+
+Sources: [exact Linux 3.4.113 MMC Kconfig](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/drivers/mmc/card/Kconfig), [exact MMC block driver](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/drivers/mmc/card/block.c), and [Linux MMC minor-count explanation](https://cateee.net/lkddb/web-lkddb/MMC_BLOCK_MINORS.html).
+
+**Fix committed for the next build:**
+- `d095099e756990e23f92eb37d5c577af027a2d2f`: set `CONFIG_MMC_BLOCK_MINORS=32` in the kernel config fragment. This provides minors for p1-p31.
+- `9decc911f73f47f6e89e14f5e425f481f459056a`: bump kernel package release, pin the APKBUILD to the new immutable config-fragment commit, update its SHA-512, and fail kernel preparation if fewer than 22 minors resolve.
+- `17b6fcb8a18bee237ed61f3f1371756e7edeff3a`: make the independent boot-image verifier reject a kernel config that cannot expose USERDATA p21.
+
+CI validation run #221 is rebuilding the kernel with this correction. Until its generated `kernel.config` explicitly reports `CONFIG_MMC_BLOCK_MINORS=32` and the resulting artifact passes the other checks, do not use #218's boot-loop image.
+
 **Safety status: packaging and static checks passed; handset boot is untested. Do not flash either image.** In particular, do not mistake the 2 MiB size margin or passing SHA-256 checks for proof that the Samsung bootloader will accept the image or that Linux will reach userspace.
 
 ## Device target
