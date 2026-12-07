@@ -35,7 +35,7 @@ The temporary change to force `CONFIG_MMC_BLOCK_MINORS=32` and the corresponding
 
 Sources: [exact Linux 3.4.113 MMC Kconfig](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/drivers/mmc/card/Kconfig), [exact MMC block driver](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/drivers/mmc/card/block.c), [exact block-layer extended-device-number implementation](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/block/genhd.c), and [Linux MMC minor-count explanation](https://cateee.net/lkddb/web-lkddb/MMC_BLOCK_MINORS.html).
 
-CI validation run #221 was started against the temporary 32-minor experiment before it was reverted. Treat it as an experimental build only; it does not establish that 32 is required. The #218 artifact remains the latest completed validated package set.
+CI validation run #221 was cancelled during the kmod step after its temporary 32-minor kernel build had succeeded; no artifact was uploaded. The branch has since been restored to the original MMC setting. CI validation run #224 is rebuilding the restored configuration; until it completes, #218 remains the latest completed validated package set.
 
 **Safety status: packaging and static checks passed; handset boot is untested. Do not flash either image.** In particular, do not mistake the 2 MiB size margin or passing SHA-256 checks for proof that the Samsung bootloader will accept the image or that Linux will reach userspace.
 
