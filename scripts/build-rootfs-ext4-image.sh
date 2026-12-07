@@ -12,6 +12,24 @@ cleanup() { if mountpoint -q "$mnt"; then sudo umount "$mnt" || true; fi; sudo r
 trap cleanup EXIT
 echo "Extracting rootfs into disposable staging directory"
 sudo tar --numeric-owner --xattrs --acls -xzf "$archive" -C "$rootfs"
+
+# The target image must never contain the build runner's DNS settings.
+resolver="$rootfs/etc/resolv.conf"
+if [[ -L "$resolver" || ! -f "$resolver" ]]; then
+  echo "ERROR: rootfs resolv.conf must be a regular DHCP-managed file" >&2
+  exit 1
+fi
+if ! grep -Fxq '# Populated by DHCP on the target device.' "$resolver"; then
+  echo "ERROR: rootfs resolv.conf is not the sanitized DHCP placeholder" >&2
+  cat "$resolver" >&2
+  exit 1
+fi
+if grep -Eq '^[[:space:]]*(nameserver|search|domain)[[:space:]]' "$resolver"; then
+  echo "ERROR: rootfs resolv.conf still contains static resolver settings" >&2
+  cat "$resolver" >&2
+  exit 1
+fi
+
 used=$(sudo du -sx --block-size=1 "$rootfs" | awk '{print $1}')
 echo "Extracted rootfs allocated bytes: $used"
 # 50% growth reserve + 512 MiB, rounded to 64 MiB; minimum 1 GiB.
