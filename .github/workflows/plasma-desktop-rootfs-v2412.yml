@@ -1233,6 +1233,19 @@ jobs:
           echo "=== Exporting installed root filesystem for a separate ext4 partition ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs"
           ROOTFS_ARCHIVE="$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz"
+          echo "=== Removing build-runner DNS settings from target rootfs ==="
+          # pmbootstrap copies the runner's /etc/resolv.conf into the chroot.
+          # NetworkManager/udhcpc will populate the target file after DHCP;
+          # do not ship the CI runner's loopback or cloud-internal DNS settings.
+          sudo rm -f "$ROOTFS/etc/resolv.conf"
+          printf '# Populated by DHCP on the target device.\n' | sudo tee "$ROOTFS/etc/resolv.conf" >/dev/null
+          sudo chmod 0644 "$ROOTFS/etc/resolv.conf"
+          grep -Fxq '# Populated by DHCP on the target device.' "$ROOTFS/etc/resolv.conf"
+          if grep -Eq '^[[:space:]]*(nameserver|search|domain)[[:space:]]' "$ROOTFS/etc/resolv.conf"; then
+            echo "ERROR: target rootfs still contains build-host DNS settings"
+            cat "$ROOTFS/etc/resolv.conf"
+            exit 1
+          fi
           # The installed rootfs contains root-only files. Run tar as root, but
           # redirect its output as the runner user so the artifact remains readable.
           # Exclude /mnt: pmbootstrap bind-mounts its private abuild signing key there.
