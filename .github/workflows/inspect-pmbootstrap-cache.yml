@@ -1,0 +1,50 @@
+name: Inspect cached pmbootstrap source revisions
+
+on:
+  push:
+    branches:
+      - experiment/boot-image-size-fit
+    paths:
+      - ".github/workflows/inspect-pmbootstrap-cache.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Restore the latest pmbootstrap cache without saving a new one
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ${{ runner.temp }}/pmb-work/cache_*
+          key: cache-inspection-no-exact-match
+          restore-keys: |
+            Linux-pmbootstrap-
+
+      - name: Report cached Alpine aports provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          APORTS="$RUNNER_TEMP/pmb-work/cache_git/aports_upstream"
+          if [ ! -d "$APORTS/.git" ]; then
+            echo "No cached aports_upstream git repository found."
+            echo "Cache may be absent or pmbootstrap has not cloned aports yet."
+            find "$RUNNER_TEMP/pmb-work" -maxdepth 5 -type d -name .git -print 2>/dev/null || true
+            exit 0
+          fi
+          echo "Cached Alpine aports branch:"
+          git -C "$APORTS" branch --show-current
+          echo "Cached Alpine aports HEAD:"
+          git -C "$APORTS" rev-parse HEAD
+          echo "Cached Alpine aports HEAD metadata:"
+          git -C "$APORTS" log -1 --format='%H%n%cI%n%s'
+          echo "Cached origin/master (if present):"
+          git -C "$APORTS" rev-parse origin/master 2>/dev/null || true
+          echo "Cached repository status:"
+          git -C "$APORTS" status --short --branch
+          echo "Remote URLs:"
+          git -C "$APORTS" remote -v
