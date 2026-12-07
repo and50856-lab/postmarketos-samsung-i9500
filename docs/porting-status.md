@@ -340,3 +340,15 @@ parsing, kernel compilation, rootfs/initramfs generation or artifact upload.
 No new artifact exists; build #224 remains the latest completed full build.
 The cancellation reason is not available in the retrieved GitHub run/job
 status and is not inferred as a build failure.
+
+## Storage host numbering cross-check — 2026-12-07
+
+The saved TWRP partition map confirms USERDATA at `mmcblk0p21`,
+BOOT at `mmcblk0p9`, RECOVERY at `mmcblk0p10`, and external microSD at
+`mmcblk1p1`. The pinned UNIVERSAL5410 board source configures DWMCI0 as
+permanent internal eMMC, DWMCI1 for the WLAN external-card path, and DWMCI2
+for GPIO-detected external SD. This is consistent with the Android numbering,
+but does not substitute for runtime enumeration by the new postmarketOS
+kernel. The diagnostic logger correctly scans the sysfs removable flag.
+See [device audit](device-audit.md) and
+[boot-loop analysis](boot-loop-analysis-2026-12-07.md).

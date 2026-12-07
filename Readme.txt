@@ -3800,3 +3800,16 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
 - No new artifact was produced. The cancellation reason is not available in
   the fetched workflow/job status and is not assumed to be a build error.
   Build #224 remains the latest completed full artifact.
+
+## 74. 2026-12-07 — Internal eMMC and external microSD numbering cross-check
+
+- The saved TWRP partition map identifies BOOT as mmcblk0p9, RECOVERY as
+  mmcblk0p10, USERDATA as mmcblk0p21 and external microSD as mmcblk1p1.
+- The exact pinned UNIVERSAL5410 board source configures DWMCI0 as permanent
+  internal eMMC, DWMCI1 for the WLAN external-card path and DWMCI2 for
+  GPIO-detected external SD; the platform devices are registered 0/1/2.
+- This source evidence is consistent with the TWRP map. It does not prove
+  runtime enumeration under the postmarketOS kernel, so the diagnostic
+  logger continues to discover removable media by sysfs removable=1.
+- Source: board-universal5410-mmc.c at pinned kernel commit
+  aa57b6327ea617be33c9f14007fa6acde2a53469.

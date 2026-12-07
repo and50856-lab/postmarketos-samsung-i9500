@@ -216,3 +216,29 @@ hardware precondition. Enabling this blindly could hang or produce no output,
 so no kernel config or build source was changed. First obtain independent
 evidence that UART2 is initialized by the Samsung bootloader, or use a
 known-good hardware UART capture setup.
+
+## eMMC and removable SD numbering cross-check — 2026-12-07
+
+The saved TWRP partition map identifies internal USERDATA as
+`/dev/block/mmcblk0p21` and external microSD as
+`/dev/block/mmcblk1p1`. The same map identifies BOOT as
+`/dev/block/mmcblk0p9` and RECOVERY as `/dev/block/mmcblk0p10`.
+
+The pinned UNIVERSAL5410 board source is consistent with this layout:
+`board-universal5410-mmc.c` configures DWMCI0 as
+`DW_MCI_CD_PERMANENT` (internal eMMC), DWMCI1 with the WLAN external-card
+notification path, and DWMCI2 with GPIO card detection and the explicit
+`external MMC(SD) card` initialization path. The platform devices are
+registered in DWMCI0/1/2 order. This independently supports the design's
+assumption that internal eMMC is the non-removable mmcblk0 and external SD
+is the removable block device, while the saved TWRP map confirms the actual
+Android numbering at the time of that audit.
+
+Pinned source:
+[board-universal5410-mmc.c](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/arch/arm/mach-exynos/board-universal5410-mmc.c)
+
+This remains source/TWRP cross-validation, not proof that the postmarketOS
+kernel's runtime enumeration has been observed. The diagnostic logger
+therefore still scans sysfs for `removable=1` instead of assuming a fixed
+external-SD number. The USERDATA root hook uses p21 only when explicitly
+requested with `pmos.rootfs=userdata`.
