@@ -386,7 +386,7 @@ boot is claimed. No phone partition has been written.
 - Commit `eb4f776` updates the grep to match the new partial-usr-merge comment and removes the unnecessary backslash from the shell pattern. Run #142 (`eb4f776`) was the next full validation target at the time.
 
 - Commit `79b770d` makes the compatibility copies temporary: the workflow backs up any existing `/usr/bin` entry, stages the source bytes in `/tmp` before replacing a symlink or binary, runs `mkinitfs`, and restores/removes every staged path in an EXIT trap even when `mkinitfs` fails. This prevents the workaround from leaving unowned duplicate binaries in the eventual rootfs.
-- Commit `ad57d28` quotes the `#` file-list comment pattern for shell-safe parsing. Runs #142–#144 were superseded while these safety refinements were added; run #145 (`f547c99`) is the current full validation target.
+- Commit `ad57d28` quotes the `#` file-list comment pattern for shell-safe parsing. Runs #142–#144 were superseded while these safety refinements were added; run #145 (`f547c99`) was the full validation target at the time.
 - Run #140 (`bb0b888`) was started before the initramfs validator change and is superseded by run #141 (`f3041af`). Run #141 was the full validation target at the time; later runs superseded it.
 
 - Build run #137 (`1cf5123`) confirmed that `/sbin/btrfs` is a real executable and `/usr/bin/btrfs -> /sbin/btrfs` resolves correctly inside the ARMv7 rootfs. The installed initramfs-extra file list contains `/sbin/btrfs` and no stale `/usr/bin/btrfs` entry.
