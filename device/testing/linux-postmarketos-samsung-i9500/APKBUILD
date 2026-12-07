@@ -2,7 +2,7 @@
 _flavor="postmarketos-samsung-i9500"
 pkgname=linux-$_flavor
 pkgver=3.4.113
-pkgrel=3
+pkgrel=4
 pkgdesc="Experimental downstream Linux kernel for Samsung Galaxy S4 GT-I9500"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="armv7"
@@ -27,7 +27,7 @@ _toolchain="gcc-linaro-5.5.0-2017.10-x86_64_arm-linux-gnueabihf"
 _toolchain_url="https://developer.arm.com/-/cdn-downloads/permalink/legacy-linaro-gnu-toolchains/5.5-2017.10/$_toolchain.tar.xz"
 source="
 	linux-postmarketos-samsung-i9500-3.4.113.tar.gz::https://codeload.github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/tar.gz/$_commit
-	config-postmarketos.fragment::https://raw.githubusercontent.com/and50856-lab/postmarketos-samsung-i9500/2e2ab9dff06e3ee2cc7a7517d4e850a72ea77c7e/kernel/config-postmarketos.fragment
+	config-postmarketos.fragment::https://raw.githubusercontent.com/and50856-lab/postmarketos-samsung-i9500/d095099e756990e23f92eb37d5c577af027a2d2f/kernel/config-postmarketos.fragment
 	linaro-gcc-5.5.tar.xz::$_toolchain_url
 "
 noextract="linux-postmarketos-samsung-i9500-3.4.113.tar.gz linaro-gcc-5.5.tar.xz"
@@ -99,6 +99,15 @@ prepare() {
 			return 1
 		}
 	done
+	mmc_minors="$(sed -n 's/^CONFIG_MMC_BLOCK_MINORS=//p' "$_out/.config")"
+	case "$mmc_minors" in
+		''|*[!0-9]*) echo "Invalid CONFIG_MMC_BLOCK_MINORS: '$mmc_minors'"; return 1 ;;
+	esac
+	if [ "$mmc_minors" -lt 22 ]; then
+		echo "CONFIG_MMC_BLOCK_MINORS=$mmc_minors cannot expose GT-I9500 USERDATA mmcblk0p21 (need at least 22)"
+		return 1
+	fi
+	echo "MMC partition capacity: $mmc_minors minors; supports partition p$((mmc_minors - 1))"
 }
 
 build() {
@@ -139,6 +148,6 @@ package() {
 
 sha512sums="
 140d9118550da5d5d6ac3c2a67581490a692308340f4b2683b33114f233cdcffb8f59d85b3e6739c659d76d8e50e88a0bd9395b5d4209a2faf9fd630ad870c18  linux-postmarketos-samsung-i9500-3.4.113.tar.gz
-b0ab63f353815c6b9c38b0a3b60ba50e6759249166189911ff67bdd4d66868e9c56ece6286aa32e66a484046db2d66e0c6e0f0e53bc589cc951e0164d7b22b1f  config-postmarketos.fragment
+7f0b87192aa98ee327a6b27958f2ceb9f5431a296f375f61bb9719b09da7bf5662fdf56e5e50769e5aa3252ad9c73094fadcdc9f645cc25984d063a13f4b8348  config-postmarketos.fragment
 587c1b55fe446f1440a343fe880095186f84bfd500f27fceb14cb3af7109f909af2e14121fac79bd48f9d2c01891d7f931188c9cfc7fddaa17d01b3e00219a88  linaro-gcc-5.5.tar.xz
 "
