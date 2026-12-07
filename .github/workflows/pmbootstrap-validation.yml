@@ -103,7 +103,7 @@ jobs:
           # the selected channel. For edge this pinned revision says "main".
           # Keep that expected local branch name, but point it at the exact
           # pinned commit instead of tracking a moving upstream branch.
-          PMAPORTS_BRANCH="$(awk -F= '$0=="[edge]"{edge=1;next} substr($0,1,1)=="["{edge=0} edge && $1=="branch_pmaports"{print $2;exit}' "$RUNNER_TEMP/pmaports/channels.cfg")"
+          PMAPORTS_BRANCH="$(git -C "$RUNNER_TEMP/pmaports" show FETCH_HEAD:channels.cfg | awk -F= '$0=="[edge]"{edge=1;next} substr($0,1,1)=="["{edge=0} edge && $1=="branch_pmaports"{print $2;exit}')"
           test -n "$PMAPORTS_BRANCH"
           git -C "$RUNNER_TEMP/pmaports" checkout -B "$PMAPORTS_BRANCH" FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/pmaports" branch --show-current)" = "$PMAPORTS_BRANCH"
