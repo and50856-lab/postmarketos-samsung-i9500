@@ -3827,15 +3827,16 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
   an older pending run in the same group.
 - Build #224 remains the latest completed full artifact.
 
-## 76. 2026-12-07 — Historical Android last_kmsg interface confirmed
+## 76. 2026-12-07 — Corrected attribution of historical last_kmsg evidence
 
-- The saved Android log records BootReceiver copying `/proc/last_kmsg` to
-  DropBox as `SYSTEM_LAST_KMSG`; DropBoxManagerService accepted the tag.
-- This confirms that the Android kernel environment exposed the interface
-  at that time. It does not imply that the device crashed: Android collects
-  the previous kernel log during boot.
-- The record is from 2026-11-18, before postmarketOS physical boot-loop
-  attempts. It is not evidence of the cause of those later failures.
-- The compressed DropBox payload itself is not present in the saved text log.
-  Diagnostic image #54's /proc/last_kmsg capture remains a useful approach,
-  but target-kernel runtime behavior is unverified.
+- The GT-I9500 TWRP log lists
+  /data/system/dropbox/SYSTEM_LAST_KMSG@1794983477571.txt.gz alongside
+  SYSTEM_BOOT, SYSTEM_RECOVERY_LOG and SYSTEM_AUDIT filenames.
+- The compressed payload is not present in the saved text log, so its
+  contents and validity as a kernel log are unverified.
+- A separate Android log file contains a BootReceiver /proc/last_kmsg copy
+  event, but it is not reliably attributable to GT-I9500 and is excluded
+  from this device's evidence.
+- The pinned postmarketOS kernel has persistent-RAM console support, but
+  actual /proc/last_kmsg availability after a postmarketOS reset remains
+  unverified. The historical filename does not explain later reboot loops.

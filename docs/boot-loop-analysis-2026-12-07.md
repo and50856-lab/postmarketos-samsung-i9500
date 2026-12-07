@@ -243,18 +243,25 @@ therefore still scans sysfs for `removable=1` instead of assuming a fixed
 external-SD number. The USERDATA root hook uses p21 only when explicitly
 requested with `pmos.rootfs=userdata`.
 
-## Historical Android `/proc/last_kmsg` evidence
+## Historical DropBox `SYSTEM_LAST_KMSG` filename evidence
 
-A saved Android log from the handset records `BootReceiver` attempting to
-copy `/proc/last_kmsg` into DropBox under the `SYSTEM_LAST_KMSG` tag; the
-DropBox service accepted the tag. This confirms that the Android kernel
-environment at that time exposed a readable `/proc/last_kmsg` interface.
-It does **not** mean the phone was crashing at that moment: Android collects
-the previous kernel log during boot, and the record is dated 2026-11-18,
-before the later postmarketOS boot-loop attempts.
+A saved GT-I9500 TWRP recovery log lists the path
+`/data/system/dropbox/SYSTEM_LAST_KMSG@1794983477571.txt.gz` among
+DropBox entries on the handset's USERDATA filesystem. The same group includes
+`SYSTEM_BOOT`, `SYSTEM_RECOVERY_LOG` and `SYSTEM_AUDIT` entries. This is
+evidence that a file with the `SYSTEM_LAST_KMSG` name existed on the saved
+USERDATA view at that time, but the compressed file contents are not present
+in the saved text log. Its contents and validity as a kernel log therefore
+remain unverified.
 
-This supports using `/proc/last_kmsg` as a diagnostic source when the
-persistent-RAM console survives a reset, but it does not prove that the
-postmarketOS kernel's reserved buffer or the later failed attempts produced
-a retrievable log. The contents of the historical DropBox gzip file are not
-present in the saved text log.
+A separate Android log file in the Library records BootReceiver copying
+`/proc/last_kmsg` to DropBox, but that log is not reliably attributable to
+the GT-I9500 and is excluded from this device's evidence. Do not use it to
+claim that the GT-I9500's Android kernel exposed the interface.
+
+The pinned postmarketOS kernel source/config includes Android persistent-RAM
+console support, and diagnostic image #54 attempts to copy
+`/proc/last_kmsg` when available. Whether the postmarketOS kernel actually
+exposes a usable file after a reset remains unverified. The historical
+DropBox filename predates the later postmarketOS boot-loop attempts and does
+not identify their cause.
