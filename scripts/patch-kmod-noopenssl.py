@@ -16,7 +16,6 @@ import sys
 from pathlib import Path
 
 MARKER = "# GT-I9500: disable optional PKCS#7/OpenSSL module-signature support."
-CCACHE_MARKER = "# GT-I9500: use a writable ccache temporary directory."
 
 
 def add_pkgconf_to_build_dependencies(source: str) -> str:
@@ -67,30 +66,6 @@ def add_trigger_to_sources(source: str, apkbuild_path: Path) -> str:
     return source
 
 
-def add_ccache_tempdir(source: str) -> str:
-    """Avoid stale/root-owned cache/tmp directories in pmbootstrap buildroots."""
-    if CCACHE_MARKER in source:
-        if 'export CCACHE_TEMPDIR=/tmp/ccache-tmp' not in source:
-            raise SystemExit("ccache marker exists but CCACHE_TEMPDIR setting is missing")
-        if 'mkdir -p "$CCACHE_TEMPDIR"' not in source:
-            raise SystemExit("ccache marker exists but temporary directory creation is missing")
-        return source
-
-    pattern = re.compile(r"(?m)^build\(\) \{[ \t]*$")
-    matches = list(pattern.finditer(source))
-    if len(matches) != 1:
-        raise SystemExit(f"Expected one kmod build() function, found {len(matches)}")
-    match = matches[0]
-    insertion = (
-        match.group(0)
-        + "\n\t"
-        + CCACHE_MARKER
-        + "\n\texport CCACHE_TEMPDIR=/tmp/ccache-tmp"
-        + '\n\tmkdir -p "$CCACHE_TEMPDIR"'
-    )
-    return source[:match.start()] + insertion + source[match.end():]
-
-
 def verify_patched(source: str, build_system: str) -> None:
     if build_system == "Meson":
         if "-Dopenssl=disabled" not in source:
@@ -103,10 +78,6 @@ def verify_patched(source: str, build_system: str) -> None:
         raise SystemExit("pkgconf is missing from kmod makedepends_build")
     if re.search(r'(?m)^makedepends_host=.*openssl-dev', source):
         raise SystemExit("openssl-dev remains in kmod host build dependencies")
-    if CCACHE_MARKER not in source or 'export CCACHE_TEMPDIR=/tmp/ccache-tmp' not in source:
-        raise SystemExit("writable ccache temporary directory setting is missing")
-    if 'mkdir -p "$CCACHE_TEMPDIR"' not in source:
-        raise SystemExit("ccache temporary directory is not created by the build function")
 
     source_match = re.search(r'(?s)\bsource="(.*?)"', source)
     sums_match = re.search(r'(?s)\bsha512sums="(.*?)"', source)
@@ -127,7 +98,6 @@ def main() -> None:
         build_system = "Meson" if "-Dopenssl=disabled" in source else "Autoconf"
         source = add_pkgconf_to_build_dependencies(source)
         source = add_trigger_to_sources(source, path)
-        source = add_ccache_tempdir(source)
         verify_patched(source, build_system)
         path.write_text(source)
         print(f"kmod APKBUILD already patched and verified: {path}")
@@ -188,7 +158,6 @@ def main() -> None:
     )
     source = add_pkgconf_to_build_dependencies(source)
     source = add_trigger_to_sources(source, path)
-    source = add_ccache_tempdir(source)
 
     pkgrel = re.search(r"(?m)^pkgrel=(\d+)$", source)
     if not pkgrel:
