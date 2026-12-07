@@ -165,8 +165,12 @@ jobs:
             echo "pmbootstrap init failed (status: $status)"
             echo "=== pmbootstrap init output ==="
             cat "$RUNNER_TEMP/pmbootstrap-init.log" || true
-            echo "=== pmbootstrap internal log ==="
-            "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" log || true
+            echo "=== pmbootstrap internal log (bounded; do not use pmbootstrap log tail -F) ==="
+            if [ -f "$RUNNER_TEMP/pmb-work/log.txt" ]; then
+              tail -n 200 "$RUNNER_TEMP/pmb-work/log.txt" || true
+            else
+              echo "pmbootstrap internal log was not created"
+            fi
             echo "=== work directory ==="
             find "$RUNNER_TEMP/pmb-work" -maxdepth 2 -type f -printf '%p %s bytes\n' | sed -n '1,100p' || true
             exit "$status"
