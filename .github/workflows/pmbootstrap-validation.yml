@@ -99,8 +99,16 @@ jobs:
           git init "$RUNNER_TEMP/pmaports"
           git -C "$RUNNER_TEMP/pmaports" remote add origin https://gitlab.nura.eco/nura/pmaports.git
           git -C "$RUNNER_TEMP/pmaports" fetch --no-tags --depth=1 origin "$PMAPORTS_REV"
-          git -C "$RUNNER_TEMP/pmaports" checkout --detach FETCH_HEAD
+          # pmbootstrap init switches to channels.cfg's branch_pmaports for
+          # the selected channel. For edge this pinned revision says "main".
+          # Keep that expected local branch name, but point it at the exact
+          # pinned commit instead of tracking a moving upstream branch.
+          PMAPORTS_BRANCH="$(awk -F= '/^\\[edge\\]$/{edge=1;next} /^\\[/{edge=0} edge && $1=="branch_pmaports"{print $2;exit}' "$RUNNER_TEMP/pmaports/channels.cfg")"
+          test -n "$PMAPORTS_BRANCH"
+          git -C "$RUNNER_TEMP/pmaports" checkout -B "$PMAPORTS_BRANCH" FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/pmaports" branch --show-current)" = "$PMAPORTS_BRANCH"
           test "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" = "$PMAPORTS_REV"
+          echo "pmaports channel branch: $PMAPORTS_BRANCH"
           echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
           # kmod is an Alpine aports package, not a pmaports package.
           # Vendor a pinned upstream APKBUILD, then disable PKCS#7/OpenSSL locally.
