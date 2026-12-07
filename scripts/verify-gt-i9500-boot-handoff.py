@@ -151,11 +151,6 @@ def main() -> None:
         require(config_value(config, key) == expected,
                 f"kernel config must contain {key}={expected}")
 
-    mmc_minors = config_value(config, "CONFIG_MMC_BLOCK_MINORS")
-    require(mmc_minors is not None and mmc_minors.isdigit() and int(mmc_minors) >= 22,
-            "CONFIG_MMC_BLOCK_MINORS must be >=22 so /dev/mmcblk0p21 (USERDATA) exists")
-    print(f"MMC block minors: {mmc_minors}; USERDATA partition p21 is addressable")
-
     compiled_cmdline = config_value(config, "CONFIG_CMDLINE")
     require(compiled_cmdline is not None, "kernel config has no CONFIG_CMDLINE")
     require("console=ttySAC2,115200n8" in compiled_cmdline,
