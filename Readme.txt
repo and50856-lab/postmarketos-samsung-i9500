@@ -3739,3 +3739,22 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
 - No phone eMMC partition was written, formatted or flashed during this audit.
   The exact reboot-loop cause remains unknown; no new physical test is
   authorized by this documentation update.
+
+## 70. 2026-12-07 — Device audit collector gaps and privacy correction
+
+- The old ADB collector did not capture `uname -r` or `/proc/version`,
+  did not attempt `tune2fs`/`dumpe2fs`, and printed `/proc/cmdline`
+  without redacting serial tokens. The current script now redacts
+  `serialno=` and `androidboot.serialno=`, records kernel release/version
+  and runtime identity, attempts read-only p21 ext4 feature queries if
+  available, records `df /data`, and checks `/data/pmos-root.ext4`
+  metadata/label.
+- The collector does not request root, mount, repair, format, erase, write
+  or reboot. On Android without the required utilities/permissions, it
+  records the command failure/unavailable result.
+- The two saved historical audits show `ro.build.version.release=9` but a
+  fingerprint identifying `5.0.1/LRX22C/I9500XXUHOG1`; bootloader property
+  is `I9500XXUHPK1`. This is an inconsistent property set; the exact ROM
+  and kernel provenance cannot be inferred from the fingerprint alone.
+- The historical files remain unchanged. No device commands were rerun as
+  part of this correction.

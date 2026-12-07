@@ -455,3 +455,12 @@ boot is claimed. No phone partition has been written.
 - Commits 0a4a65d and 7430905 remove the FDE-only buffyboard/unl0kr UI, cryptsetup, dmsetup, and their dedicated libraries from the final initramfs, and remove the obsolete dmsetup requirement. Required ext4, loop, blkid, udev, kmod, mount/switch_root commands and both USERDATA hooks remain required. The source CPIO is revalidated after repacking.
 - Full Plasma validation run #175 is testing this change. Do not mark the fix successful until its generated ramdisk and complete Android boot image fit the actual 8,388,608-byte partition and the rest of the artifact checks pass.
 - No phone partition was written or flashed. A size-valid artifact would still be packaging-only and not proof of a successful handset boot.
+
+## Device audit collector
+
+The read-only ADB collector has been improved to redact serial tokens from
+`/proc/cmdline`, capture kernel release/version, and attempt read-only p21
+ext4 feature queries when `tune2fs` or `dumpe2fs` is available. It also
+records `/data` free space and rootfs-image metadata. It does not request
+root or perform device writes, mounts, repairs, formatting or reboots.
+Historical device reports have not been regenerated.

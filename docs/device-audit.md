@@ -163,3 +163,22 @@ Android persistent RAM console support; the source can expose
 available to an optional removable FAT32 microSD log. The microSD is the
 only intentional write target; eMMC/USERDATA/BOOT/RECOVERY are not mounted
 or modified by that diagnostic initramfs.
+
+## Collector improvements — 2026-12-07
+
+The ADB collector now records `uname -r`, `/proc/version`, runtime identity,
+and a serial-redacted kernel command line. It also attempts read-only
+`tune2fs -l` or `dumpe2fs -h` against p21 when one of those tools is
+available, records `df` for `/data`, and checks metadata/label for
+`/data/pmos-root.ext4`. On an unrooted Android shell or where those utilities
+are absent, the report records the denial/unavailable message; it does not
+try to gain root, mount, repair, format or write anything.
+
+The two historical audit files do not contain these new outputs. Their
+p21 feature flags remain a preserved TWRP summary, not a fresh read. The
+historical property set also has an identity inconsistency:
+`ro.build.version.release=9`, while the fingerprint reports
+`5.0.1/LRX22C/I9500XXUHOG1`; bootloader property is
+`I9500XXUHPK1`. Do not infer the exact running ROM/kernel source from that
+fingerprint alone. The historical audit did not capture `uname -r` or
+`/proc/version`.

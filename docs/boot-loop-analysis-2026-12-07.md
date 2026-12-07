@@ -169,3 +169,17 @@ file log. The image has **not** been physically boot-tested.
 - The exact reboot-loop cause remains **unknown**. Do not flash another image
   solely on the strength of static CI checks. Any future device test requires
   separate explicit authorization and a known recovery path.
+
+## Additional device-audit provenance caveat
+
+The saved ADB audit reports product device `ja3gxx`, bootloader
+`I9500XXUHPK1`, and `ro.build.version.release=9`, but its build fingerprint
+claims `5.0.1/LRX22C/I9500XXUHOG1`. These properties conflict, so the
+fingerprint alone cannot identify the installed ROM or its exact kernel
+source. The old audit did not capture `uname -r` or `/proc/version`.
+
+The ADB collector has been improved for future use: it now redacts serial
+tokens in `/proc/cmdline`, captures the kernel version, and attempts
+read-only p21 ext4 feature queries with `tune2fs`/ `dumpe2fs` if available.
+No new device command has been run and no existing device data has been
+changed.

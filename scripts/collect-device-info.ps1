@@ -58,8 +58,8 @@ if (Test-Path $OutputFile) {
 
 Add-Content -Path $OutputFile -Value 'Samsung Galaxy S4 GT-I9500 - read-only device audit'
 Add-Content -Path $OutputFile -Value ('Collected: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz'))
-Add-Content -Path $OutputFile -Value 'No raw partition contents are read. No device writes or reboots are performed.'
-Add-Content -Path $OutputFile -Value 'ADB serial numbers are redacted from this report.'
+Add-Content -Path $OutputFile -Value 'No filesystem file contents are read. Read-only ext4 metadata probes may read superblocks. No device writes or reboots are performed.'
+Add-Content -Path $OutputFile -Value 'ADB serial numbers and serialno tokens in the kernel command line are redacted from this report.'
 Add-Content -Path $OutputFile -Value ''
 Add-Content -Path $OutputFile -Value '===== ADB device ====='
 
@@ -83,7 +83,10 @@ Add-Section 'Hardware platform' 'getprop ro.hardware'
 Add-Section 'Boot hardware' 'getprop ro.boot.hardware'
 Add-Section 'CPU ABI' 'getprop ro.product.cpu.abi'
 Add-Section 'Android version' 'getprop ro.build.version.release'
-Add-Section 'Kernel command line' 'cat /proc/cmdline'
+Add-Section 'Kernel command line (serial redacted)' 'for arg in $(cat /proc/cmdline); do case "$arg" in serialno=*|androidboot.serialno=*) printf "%s=[redacted]\\n" "${arg%%=*}";; *) printf "%s\\n" "$arg";; esac; done'
+Add-Section 'Kernel release' 'uname -r'
+Add-Section 'Kernel version and build compiler' 'cat /proc/version'
+Add-Section 'Runtime identity and permissions' 'id'
 Add-Section 'CPU information' 'grep -v Serial /proc/cpuinfo'
 Add-Section 'Block devices and partitions' 'cat /proc/partitions'
 Add-Section 'eMMC by-name links' 'ls -l /dev/block/platform/dw_mmc.0/by-name'
@@ -93,6 +96,10 @@ Add-Section 'eMMC partition start sectors' 'for f in /sys/class/block/mmcblk0p*/
 Add-Section 'eMMC partition sizes in 512-byte sectors' 'for f in /sys/class/block/mmcblk0p*/size; do echo "$f: $(cat "$f")"; done'
 Add-Section 'eMMC partition device links' 'ls -l /dev/block/platform/dw_mmc.0/by-name'
 Add-Section 'Current mounts' 'cat /proc/mounts'
+Add-Section 'USERDATA mount record' 'grep /data /proc/mounts'
+Add-Section 'USERDATA free space' 'df -h /data 2>&1; df -k /data 2>&1'
+Add-Section 'USERDATA p21 ext4 superblock features (read-only, if supported)' 'if command -v tune2fs >/dev/null 2>&1; then tune2fs -l /dev/block/mmcblk0p21 2>&1; elif command -v dumpe2fs >/dev/null 2>&1; then dumpe2fs -h /dev/block/mmcblk0p21 2>&1; else echo tune2fs-and-dumpe2fs-unavailable; fi'
+Add-Section 'pmOS rootfs image metadata (no file contents)' 'ls -l /data/pmos-root.ext4 2>&1; if command -v blkid >/dev/null 2>&1; then blkid -p /data/pmos-root.ext4 2>&1; else echo blkid-unavailable; fi'
 Add-Section 'Memory summary' 'cat /proc/meminfo'
 
 Write-Host ('Read-only audit saved to: ' + $OutputFile)
