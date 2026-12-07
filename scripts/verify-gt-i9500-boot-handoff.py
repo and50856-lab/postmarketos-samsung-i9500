@@ -140,21 +140,38 @@ def main() -> None:
         "CONFIG_VT_CONSOLE": "y",
         "CONFIG_FRAMEBUFFER_CONSOLE": "y",
         "CONFIG_VFAT_FS": "y",
+        "CONFIG_FAT_FS": "y",
+        "CONFIG_MSDOS_PARTITION": "y",
         "CONFIG_PROC_FS": "y",
         "CONFIG_SYSFS": "y",
         "CONFIG_TMPFS": "y",
+        "CONFIG_DEVTMPFS_MOUNT": "y",
         "CONFIG_EXT4_FS": "y",
+        "CONFIG_JBD2": "y",
+        "CONFIG_LBDAF": "y",
         "CONFIG_BLK_DEV_LOOP": "y",
+        "CONFIG_MMC": "y",
         "CONFIG_MMC_BLOCK": "y",
         "CONFIG_MMC_DW": "y",
+        "CONFIG_MMC_DW_IDMAC": "y",
+        "CONFIG_MMC_DW_PLTFM": "y",
+        "CONFIG_XZ_DEC": "y",
+        "CONFIG_XZ_DEC_ARM": "y",
+        "CONFIG_XZ_DEC_ARMTHUMB": "y",
+        "CONFIG_XZ_DEC_BCJ": "y",
+        "CONFIG_ANDROID_RAM_CONSOLE": "y",
     }.items():
         require(config_value(config, key) == expected,
                 f"kernel config must contain {key}={expected}")
 
+    require(config_value(config, "CONFIG_CMDLINE_FORCE") != "y",
+            "CONFIG_CMDLINE_FORCE must be disabled so boot-header arguments are appended")
     compiled_cmdline = config_value(config, "CONFIG_CMDLINE")
     require(compiled_cmdline is not None, "kernel config has no CONFIG_CMDLINE")
     require("console=ttySAC2,115200n8" in compiled_cmdline,
             "compiled command line lacks the expected Samsung serial console")
+    require("androidboot.console=ttySAC2" in compiled_cmdline,
+            "compiled command line lacks the expected Samsung androidboot.console property")
     require("androidboot.hardware=universal5410" in compiled_cmdline,
             "compiled command line lacks universal5410 board property")
 

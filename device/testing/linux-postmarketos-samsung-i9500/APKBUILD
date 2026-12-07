@@ -2,7 +2,7 @@
 _flavor="postmarketos-samsung-i9500"
 pkgname=linux-$_flavor
 pkgver=3.4.113
-pkgrel=3
+pkgrel=4
 pkgdesc="Experimental downstream Linux kernel for Samsung Galaxy S4 GT-I9500"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="armv7"
@@ -93,12 +93,23 @@ prepare() {
 		fi
 	done
 	echo "Resolved kernel compressor: XZ only; initramfs decompressor: XZ"
-	for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC CONFIG_PROC_FS CONFIG_SYSFS CONFIG_TMPFS CONFIG_MMC_BLOCK CONFIG_MMC_DW_PLTFM CONFIG_MSDOS_PARTITION CONFIG_VFAT_FS; do
+	for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC CONFIG_PROC_FS CONFIG_SYSFS CONFIG_TMPFS CONFIG_MMC CONFIG_MMC_BLOCK CONFIG_MMC_DW CONFIG_MMC_DW_IDMAC CONFIG_MMC_DW_PLTFM CONFIG_MSDOS_PARTITION CONFIG_FAT_FS CONFIG_VFAT_FS CONFIG_EXT4_FS CONFIG_JBD2 CONFIG_LBDAF CONFIG_BLK_DEV_LOOP CONFIG_ANDROID_RAM_CONSOLE CONFIG_XZ_DEC CONFIG_XZ_DEC_ARM CONFIG_XZ_DEC_ARMTHUMB CONFIG_XZ_DEC_BCJ CONFIG_CMDLINE_EXTEND; do
 		grep -Fqx "${option}=y" "$_out/.config" || {
 			echo "Required postmarketOS option did not resolve: $option"
 			return 1
 		}
 	done
+	if grep -Fqx "CONFIG_CMDLINE_FORCE=y" "$_out/.config"; then
+		echo "CONFIG_CMDLINE_FORCE must remain disabled so Android boot-header arguments are preserved"
+		return 1
+	fi
+	for token in "console=ttySAC2,115200n8" "androidboot.console=ttySAC2" "androidboot.hardware=universal5410"; do
+		grep -Fq "$token" "$_out/.config" || {
+			echo "Required Samsung boot command-line token is missing: $token"
+			return 1
+		}
+	done
+
 }
 
 build() {

@@ -419,7 +419,13 @@ jobs:
           # RD_LZMA is deliberately disabled by the kernel APKBUILD to avoid unused decoder size.
           grep -Fqx 'CONFIG_RD_XZ=y' "$KERNEL_CONFIG"
           ! grep -Fqx 'CONFIG_RD_LZMA=y' "$KERNEL_CONFIG"
+          for option in CONFIG_XZ_DEC CONFIG_XZ_DEC_ARM CONFIG_XZ_DEC_ARMTHUMB CONFIG_XZ_DEC_BCJ CONFIG_DEVTMPFS_MOUNT CONFIG_MMC CONFIG_MMC_DW CONFIG_MMC_DW_IDMAC CONFIG_MMC_DW_PLTFM CONFIG_MSDOS_PARTITION CONFIG_FAT_FS CONFIG_VFAT_FS CONFIG_JBD2 CONFIG_LBDAF CONFIG_ANDROID_RAM_CONSOLE; do
+            grep -Fqx "${option}=y" "$KERNEL_CONFIG"
+          done
           grep -Fqx 'CONFIG_CMDLINE_EXTEND=y' "$KERNEL_CONFIG"
+          ! grep -Fqx 'CONFIG_CMDLINE_FORCE=y' "$KERNEL_CONFIG"
+          grep -Fq 'androidboot.console=ttySAC2' "$KERNEL_CONFIG"
+          grep -Fq 'androidboot.hardware=universal5410' "$KERNEL_CONFIG"
           ls -lh "$KERNEL_IMAGE" "$KERNEL_CONFIG" "$KERNEL_RELEASE" "$SYSTEM_MAP"
           echo "=== Exporting kernel image, config, System.map and modules ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/kernel"
@@ -553,6 +559,12 @@ jobs:
               echo "Root filesystem archive: rootfs/rootfs.tar.gz"
               echo "Root filesystem image: rootfs/pmos-root.ext4 (ext4 label pmOS_root; host-validated only)"
               echo "Kernel modules: kernel/modules/"
+              echo "Source revisions: pmbootstrap 50ced16d4766c4c5c4f7bfdd48076ad36d67bbfd; pmaports df6380571d9ae7d842191c521266e15ceae0c95b; Alpine aports 040715540de4e35758d789c064533e093731c0bc."
+              echo "Image profile: Nura edge UI-none; this is not the KDE Plasma desktop image."
+              echo "Access: SSH is disabled; the CI-generated password is random and not included, so no interactive login credential is provided."
+              echo "Resolver: /etc/resolv.conf is a DHCP-populated placeholder; build-runner DNS/search settings are removed."
+              echo "Installed rootfs package count: $(awk -F: '$1 == "P" { n++ } END { print n+0 }' "$ROOTFS/usr/lib/apk/db/installed")"
+              echo "Rootfs ext4: 1 GiB, 4096-byte blocks, label pmOS_root; read-only e2fsck and host mount passed."
               echo "The pruned kernel/initramfs payload was size-checked against the 8 MiB BOOT partition."
               echo "Android boot image: boot/boot.img (legacy header v0; packaging-only static validation)"
               echo "Boot image manifest: boot/boot-image-manifest.json"
