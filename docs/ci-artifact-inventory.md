@@ -273,3 +273,9 @@ retrieved run/job metadata.
 The validation workflow's concurrency policy has been changed to
 `cancel-in-progress: false`: an active long build is retained when a newer
 push arrives; GitHub may keep only the newest pending run for the group.
+
+The saved Android log also confirms that Android BootReceiver copied
+`/proc/last_kmsg` into DropBox (`SYSTEM_LAST_KMSG`) on 2026-11-18.
+This establishes historical availability of the Android proc interface,
+not a crash and not a log from either later postmarketOS reboot-loop attempt.
+The compressed DropBox payload itself was not found in the saved files.

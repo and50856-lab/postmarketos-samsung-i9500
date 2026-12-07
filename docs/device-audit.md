@@ -213,3 +213,19 @@ kernel's runtime enumeration has been observed. The diagnostic logger
 therefore still scans sysfs for `removable=1` instead of assuming a fixed
 external-SD number. The USERDATA root hook uses p21 only when explicitly
 requested with `pmos.rootfs=userdata`.
+
+## Historical Android `/proc/last_kmsg` evidence
+
+A saved Android log from the handset records `BootReceiver` attempting to
+copy `/proc/last_kmsg` into DropBox under the `SYSTEM_LAST_KMSG` tag; the
+DropBox service accepted the tag. This confirms that the Android kernel
+environment at that time exposed a readable `/proc/last_kmsg` interface.
+It does **not** mean the phone was crashing at that moment: Android collects
+the previous kernel log during boot, and the record is dated 2026-11-18,
+before the later postmarketOS boot-loop attempts.
+
+This supports using `/proc/last_kmsg` as a diagnostic source when the
+persistent-RAM console survives a reset, but it does not prove that the
+postmarketOS kernel's reserved buffer or the later failed attempts produced
+a retrievable log. The contents of the historical DropBox gzip file are not
+present in the saved text log.
