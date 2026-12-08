@@ -67,6 +67,15 @@ FDE_REMOVE_FILES = {
     "usr/bin/cryptsetup",
     "usr/bin/dmsetup",
 }
+# kpartx is a multipath/device-mapper partition-mapping utility. This port
+# uses a directly exposed eMMC partition and a regular ext4 loop image; it
+# does not create device-mapper partition maps in initramfs.
+DEVICE_MAPPER_REMOVE_FILES = {
+    "usr/bin/kpartx",
+    "usr/sbin/kpartx",
+    "sbin/kpartx",
+    "bin/kpartx",
+}
 FDE_REMOVE_LIBRARIES = {
     "libcrypto.so.3",
     "libcryptsetup.so.12",
@@ -159,7 +168,7 @@ def build_newc(entries: list[Entry]) -> bytes:
 
 
 def should_remove(name: str) -> bool:
-    if name in REMOVE_FILES or name in FDE_REMOVE_FILES:
+    if name in REMOVE_FILES or name in FDE_REMOVE_FILES or name in DEVICE_MAPPER_REMOVE_FILES:
         return True
     base = name.rsplit("/", 1)[-1]
     for soname in REMOVE_LIBRARIES | FDE_REMOVE_LIBRARIES:
@@ -279,6 +288,14 @@ def main() -> int:
             "ERROR: FDE-only files remain in the no-FDE initramfs: "
             + ", ".join(unexpected_fde)
         )
+    unexpected_device_mapper = sorted(
+        name for name in pruned_names if name in DEVICE_MAPPER_REMOVE_FILES
+    )
+    if unexpected_device_mapper:
+        raise SystemExit(
+            "ERROR: unused device-mapper utilities remain in the initramfs: "
+            + ", ".join(unexpected_device_mapper)
+        )
     verify_no_removed_library_dependencies(kept)
     pruned_cpio = build_newc(kept)
 
@@ -359,6 +376,8 @@ def main() -> int:
     print("Removed files: " + ", ".join(removed))
     print("FDE-only components removed for postmarketos-base-nofde: "
           + ", ".join(sorted(FDE_REMOVE_FILES | FDE_REMOVE_LIBRARIES)))
+    print("Unused device-mapper utilities removed: "
+          + ", ".join(sorted(DEVICE_MAPPER_REMOVE_FILES)))
     print(f"Kernel zImage: {kernel_size} bytes")
     print(
         "Android boot image size (header + aligned kernel + aligned ramdisk): "

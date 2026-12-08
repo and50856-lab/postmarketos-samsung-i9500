@@ -13,6 +13,10 @@ for path in (
     "usr/sbin/btrfs",
     "bin/btrfs",
     "usr/lib/libcrypto.so.3",
+    "usr/bin/kpartx",  # multipath partition mapper is not used by this ext4 loop-root flow
+    "usr/sbin/kpartx",
+    "sbin/kpartx",
+    "bin/kpartx",
 ):
     assert should_remove(path), f"ext4-only pruning must remove {path}"
 
@@ -27,4 +31,4 @@ for path in (
 ):
     assert not should_remove(path), f"initramfs must retain {path}"
 
-print("PASS: both Alpine btrfs path layouts are pruned; kmod and mount stack are retained")
+print("PASS: optional filesystem, FDE and unused device-mapper tools are pruned; kmod and mount stack are retained")
