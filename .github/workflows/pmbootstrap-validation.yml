@@ -500,6 +500,8 @@ jobs:
           echo "=== Exporting installed root filesystem for a separate ext4 partition ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs"
           ROOTFS_ARCHIVE="$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz"
+          ROOTFS_TAR="$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar"
+          ROOTFS_MOUNTPOINTS="$RUNNER_TEMP/rootfs-mountpoints"
           echo "=== Removing build-runner DNS settings from target rootfs ==="
           # pmbootstrap copies the runner's /etc/resolv.conf into the chroot.
           # That file can contain loopback stub resolvers and cloud-internal
@@ -531,11 +533,34 @@ jobs:
             --exclude='./var/cache/apk/*' --exclude='./var/cache/distfiles/*' \
             --exclude='./var/tmp/*' \
             --exclude='./usr/bin/qemu-arm-static' \
-            -czf - . > "$ROOTFS_ARCHIVE"
+            -cf - . > "$ROOTFS_TAR"
+          test -s "$ROOTFS_TAR"
+          # Add empty mountpoint entries back without traversing live pseudo-filesystems.
+          # util-linux switch_root must find /dev, /proc, /sys and /run in the new root.
+          mkdir -p "$ROOTFS_MOUNTPOINTS/dev" "$ROOTFS_MOUNTPOINTS/proc" "$ROOTFS_MOUNTPOINTS/sys" \
+            "$ROOTFS_MOUNTPOINTS/run" "$ROOTFS_MOUNTPOINTS/tmp" "$ROOTFS_MOUNTPOINTS/mnt"
+          chmod 0755 "$ROOTFS_MOUNTPOINTS/dev" "$ROOTFS_MOUNTPOINTS/proc" "$ROOTFS_MOUNTPOINTS/sys" \
+            "$ROOTFS_MOUNTPOINTS/run" "$ROOTFS_MOUNTPOINTS/mnt"
+          chmod 1777 "$ROOTFS_MOUNTPOINTS/tmp"
+          tar --no-recursion --numeric-owner --owner=0 --group=0 \
+            -C "$ROOTFS_MOUNTPOINTS" -rf "$ROOTFS_TAR" \
+            ./dev ./proc ./sys ./run ./tmp ./mnt
+          gzip -n -c "$ROOTFS_TAR" > "$ROOTFS_ARCHIVE"
+          rm -f "$ROOTFS_TAR"
           test -s "$ROOTFS_ARCHIVE"
           gzip -t "$ROOTFS_ARCHIVE"
           python3 scripts/verify-rootfs-elf-arch.py "$ROOTFS_ARCHIVE"
           tar -tzf "$ROOTFS_ARCHIVE" > "$RUNNER_TEMP/rootfs-file-list.txt"
+          for mountpoint in dev proc sys run tmp mnt; do
+            if ! grep -Fxq "./$mountpoint/" "$RUNNER_TEMP/rootfs-file-list.txt"; then
+              echo "ERROR: rootfs archive is missing required /$mountpoint mountpoint"
+              exit 1
+            fi
+          done
+          if grep -E '^\./(dev|proc|sys|run|tmp|mnt)/.+' "$RUNNER_TEMP/rootfs-file-list.txt"; then
+            echo "ERROR: rootfs archive contains live pseudo-filesystem contents"
+            exit 1
+          fi
           if grep -Fxq './usr/bin/qemu-arm-static' "$RUNNER_TEMP/rootfs-file-list.txt"; then
             echo "ERROR: host qemu-arm-static leaked into the target rootfs archive"
             exit 1

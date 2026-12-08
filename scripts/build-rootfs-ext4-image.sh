@@ -13,6 +13,21 @@ trap cleanup EXIT
 echo "Extracting rootfs into disposable staging directory"
 sudo tar --numeric-owner --xattrs --acls -xzf "$archive" -C "$rootfs"
 
+# switch_root moves the initramfs /dev, /proc, /sys and /run mounts into
+# the new root. The export omits live mountpoint directories, then re-adds
+# empty ones; reject an incomplete archive before creating the ext4 image.
+for mountpoint in dev proc sys run tmp mnt; do
+  if [[ ! -d "$rootfs/$mountpoint" ]]; then
+    echo "ERROR: rootfs archive is missing required /$mountpoint mountpoint" >&2
+    exit 1
+  fi
+done
+tmp_mode=$(stat -c '%a' "$rootfs/tmp")
+[[ "$tmp_mode" == "1777" ]] || {
+  echo "ERROR: /tmp must have mode 1777, got $tmp_mode" >&2
+  exit 1
+}
+
 # The target image must never contain the build runner's DNS settings.
 resolver="$rootfs/etc/resolv.conf"
 if [[ -L "$resolver" || ! -f "$resolver" ]]; then
@@ -74,7 +89,17 @@ sudo mount -o loop,ro,noload "$output" "$mnt"
 test -s "$mnt/etc/os-release"
 test -s "$mnt/usr/share/deviceinfo/deviceinfo"
 test -s "$mnt/usr/lib/modules/3.4.113/modules.dep"
-test -d "$mnt/dev" && test -d "$mnt/proc" && test -d "$mnt/sys"
+for mountpoint in dev proc sys run tmp mnt; do
+  if [[ ! -d "$mnt/$mountpoint" ]]; then
+    echo "ERROR: ext4 image is missing /$mountpoint mountpoint" >&2
+    exit 1
+  fi
+done
+tmp_mode=$(stat -c '%a' "$mnt/tmp")
+[[ "$tmp_mode" == "1777" ]] || {
+  echo "ERROR: ext4 image /tmp mode must be 1777, got $tmp_mode" >&2
+  exit 1
+}
 sudo umount "$mnt"
 sudo e2fsck -fn "$output"
 sha256sum "$output"
