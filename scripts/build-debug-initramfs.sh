@@ -115,26 +115,17 @@ if [ -n "$DIAG_LOG" ]; then
 else
     diag_log "no writable VFAT removable microSD partition detected"
 fi
-# Keep device serials out of the persistent microSD diagnostic log.
-KERNEL_CMDLINE=""
-for arg in $(cat /proc/cmdline 2>/dev/null); do
-    case "$arg" in
-        serialno=*|androidboot.serialno=*)
-            arg="${arg%%=*}=[redacted]"
-            ;;
-    esac
-    if [ -n "$KERNEL_CMDLINE" ]; then
-        KERNEL_CMDLINE="$KERNEL_CMDLINE $arg"
-    else
-        KERNEL_CMDLINE="$arg"
-    fi
-done
+# Redact serial tokens from all persistent kernel-log sources, not only cmdline.
+redact_serials() {
+    sed 's/androidboot\.serialno=[^[:space:]]*/androidboot.serialno=[redacted]/g; s/serialno=[^[:space:]]*/serialno=[redacted]/g'
+}
+KERNEL_CMDLINE="$(redact_serials < /proc/cmdline 2>/dev/null)"
 diag_log "kernel command line: $KERNEL_CMDLINE"
 diag_log "kernel release: $(cat /etc/kernel.release 2>/dev/null)"
 if [ -r /proc/last_kmsg ]; then
     diag_log "previous boot /proc/last_kmsg found; appending it to the diagnostic log"
     if [ -n "$DIAG_LOG" ]; then
-        cat /proc/last_kmsg >> "$DIAG_LOG" 2>/dev/null || true
+        redact_serials < /proc/last_kmsg >> "$DIAG_LOG" 2>/dev/null || true
         sync
     fi
 else
@@ -147,7 +138,7 @@ fi
 diag_log "memory summary:"
 if [ -n "$DIAG_LOG" ]; then
     grep -E 'MemTotal|MemFree|MemAvailable' /proc/meminfo >> "$DIAG_LOG" 2>/dev/null || true
-    /bin/busybox.static dmesg 2>/dev/null | tail -n 160 >> "$DIAG_LOG" || true
+    /bin/busybox.static dmesg 2>/dev/null | redact_serials | tail -n 160 >> "$DIAG_LOG" || true
     sync
 fi
 
@@ -243,7 +234,8 @@ next test distinguish "kernel never reached /init" from "early userspace
 started but the display/console is unavailable".
 
 Serial-number tokens (serialno= and androidboot.serialno=) are redacted
-from the persistent command-line log and shell display.
+from the persistent command line, previous-boot log, current dmesg capture
+and shell display.
 
 The initramfs then opens a BusyBox shell. It prefers the GT-I9500 virtual
 framebuffer terminal (/dev/tty0) and falls back to /dev/console. The diagnostic
