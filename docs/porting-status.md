@@ -376,3 +376,20 @@ Kernel source audits #241 and #242 passed. Diagnostic image #57 passed
 static packaging (artifact #16186517053, 5,492,736-byte boot image, 2,895,872
 bytes of BOOT margin), but has not been boot-tested. KDE v24.12 build #225
 and pmbootstrap validation #239 were in progress at the time of this note.
+
+## Latest completed artifact — pmbootstrap validation #237
+
+Run #237 completed successfully and produced artifact #16184054794
+(74,918,480 bytes, SHA-256
+`4015d2b485e897b652a2d663f277d44b3ead4e87dd27217e11c2d7f742c9d193`).
+All 11 SHA256SUMS entries were independently verified. This is a Nura edge
+UI-none image, not Plasma. The 1 GiB ext4 rootfs passed read-only e2fsck and
+read-only host mounting; both Android boot images fit the 8 MiB BOOT partition
+with 2,025,472 bytes of static margin. No physical boot was tested.
+
+The v24.12 Plasma build #222 exposed the kpartx/libdevmapper pruning mismatch.
+The shared pruner now preserves and requires both; kernel audits #241 and
+#242 passed, including `CONFIG_BLK_DEV_DM=y`. The full v24.12 KDE build #225
+and pmbootstrap validation #239 were still in progress at the time of this
+update. The newer diagnostic image #57 is static-only and is not a production
+boot image.

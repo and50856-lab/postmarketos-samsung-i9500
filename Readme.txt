@@ -3872,3 +3872,31 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
   are still in progress at this note. No new production boot-assets artifact
   is declared ready.
 - No phone partitions were read, mounted, written, formatted or flashed.
+
+## 78. 2026-12-08 — Latest verified boot-assets artifact #237
+
+- pmbootstrap validation run #237:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48099945892
+  commit 37ee4d888f7b5c5b4b037043754503eb74dbe2c3.
+- Artifact #16184054794, 74,918,480-byte ZIP, SHA-256
+  4015d2b485e897b652a2d663f277d44b3ead4e87dd27217e11c2d7f742c9d193.
+  All 11 SHA256SUMS entries were independently re-hashed against the ZIP.
+- Profile is Nura edge UI-none, not KDE Plasma Desktop. Kernel 3.4.113
+  zImage is 4,142,320 bytes; initramfs is 2,216,276 bytes (XZ/ARM-BCJ);
+  rootfs image is 1 GiB ext4, label pmOS_root. The rootfs archive contains
+  136 packages. Read-only e2fsck and read-only host mount passed.
+- Android boot images are each 6,363,136 bytes; BOOT partition margin is
+  2,025,472 bytes. Both manifests say packaging-only and not boot-tested.
+- pmaports revision df6380571d9ae7d842191c521266e15ceae0c95b,
+  pmbootstrap revision 50ced16d4766c4c5c4f7bfdd48076ad36d67bbfd,
+  Alpine aports revision 040715540de4e35758d789c064533e093731c0bc.
+- The #237 edge initramfs uses `losetup -Pf` for subpartition discovery
+  and has no kpartx call. The separate v24.12 Plasma workflow needs kpartx
+  and libdevmapper; the shared pruner now retains both. Kernel audits #241
+  and #242 passed, including CONFIG_BLK_DEV_DM.
+- The latest diagnostic image #57 is a separate static-BusyBox initramfs,
+  not the production rootfs initramfs. It passed static packaging only and
+  has not been physically boot-tested.
+- Full KDE Plasma Desktop v24.12 build #225 and pmbootstrap validation #239
+  were still in progress at this note. #237 is not a Plasma image and must
+  not be described as one. No phone partition was flashed or modified.

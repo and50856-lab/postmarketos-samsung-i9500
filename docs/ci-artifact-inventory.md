@@ -306,3 +306,28 @@ interchangeable.
 - KDE Plasma v24.12 build #225 and pmbootstrap validation #239 were still
   in progress when this note was written. No new production image is declared
   ready.
+
+## Latest complete boot-assets artifact #237 — 2026-12-08
+
+[pmbootstrap validation #237](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48099945892)
+completed successfully on commit `37ee4d888f7b5c5b4b037043754503eb74dbe2c3`.
+Artifact #16184054794 is 74,918,480 bytes, SHA-256
+`4015d2b485e897b652a2d663f277d44b3ead4e87dd27217e11c2d7f742c9d193`.
+All 11 entries in its SHA256SUMS were independently re-hashed from the ZIP.
+
+This is Nura edge UI-none, not Plasma. It contains 28 files, a 4,142,320-byte
+kernel, a 2,216,276-byte XZ/ARM-BCJ initramfs, two 6,363,136-byte Android
+boot images, and a 1 GiB ext4 rootfs image. The rootfs image was created with
+the target-kernel-compatible feature set, passed read-only e2fsck, and mounted
+read-only on the host. The boot images are packaging-only, not boot-tested.
+
+The embedded edge `init_functions.sh` uses `losetup -Pf` for nested
+partition discovery and does not call kpartx. This differs from the older
+v24.12 initramfs path, which requires kpartx and libdevmapper. The shared
+pruner was corrected to preserve those components for the v24.12 Plasma
+workflow; kernel source audits #241 and #242 passed.
+
+The latest diagnostic image #57 is artifact #16186517053 and passed static
+packaging. It is not a production rootfs image and has not been boot-tested.
+The full v24.12 KDE Plasma build #225 and pmbootstrap validation #239 were
+still running when this inventory entry was added.

@@ -2,7 +2,7 @@
 
 Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **KDE Plasma Desktop X11**, not Plasma Mobile. The Plasma package set passed a QEMU + Xvfb userspace smoke test (#17), but the latest complete boot-assets build is deliberately **Nura edge with UI-none**. It is not a Plasma image.
 
-**Latest complete build:** [pmbootstrap validation #224](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47780308855), commit `9aa4b04876bf317a6ac35602e5aacc603ccb7c4b`. Artifact #16042493471 is a 74,892,513-byte ZIP with SHA-256 `257d54237423cd59dabc4964634bf01a38127ee219dfd8d3f23c29c4a25b3e7b`. It contains 28 files; all 11 `SHA256SUMS` entries were independently verified.
+**Latest complete boot-assets build:** [pmbootstrap validation #237](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48099945892), commit `37ee4d888f7b5c5b4b037043754503eb74dbe2c3`. Artifact #16184054794 is a 74,918,480-byte ZIP with SHA-256 `4015d2b485e897b652a2d663f277d44b3ead4e87dd27217e11c2d7f742c9d193`. It contains 28 files; all 11 `SHA256SUMS` entries were independently verified. This is **Nura edge with UI-none**, not the KDE Plasma Desktop image.
 
 
 ## Latest CI and boot-loop audit — 2026-12-07
@@ -24,11 +24,14 @@ Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx
   **No physical boot test was performed for diagnostic image #54.**
 
 
-## Current build and audit snapshot — 2026-12-07
+## Current build and audit snapshot — 2026-12-08
 
-- Build #224 produced the ARMv7 Linux 3.4.113 kernel, Nura edge UI-none rootfs,
-  XZ initramfs, both Android legacy boot images and a 1 GiB ext4 image labeled
-  `pmOS_root`.
+- The latest complete boot-assets artifact is #237 (run
+  [48099945892](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48099945892)),
+  profile Nura edge UI-none. It is not KDE Plasma Desktop. Its 28 files
+  include a 4,142,320-byte ARMv7 Linux 3.4.113 kernel, 2,216,276-byte
+  XZ/ARM-BCJ initramfs, two Android legacy boot images, and a 1 GiB ext4
+  `pmOS_root` image. All 11 SHA256SUMS entries were independently verified.
 - Both boot images are 6,363,136 bytes against the 8,388,608-byte BOOT
   partition, leaving 2,025,472 bytes of static margin. The regular image
   leaves USERDATA loop-root inactive; `boot-loop-test.img` adds
@@ -36,24 +39,34 @@ Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx
 - The rootfs ext4 feature list is
   `has_journal ext_attr resize_inode dir_index filetype extent 64bit flex_bg sparse_super large_file huge_file dir_nlink extra_isize`.
   `metadata_csum`, `metadata_csum_seed`, and `orphan_file` are absent.
-  The exact pinned 3.4.113 kernel source supports ext4 `64bit` but does not
-  advertise `metadata_csum` for read-write mounts. CI e2fsck and read-only
-  host mounting passed; target-kernel mounting has not been tested.
-- The historical TWRP audit summary records USERDATA p21 without `64bit` or
-  `metadata_csum`, and with
-  `has_journal ext_attr filetype needs_recovery extent flex_bg sparse_super large_file uninit_bg`.
-  The exact kernel feature masks support this recorded set. The raw TWRP
-  terminal transcript is not in the current file set; see
-  [the audit report](docs/audit-2026-12-07.md) for the evidence boundary.
-- [Kernel source audit #228](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47782388986)
-  passed, but it was audit-only and produced no boot artifact.
-- The standalone diagnostic builder previously created
-  `initramfs.cpio.xz` but referred to `.gz` in its checksum/archive/upload
-  steps. The current audit commit corrects these references; a fresh
-  diagnostic workflow run is required to validate the new bundle.
-- Build #224 used pmaports commit
-  `df6380571d9ae7d842191c521266e15ceae0c95b`; the workflow still clones the
-  moving pmaports default branch, so future builds are not fully reproducible.
+  CI verified the target-kernel-compatible feature set, ran read-only e2fsck,
+  and mounted the image read-only on the host. Target-kernel mounting has
+  not been tested.
+- Build #237 pins pmbootstrap revision
+  `50ced16d4766c4c5c4f7bfdd48076ad36d67bbfd`, pmaports revision
+  `df6380571d9ae7d842191c521266e15ceae0c95b`, and Alpine aports revision
+  `040715540de4e35758d789c064533e093731c0bc`. The pmbootstrap validation
+  workflow now pins pmaports to that recorded revision. The separate
+  postmarketOS v24.12 Plasma workflow pins pmaports to
+  `6dbd3e3aa1e29b3ad11465eb713f17c082b3c998`.
+- Nura edge's #237 initramfs uses `losetup -Pf` for nested-partition
+  discovery and contains no `kpartx` call. The v24.12 initramfs uses the
+  older kpartx-based path; workflow #222 exposed that `libdevmapper` had
+  been pruned while `kpartx` remained. The shared pruner now preserves and
+  requires `kpartx` and `libdevmapper`, and kernel audits #241/#242 passed.
+  Audit #242 explicitly requires `CONFIG_BLK_DEV_DM=y`.
+- [Diagnostic image #57](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48102055153)
+  passed static packaging. Artifact #16186517053; boot image 5,492,736
+  bytes, leaving 2,895,872 bytes of BOOT margin. It uses a standalone
+  static-BusyBox initramfs, redacts serial tokens from command-line,
+  previous-boot and dmesg logs, and has **not** been physically boot-tested.
+- Full KDE Plasma Desktop v24.12 build #225 and pmbootstrap validation #239
+  are separate runs and were still in progress when this snapshot was
+  written. No completed KDE Plasma boot-assets artifact is available yet.
+- Historical TWRP evidence for USERDATA p21 is described in
+  [the audit report](docs/audit-2026-12-07.md). It does not replace a fresh
+  read of the physical p21 ext4 feature flags.
+
 
 **Physical boot remains unverified.** BUILD #91 and diagnostic image #24 both
 caused reboot loops. Diagnostic image #24 did not mount USERDATA or invoke the
