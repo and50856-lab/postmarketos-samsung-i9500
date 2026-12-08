@@ -63,13 +63,18 @@ REQUIRED = {
     "usr/lib/libc.musl-armv7.so.1",
 }
 # The target rootfs explicitly installs postmarketos-base-nofde. The initramfs
-# therefore does not need disk-unlock UI or device-mapper/cryptsetup support.
-# Remove this generic FDE payload rather than spending BOOT space on it.
+# therefore does not need disk-unlock UI or cryptsetup. Keep the generic
+# kpartx/libdevmapper path separately because v24.12 init_functions_2nd.sh
+# uses it for nested-partition discovery.
 FDE_REMOVE_FILES = {
     "usr/bin/buffyboard",
     "usr/bin/unl0kr",
     "usr/bin/cryptsetup",
     "usr/bin/dmsetup",
+}
+FDE_REMOVE_LIBRARIES = {
+    "libcrypto.so.3",
+    "libcryptsetup.so.12",
 }
 # Alpine v3.21 keeps several system utilities in /bin and /sbin. Do not
 # incorrectly require Debian-style /usr/bin paths in the CPIO archive.
