@@ -52,7 +52,32 @@ required=$((used + used / 2 + 536870912))
 align=67108864
 bytes=$(((required + align - 1) / align * align))
 (( bytes < 1073741824 )) && bytes=1073741824
-(( bytes <= 4294967296 )) || { echo "ERROR: ext4 image would exceed conservative 4 GiB /data budget" >&2; exit 1; }
+if (( bytes > 4294967296 )); then
+  echo "ERROR: ext4 image would exceed conservative 4 GiB /data budget" >&2
+  echo "Required ext4 image size after growth reserve and alignment: $bytes bytes" >&2
+  echo "Hard ceiling: 4294967296 bytes" >&2
+  echo "Largest rootfs directories (allocated bytes):" >&2
+  sudo du -x --block-size=1 --max-depth=2 "$rootfs" | sort -nr | head -40 >&2
+  echo "Largest rootfs files (bytes):" >&2
+  sudo find "$rootfs" -xdev -type f -printf '%s\\t%p\\n' | sort -nr | head -50 >&2
+  apkdb="$rootfs/usr/lib/apk/db/installed"
+  if [[ -r "$apkdb" ]]; then
+    echo "Largest installed APK package sizes (I: installed-size metadata, bytes):" >&2
+    awk 'BEGIN { RS = "" } {
+      name = ""; version = ""; size = 0;
+      n = split($0, lines, "\\n");
+      for (i = 1; i <= n; i++) {
+        if (lines[i] ~ /^P:/) name = substr(lines[i], 3);
+        else if (lines[i] ~ /^V:/) version = substr(lines[i], 3);
+        else if (lines[i] ~ /^I:/) size = substr(lines[i], 3) + 0;
+      }
+      if (name != "") printf "%12d\\t%s\\t%s\\n", size, name, version;
+    }' "$apkdb" | sort -nr | head -60 >&2
+  else
+    echo "APK installed database not found at $apkdb" >&2
+  fi
+  exit 1
+fi
 blocks=$((bytes / 4096))
 mkdir -p "$(dirname "$output")"; rm -f "$output"; truncate -s "$bytes" "$output"
 echo "Creating ext4 label pmOS_root ($bytes bytes)"
