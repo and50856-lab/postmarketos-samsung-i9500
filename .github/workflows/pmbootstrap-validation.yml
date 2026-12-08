@@ -517,9 +517,17 @@ jobs:
           # redirect its output as the runner user so the artifact remains readable.
           # Exclude /mnt: pmbootstrap bind-mounts its private abuild signing key there.
           # qemu-arm-static is an x86_64 host helper injected for chroot execution, not a target ARM binary.
+          # Exclude the pseudo-filesystem mount points themselves as well as
+          # their contents. Excluding only './sys/*' still makes tar stat the
+          # live sysfs directory, which can change during traversal and abort
+          # the archive with "file changed as we read it".
           sudo tar -C "$ROOTFS" --numeric-owner --xattrs --acls --one-file-system \
-            --exclude='./dev/*' --exclude='./proc/*' --exclude='./sys/*' \
-            --exclude='./run/*' --exclude='./tmp/*' --exclude='./mnt/*' \
+            --exclude='./dev' --exclude='./dev/*' \
+            --exclude='./proc' --exclude='./proc/*' \
+            --exclude='./sys' --exclude='./sys/*' \
+            --exclude='./run' --exclude='./run/*' \
+            --exclude='./tmp' --exclude='./tmp/*' \
+            --exclude='./mnt' --exclude='./mnt/*' \
             --exclude='./var/cache/apk/*' --exclude='./var/cache/distfiles/*' \
             --exclude='./var/tmp/*' \
             --exclude='./usr/bin/qemu-arm-static' \
