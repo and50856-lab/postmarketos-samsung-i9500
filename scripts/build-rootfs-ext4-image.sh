@@ -57,9 +57,9 @@ if (( bytes > 4294967296 )); then
   echo "Required ext4 image size after growth reserve and alignment: $bytes bytes" >&2
   echo "Hard ceiling: 4294967296 bytes" >&2
   echo "Largest rootfs directories (allocated bytes):" >&2
-  sudo du -x --block-size=1 --max-depth=2 "$rootfs" | sort -nr | head -40 >&2
+  sudo du -x --block-size=1 --max-depth=2 "$rootfs" | sort -nr | sed -n '1,40p' >&2
   echo "Largest rootfs files (bytes):" >&2
-  sudo find "$rootfs" -xdev -type f -printf '%s\t%p\n' | sort -nr | head -50 >&2
+  sudo find "$rootfs" -xdev -type f -printf '%s\t%p\n' | sort -nr | sed -n '1,50p' >&2
   apkdb="$rootfs/usr/lib/apk/db/installed"
   if [[ -r "$apkdb" ]]; then
     echo "Largest installed APK package sizes (I: installed-size metadata, bytes):" >&2
@@ -72,7 +72,7 @@ if (( bytes > 4294967296 )); then
         else if (lines[i] ~ /^I:/) size = substr(lines[i], 3) + 0;
       }
       if (name != "") printf "%12d\t%s\t%s\n", size, name, version;
-    }' "$apkdb" | sort -nr | head -60 >&2
+    }' "$apkdb" | sort -nr | sed -n '1,60p' >&2
   else
     echo "APK installed database not found at $apkdb" >&2
   fi
