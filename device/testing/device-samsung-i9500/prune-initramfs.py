@@ -56,16 +56,13 @@ REQUIRED = {
     "usr/lib/libmount.so.1",
     "usr/lib/libsmartcols.so.1",
     "usr/lib/libuuid.so.1",
-    # v24.12 init_functions_2nd.sh calls kpartx during nested-partition discovery.
-    # Keep it and libdevmapper even though this device normally uses direct USERDATA;
-    # removing them would break the upstream mount_subpartitions() code path.
-    "usr/lib/libdevmapper.so.1.02",
     "usr/lib/libc.musl-armv7.so.1",
 }
 # The target rootfs explicitly installs postmarketos-base-nofde. The initramfs
-# therefore does not need disk-unlock UI or cryptsetup. Keep the generic
-# kpartx/libdevmapper path separately because v24.12 init_functions_2nd.sh
-# uses it for nested-partition discovery.
+# therefore does not need disk-unlock UI or cryptsetup. The v24.12 initramfs
+# still uses kpartx for nested-partition discovery; newer edge initramfs uses
+# losetup -Pf instead. Device-mapper pruning is selected from the actual CPIO
+# shell code below, rather than assuming one pmaports generation.
 FDE_REMOVE_FILES = {
     "usr/bin/buffyboard",
     "usr/bin/unl0kr",
@@ -75,6 +72,15 @@ FDE_REMOVE_FILES = {
 FDE_REMOVE_LIBRARIES = {
     "libcrypto.so.3",
     "libcryptsetup.so.12",
+}
+DEVICE_MAPPER_REMOVE_FILES = {
+    "bin/kpartx",
+    "usr/bin/kpartx",
+    "sbin/kpartx",
+    "usr/sbin/kpartx",
+}
+DEVICE_MAPPER_REMOVE_LIBRARIES = {
+    "libdevmapper.so.1.02",
 }
 # Alpine v3.21 keeps several system utilities in /bin and /sbin. Do not
 # incorrectly require Debian-style /usr/bin paths in the CPIO archive.
@@ -92,7 +98,6 @@ REQUIRED_PATHS = {
     "modprobe": {"bin/modprobe", "sbin/modprobe", "usr/bin/modprobe", "usr/sbin/modprobe"},
     "e2fsck": {"sbin/e2fsck", "usr/sbin/e2fsck", "usr/bin/e2fsck"},
     "resize2fs": {"sbin/resize2fs", "usr/sbin/resize2fs", "usr/bin/resize2fs"},
-    "kpartx": {"bin/kpartx", "usr/bin/kpartx", "sbin/kpartx", "usr/sbin/kpartx"},
 }
 REQUIRED_REGULAR_EXECUTABLES = {
     # Require real binaries rather than only BusyBox applet symlinks.
@@ -138,6 +143,26 @@ def parse_newc(data: bytes) -> list[Entry]:
     raise ValueError("CPIO trailer not found")
 
 
+
+def initramfs_uses_kpartx(entries: list[Entry]) -> bool:
+    """Detect the old kpartx-based subpartition code in the real CPIO scripts."""
+    for entry in entries:
+        basename = entry.name.rsplit("/", 1)[-1]
+        if basename != "init_functions.sh" and basename != "init_functions_2nd.sh":
+            continue
+        text = entry.data.decode("utf-8", "ignore")
+        for line in text.splitlines():
+            # Ignore shell comments; false positives only retain a small helper,
+            # but a real invocation must never be pruned.
+            line = line.split("#", 1)[0]
+            if re.search(
+                r"(?<![A-Za-z0-9_-])(?:/[^\\s;&|()]+/)?kpartx(?:[ \\t]|$)",
+                line,
+            ):
+                return True
+    return False
+
+
 def build_newc(entries: list[Entry]) -> bytes:
     out = bytearray()
     for entry in entries:
@@ -162,18 +187,25 @@ def build_newc(entries: list[Entry]) -> bytes:
     return bytes(out)
 
 
-def should_remove(name: str) -> bool:
+def should_remove(name: str, *, keep_kpartx: bool = False) -> bool:
     if name in REMOVE_FILES or name in FDE_REMOVE_FILES:
         return True
+    if not keep_kpartx and name in DEVICE_MAPPER_REMOVE_FILES:
+        return True
     base = name.rsplit("/", 1)[-1]
-    for soname in REMOVE_LIBRARIES | FDE_REMOVE_LIBRARIES:
+    forbidden_libraries = REMOVE_LIBRARIES | FDE_REMOVE_LIBRARIES
+    if not keep_kpartx:
+        forbidden_libraries |= DEVICE_MAPPER_REMOVE_LIBRARIES
+    for soname in forbidden_libraries:
         stem = soname.split(".so.", 1)[0] + ".so."
         if base == soname or base.startswith(stem):
             return True
     return False
 
 
-def verify_no_removed_library_dependencies(entries: list[Entry]) -> None:
+def verify_no_removed_library_dependencies(
+    entries: list[Entry], *, keep_kpartx: bool = False
+) -> None:
     """Reject any retained ELF that still needs a library removed by pruning.
 
     This checks every regular ELF file in the actual CPIO, not just kmod. In
@@ -185,6 +217,8 @@ def verify_no_removed_library_dependencies(entries: list[Entry]) -> None:
         raise SystemExit("ERROR: readelf is required to verify initramfs ELF dependencies")
 
     forbidden = REMOVE_LIBRARIES | FDE_REMOVE_LIBRARIES
+    if not keep_kpartx:
+        forbidden |= DEVICE_MAPPER_REMOVE_LIBRARIES
     offenders: list[tuple[str, str]] = []
     with tempfile.TemporaryDirectory(prefix="i9500-initramfs-elf-") as temp_dir:
         for index, entry in enumerate(entries):
@@ -241,11 +275,18 @@ def main() -> int:
         cpio = lzma.decompress(compressed, format=lzma.FORMAT_AUTO)
 
     entries = parse_newc(cpio)
+    keep_kpartx = initramfs_uses_kpartx(entries)
+    required = set(REQUIRED)
+    required_paths = dict(REQUIRED_PATHS)
+    if keep_kpartx:
+        required.add("usr/lib/libdevmapper.so.1.02")
+        required_paths["kpartx"] = DEVICE_MAPPER_REMOVE_FILES
+
     names = {entry.name for entry in entries}
-    missing = sorted(REQUIRED - names)
+    missing = sorted(required - names)
     missing_paths = [
         f"{label} (expected one of: {', '.join(sorted(candidates))})"
-        for label, candidates in REQUIRED_PATHS.items()
+        for label, candidates in required_paths.items()
         if not (candidates & names)
     ]
     missing_regular = [
@@ -264,9 +305,13 @@ def main() -> int:
             + ", ".join(missing + missing_paths + missing_regular)
         )
 
-    kept = [entry for entry in entries if not should_remove(entry.name)]
+    kept = [
+        entry for entry in entries
+        if not should_remove(entry.name, keep_kpartx=keep_kpartx)
+    ]
     removed = sorted(
-        entry.name for entry in entries if should_remove(entry.name)
+        entry.name for entry in entries
+        if should_remove(entry.name, keep_kpartx=keep_kpartx)
     )
     pruned_names = {entry.name for entry in kept}
     unexpected_fde = sorted(
@@ -283,7 +328,22 @@ def main() -> int:
             "ERROR: FDE-only files remain in the no-FDE initramfs: "
             + ", ".join(unexpected_fde)
         )
-    verify_no_removed_library_dependencies(kept)
+    if not keep_kpartx:
+        unexpected_device_mapper = sorted(
+            name for name in pruned_names
+            if name in DEVICE_MAPPER_REMOVE_FILES
+            or any(
+                name.rsplit("/", 1)[-1] == soname
+                or name.rsplit("/", 1)[-1].startswith(soname.split(".so.", 1)[0] + ".so.")
+                for soname in DEVICE_MAPPER_REMOVE_LIBRARIES
+            )
+        )
+        if unexpected_device_mapper:
+            raise SystemExit(
+                "ERROR: unused device-mapper files remain in the losetup-based initramfs: "
+                + ", ".join(unexpected_device_mapper)
+            )
+    verify_no_removed_library_dependencies(kept, keep_kpartx=keep_kpartx)
     pruned_cpio = build_newc(kept)
 
     # Compare the existing LZMA-alone output with XZ/LZMA2 plus the ARM BCJ
@@ -313,12 +373,12 @@ def main() -> int:
     verified = parse_newc(
         lzma.decompress(output, format=decompress_format)
     )
-    verify_no_removed_library_dependencies(verified)
+    verify_no_removed_library_dependencies(verified, keep_kpartx=keep_kpartx)
     verified_names = {entry.name for entry in verified}
-    missing = sorted(REQUIRED - verified_names)
+    missing = sorted(required - verified_names)
     missing_paths = [
         f"{label} (expected one of: {', '.join(sorted(candidates))})"
-        for label, candidates in REQUIRED_PATHS.items()
+        for label, candidates in required_paths.items()
         if not (candidates & verified_names)
     ]
     missing_regular = [
@@ -363,6 +423,10 @@ def main() -> int:
     print("Removed files: " + ", ".join(removed))
     print("FDE-only components removed for postmarketos-base-nofde: "
           + ", ".join(sorted(FDE_REMOVE_FILES | FDE_REMOVE_LIBRARIES)))
+    if keep_kpartx:
+        print("Subpartition backend: kpartx; retained kpartx and libdevmapper")
+    else:
+        print("Subpartition backend: no kpartx invocation; pruned unused device-mapper helpers")
     print(f"Kernel zImage: {kernel_size} bytes")
     print(
         "Android boot image size (header + aligned kernel + aligned ramdisk): "
