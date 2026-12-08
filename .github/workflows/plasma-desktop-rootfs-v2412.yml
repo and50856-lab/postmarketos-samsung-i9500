@@ -1249,9 +1249,16 @@ jobs:
           # The installed rootfs contains root-only files. Run tar as root, but
           # redirect its output as the runner user so the artifact remains readable.
           # Exclude /mnt: pmbootstrap bind-mounts its private abuild signing key there.
+          # Exclude each pseudo-filesystem mount point itself and its contents:
+          # excluding only './sys/*' still makes tar stat the live sysfs directory,
+          # which can change during traversal and abort the archive with exit code 1.
           sudo tar -C "$ROOTFS" --numeric-owner --xattrs --acls --one-file-system \
-            --exclude='./dev/*' --exclude='./proc/*' --exclude='./sys/*' \
-            --exclude='./run/*' --exclude='./tmp/*' --exclude='./mnt/*' \
+            --exclude='./dev' --exclude='./dev/*' \
+            --exclude='./proc' --exclude='./proc/*' \
+            --exclude='./sys' --exclude='./sys/*' \
+            --exclude='./run' --exclude='./run/*' \
+            --exclude='./tmp' --exclude='./tmp/*' \
+            --exclude='./mnt' --exclude='./mnt/*' \
             --exclude='./var/cache/apk/*' --exclude='./var/cache/distfiles/*' \
             --exclude='./var/tmp/*' \
             -czf - . > "$ROOTFS_ARCHIVE"
