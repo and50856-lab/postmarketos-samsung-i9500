@@ -156,7 +156,7 @@ def initramfs_uses_kpartx(entries: list[Entry]) -> bool:
             # but a real invocation must never be pruned.
             line = line.split("#", 1)[0]
             if re.search(
-                r"(?<![A-Za-z0-9_-])(?:/[^\\s;&|()]+/)?kpartx(?:[ \\t]|$)",
+                r"(?<![A-Za-z0-9_-])(?:/[^\s;&|()]+/)?kpartx(?:[ \t]|$)",
                 line,
             ):
                 return True
