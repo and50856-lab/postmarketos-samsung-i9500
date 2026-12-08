@@ -288,3 +288,18 @@ validation #239 were still running when this note was added.
 Diagnostic image #57 is a separate standalone BusyBox initramfs, not the
 production rootfs initramfs. It passed static packaging only and has not
 been physically boot-tested.
+
+## Backend-aware follow-up to the initramfs packaging regression
+
+The first attempted correction (always retain and require kpartx) was too
+strict for the Nura edge initramfs. pmbootstrap validation #239 failed
+because its embedded `init_functions.sh` uses `losetup -Pf` and does not
+call kpartx. This was a build-time validation mismatch, not a physical boot
+failure.
+
+The pruner now inspects the actual CPIO shell functions. If it finds a
+kpartx invocation (the v24.12 path), it requires and retains kpartx plus
+libdevmapper. If it does not (the edge losetup-partscan path), it prunes
+both and rejects any retained ELF dependency on libdevmapper. Kernel audit
+#245 passed the regression tests. Current v24.12 build #227 and edge
+validation #240 are in progress.

@@ -393,3 +393,16 @@ The shared pruner now preserves and requires both; kernel audits #241 and
 and pmbootstrap validation #239 were still in progress at the time of this
 update. The newer diagnostic image #57 is static-only and is not a production
 boot image.
+
+## Backend-aware initramfs pruning — 2026-12-08
+
+The v24.12 Plasma build needs kpartx plus libdevmapper; Nura edge's
+initramfs uses losetup -Pf and does not. pmbootstrap validation #239 exposed
+that the first shared rule required kpartx unconditionally. The pruner now
+detects the actual backend from the CPIO shell functions and keeps or prunes
+the device-mapper helpers accordingly. It also checks for dangling
+libdevmapper ELF dependencies when pruning. Kernel audit #245 passed the
+regression tests and CONFIG_BLK_DEV_DM source check.
+
+Current v24.12 build #227 and edge pmbootstrap validation #240 are in
+progress. #225/#226 were cancelled/superseded while the logic was corrected.

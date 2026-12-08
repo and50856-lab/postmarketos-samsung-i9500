@@ -331,3 +331,21 @@ The latest diagnostic image #57 is artifact #16186517053 and passed static
 packaging. It is not a production rootfs image and has not been boot-tested.
 The full v24.12 KDE Plasma build #225 and pmbootstrap validation #239 were
 still running when this inventory entry was added.
+
+## Backend-aware pruning correction — 2026-12-08
+
+pmbootstrap validation #239 failed because a first unconditional keep rule
+required kpartx in the Nura edge CPIO. The edge initramfs correctly uses
+`losetup -Pf` and contains no kpartx invocation. The v24.12 initramfs is
+different: it calls kpartx and requires `libdevmapper.so.1.02`.
+
+The pruner now detects the backend by scanning the actual CPIO
+`init_functions.sh` and `init_functions_2nd.sh` scripts. It requires and
+retains kpartx/libdevmapper only when a kpartx invocation is present; for
+the losetup-partscan edge implementation it prunes both and checks that no
+retained ELF depends on libdevmapper. Regression tests cover both paths and
+comment-only false positives. Kernel audit #245 passed.
+
+The v24.12 Plasma build #227 and edge pmbootstrap validation #240 are the
+current runs. The earlier #225/#226 builds were cancelled/superseded during
+this correction; no new Plasma artifact is available yet.

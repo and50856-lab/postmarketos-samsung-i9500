@@ -52,17 +52,20 @@ Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx
 - Nura edge's #237 initramfs uses `losetup -Pf` for nested-partition
   discovery and contains no `kpartx` call. The v24.12 initramfs uses the
   older kpartx-based path; workflow #222 exposed that `libdevmapper` had
-  been pruned while `kpartx` remained. The shared pruner now preserves and
-  requires `kpartx` and `libdevmapper`, and kernel audits #241/#242 passed.
-  Audit #242 explicitly requires `CONFIG_BLK_DEV_DM=y`.
+  been pruned while `kpartx` remained. The shared pruner now detects the actual CPIO backend: it requires and
+  preserves `kpartx` plus `libdevmapper` only for kpartx-based scripts, and
+  prunes both for the losetup-partscan edge scripts. Kernel audit #245 passed
+  and explicitly requires `CONFIG_BLK_DEV_DM=y`.
 - [Diagnostic image #57](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48102055153)
   passed static packaging. Artifact #16186517053; boot image 5,492,736
   bytes, leaving 2,895,872 bytes of BOOT margin. It uses a standalone
   static-BusyBox initramfs, redacts serial tokens from command-line,
   previous-boot and dmesg logs, and has **not** been physically boot-tested.
-- Full KDE Plasma Desktop v24.12 build #225 and pmbootstrap validation #239
-  are separate runs and were still in progress when this snapshot was
-  written. No completed KDE Plasma boot-assets artifact is available yet.
+- Plasma build #225 and #226 were superseded/cancelled while pruning logic
+  was being corrected; current v24.12 build #227 is in progress. Validation
+  #239 failed because an unconditional `kpartx` requirement was incorrectly
+  applied to edge. Backend-aware detection is now in place and validation
+  #240 is in progress. No completed KDE Plasma artifact is available yet.
 - Historical TWRP evidence for USERDATA p21 is described in
   [the audit report](docs/audit-2026-12-07.md). It does not replace a fresh
   read of the physical p21 ext4 feature flags.

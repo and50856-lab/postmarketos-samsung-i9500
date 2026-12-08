@@ -3900,3 +3900,22 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
 - Full KDE Plasma Desktop v24.12 build #225 and pmbootstrap validation #239
   were still in progress at this note. #237 is not a Plasma image and must
   not be described as one. No phone partition was flashed or modified.
+
+## 79. 2026-12-08 — Backend-aware initramfs pruning correction
+
+- The v24.12 initramfs calls `kpartx` for nested-partition discovery and
+  needs `libdevmapper.so.1.02`. The Nura edge initramfs uses
+  `losetup -Pf` and has no kpartx invocation.
+- The first shared keep rule made edge validation #239 fail because it
+  required kpartx in an edge CPIO that correctly does not contain it.
+  The pruner now scans the actual `init_functions.sh` and
+  `init_functions_2nd.sh` contents:
+  - If a kpartx invocation is present, require and retain kpartx plus
+    libdevmapper.
+  - If no kpartx invocation is present, prune unused kpartx plus
+    libdevmapper and reject any retained ELF that still depends on it.
+- Regression tests cover the v24.12 kpartx backend, edge losetup -Pf backend,
+  and comment-only false positives. Kernel audit #245 passed these tests and
+  the CONFIG_BLK_DEV_DM source check.
+- Current runs: v24.12 KDE build #227 and edge pmbootstrap validation #240
+  are in progress. No new Plasma artifact is available yet.
