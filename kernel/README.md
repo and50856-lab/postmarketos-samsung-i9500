@@ -97,3 +97,18 @@ console; it does not prove the hardware UART is initialized at the required
 stage. Therefore the current kernel configuration remains unchanged until
 that precondition can be independently verified. See the
 [boot-loop analysis](../docs/boot-loop-analysis-2026-12-07.md).
+
+## Device-mapper support for the v24.12 initramfs
+
+The pinned postmarketOS v24.12 initramfs includes
+`mount_subpartitions()`, which calls `kpartx` to inspect nested partition
+layouts. The GT-I9500 port therefore retains `kpartx` and
+`libdevmapper.so.1.02` in its initramfs even though the handset's recorded
+USERDATA is a direct eMMC partition. The pinned LineageOS ja3gxx defconfig
+selects `CONFIG_BLK_DEV_DM=y`; the merged kernel config exported by package
+validation #236 also contains `CONFIG_BLK_DEV_DM=y` and
+`CONFIG_DM_UEVENT=y`.
+
+The kernel source audit now explicitly requires `CONFIG_BLK_DEV_DM=y`.
+This verifies configuration only; it does not prove device-mapper or
+`kpartx` operation on the handset.

@@ -55,6 +55,8 @@ require_config CONFIG_UNIVERSAL5410_3G_REV00
 
 # Linux-userspace-relevant options confirmed in this candidate defconfig.
 require_config CONFIG_MODULES
+# v24.12 initramfs uses kpartx for nested-partition discovery.
+require_config CONFIG_BLK_DEV_DM
 require_config CONFIG_SWAP
 require_config CONFIG_RD_GZIP
 require_config CONFIG_RD_LZMA
