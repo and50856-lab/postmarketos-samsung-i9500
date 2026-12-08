@@ -115,7 +115,21 @@ if [ -n "$DIAG_LOG" ]; then
 else
     diag_log "no writable VFAT removable microSD partition detected"
 fi
-diag_log "kernel command line: $(cat /proc/cmdline 2>/dev/null)"
+# Keep device serials out of the persistent microSD diagnostic log.
+KERNEL_CMDLINE=""
+for arg in $(cat /proc/cmdline 2>/dev/null); do
+    case "$arg" in
+        serialno=*|androidboot.serialno=*)
+            arg="${arg%%=*}=[redacted]"
+            ;;
+    esac
+    if [ -n "$KERNEL_CMDLINE" ]; then
+        KERNEL_CMDLINE="$KERNEL_CMDLINE $arg"
+    else
+        KERNEL_CMDLINE="$arg"
+    fi
+done
+diag_log "kernel command line: $KERNEL_CMDLINE"
 diag_log "kernel release: $(cat /etc/kernel.release 2>/dev/null)"
 if [ -r /proc/last_kmsg ]; then
     diag_log "previous boot /proc/last_kmsg found; appending it to the diagnostic log"
@@ -166,7 +180,7 @@ echo "Kernel release:"
 cat /etc/kernel.release 2>/dev/null || echo "unknown"
 echo
 echo "Kernel command line:"
-cat /proc/cmdline 2>/dev/null || true
+printf '%s\n' "$KERNEL_CMDLINE"
 echo
 echo "Detected memory:"
 grep -E 'MemTotal|MemFree|MemAvailable' /proc/meminfo 2>/dev/null || true
@@ -227,6 +241,9 @@ RECOVERY. When a removable FAT32 microSD is detected, it appends the log to
 `/pmOS-boot-log.txt` on that card and syncs after each stage. This lets the
 next test distinguish "kernel never reached /init" from "early userspace
 started but the display/console is unavailable".
+
+Serial-number tokens (serialno= and androidboot.serialno=) are redacted
+from the persistent command-line log and shell display.
 
 The initramfs then opens a BusyBox shell. It prefers the GT-I9500 virtual
 framebuffer terminal (/dev/tty0) and falls back to /dev/console. The diagnostic
