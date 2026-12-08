@@ -59,19 +59,19 @@ if (( bytes > 4294967296 )); then
   echo "Largest rootfs directories (allocated bytes):" >&2
   sudo du -x --block-size=1 --max-depth=2 "$rootfs" | sort -nr | head -40 >&2
   echo "Largest rootfs files (bytes):" >&2
-  sudo find "$rootfs" -xdev -type f -printf '%s\\t%p\\n' | sort -nr | head -50 >&2
+  sudo find "$rootfs" -xdev -type f -printf '%s\t%p\n' | sort -nr | head -50 >&2
   apkdb="$rootfs/usr/lib/apk/db/installed"
   if [[ -r "$apkdb" ]]; then
     echo "Largest installed APK package sizes (I: installed-size metadata, bytes):" >&2
     awk 'BEGIN { RS = "" } {
       name = ""; version = ""; size = 0;
-      n = split($0, lines, "\\n");
+      n = split($0, lines, "\n");
       for (i = 1; i <= n; i++) {
         if (lines[i] ~ /^P:/) name = substr(lines[i], 3);
         else if (lines[i] ~ /^V:/) version = substr(lines[i], 3);
         else if (lines[i] ~ /^I:/) size = substr(lines[i], 3) + 0;
       }
-      if (name != "") printf "%12d\\t%s\\t%s\\n", size, name, version;
+      if (name != "") printf "%12d\t%s\t%s\n", size, name, version;
     }' "$apkdb" | sort -nr | head -60 >&2
   else
     echo "APK installed database not found at $apkdb" >&2
