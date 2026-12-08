@@ -265,3 +265,26 @@ console support, and diagnostic image #54 attempts to copy
 exposes a usable file after a reset remains unverified. The historical
 DropBox filename predates the later postmarketOS boot-loop attempts and does
 not identify their cause.
+
+## Separate initramfs packaging regression found on 2026-12-08
+
+The v24.12 Plasma build workflow #222 failed before producing a boot image:
+the CPIO pruner removed `libdevmapper.so.1.02` but left
+`usr/bin/kpartx`, which has that ELF dependency. This is a packaging-time
+dependency mismatch, not evidence for the earlier physical reboot loops.
+
+The upstream v24.12 initramfs package depends on `multipath-tools` and
+`device-mapper`; its nested-partition discovery uses kpartx. The shared
+pruner was corrected to keep and require both the kpartx executable and
+libdevmapper library. The pinned ja3gxx defconfig enables
+`CONFIG_BLK_DEV_DM=y`, and kernel source audit #242 now checks that option.
+
+Do not confuse this with Nura edge's #237 initramfs: its embedded
+`init_functions.sh` uses `losetup -Pf` for subpartition discovery and has
+no kpartx call. The shared keep rule is conservative for edge but preserves
+the older v24.12 runtime dependency. Full v24.12 build #225 and pmbootstrap
+validation #239 were still running when this note was added.
+
+Diagnostic image #57 is a separate standalone BusyBox initramfs, not the
+production rootfs initramfs. It passed static packaging only and has not
+been physically boot-tested.

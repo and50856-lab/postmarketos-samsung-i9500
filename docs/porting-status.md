@@ -361,3 +361,18 @@ Neither reached compilation or produced an artifact; the retrieved metadata
 does not identify the cancellation reason. The workflow now sets
 `cancel-in-progress: false` so future pushes do not automatically terminate
 an active long-running validation.
+
+## 2026-12-08 — initramfs compatibility correction
+
+The v24.12 Plasma workflow #222 exposed a real dependency mismatch:
+`kpartx` was retained but its `libdevmapper.so.1.02` dependency was
+pruned. The shared initramfs pruner now preserves and requires both. This is
+needed for v24.12's kpartx-based nested-partition discovery. Nura edge uses a
+newer `losetup -Pf` path without kpartx, so the keep rule is conservative
+for edge but compatible with v24.12. The kernel audit also requires
+`CONFIG_BLK_DEV_DM=y`.
+
+Kernel source audits #241 and #242 passed. Diagnostic image #57 passed
+static packaging (artifact #16186517053, 5,492,736-byte boot image, 2,895,872
+bytes of BOOT margin), but has not been boot-tested. KDE v24.12 build #225
+and pmbootstrap validation #239 were in progress at the time of this note.

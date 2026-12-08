@@ -3840,3 +3840,35 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
 - The pinned postmarketOS kernel has persistent-RAM console support, but
   actual /proc/last_kmsg availability after a postmarketOS reset remains
   unverified. The historical filename does not explain later reboot loops.
+
+## 77. 2026-12-08 — v24.12 kpartx dependency and diagnostic image #57
+
+- Plasma v24.12 workflow #222 failed in initramfs pruning:
+  `usr/bin/kpartx -> libdevmapper.so.1.02`. The pruning rule removed
+  `libdevmapper` while retaining `kpartx`.
+- The v24.12 postmarketOS initramfs package depends on `multipath-tools`
+  and `device-mapper`; its older nested-partition discovery uses kpartx.
+  The shared pruner now preserves and requires `usr/bin/kpartx` and
+  `usr/lib/libdevmapper.so.1.02`. FDE-only `cryptsetup`,
+  `buffyboard`, `unl0kr`, `dmsetup`, `libcrypto` and
+  `libcryptsetup` pruning remains separate.
+- Nura edge's #237 initramfs contains a newer `mount_subpartitions()`
+  implementation using `losetup -Pf`, with no kpartx call. Thus the
+  absence of kpartx in that edge artifact is expected for that initramfs
+  revision; it is not evidence that the v24.12 path can drop it.
+- The pinned ja3gxx kernel defconfig has `CONFIG_BLK_DEV_DM=y`.
+  Kernel source audits #241 and #242 passed; #242 explicitly checks DM.
+- Diagnostic image #57 passed static packaging:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48102055153
+  Artifact #16186517053, SHA-256
+  8ab0508dd08d4895c99f4676079b6da698ab511a30f0bd114f10ab4df1ed0554.
+  Boot image 5,492,736 bytes; BOOT margin 2,895,872 bytes.
+  Kernel source artifact is pmbootstrap run #237, kernel SHA-256
+  941825ec552b836d4b7065487dd463e3bc473d4725708c1d041544aaa0c4751d.
+  Its own initramfs is standalone static BusyBox and does not use the
+  production rootfs initramfs. Serial tokens are redacted from command-line,
+  previous-boot and dmesg logs. The image has NOT been physically boot-tested.
+- Full KDE Plasma Desktop v24.12 build #225 and pmbootstrap validation #239
+  are still in progress at this note. No new production boot-assets artifact
+  is declared ready.
+- No phone partitions were read, mounted, written, formatted or flashed.

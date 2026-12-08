@@ -505,3 +505,33 @@ GitHub job metadata. To avoid losing long builds when newer commits arrive,
 the validation workflow now keeps an active run instead of cancelling it
 automatically on every newer push. #224 remains the latest completed full
 artifact.
+
+## Initramfs pruning correction and current CI — 2026-12-08
+
+- The v24.12 Plasma rootfs workflow #222 failed because `kpartx` remained
+  in initramfs while `libdevmapper.so.1.02` was pruned. The Alpine package
+  dependency is real: v24.12 `postmarketos-initramfs` includes
+  `multipath-tools` and `device-mapper`. The v24.12 nested-partition
+  path uses `kpartx`; the shared pruner now preserves `kpartx` and
+  `libdevmapper` and requires both in its CPIO checks.
+- The kernel's pinned ja3gxx defconfig enables `CONFIG_BLK_DEV_DM=y`.
+  Kernel source audits #241 and #242 passed; #242 now explicitly checks
+  this option.
+- Nura edge's exported initramfs uses `losetup -Pf` for subpartition
+  discovery and does not call `kpartx`. The v24.12 and edge paths differ;
+  keeping the helper in the shared pruning rules preserves v24.12
+  compatibility. This does not mean the edge artifact is a KDE image.
+- [Diagnostic image #57](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48102055153)
+  passed static packaging. Artifact #16186517053, ZIP SHA-256
+  `8ab0508dd08d4895c99f4676079b6da698ab511a30f0bd114f10ab4df1ed0554`.
+  Its boot image is 5,492,736 bytes, leaving 2,895,872 bytes in BOOT.
+  It uses kernel SHA-256
+  `941825ec552b836d4b7065487dd463e3bc473d4725708c1d041544aaa0c4751d`
+  from pmbootstrap run #237 and a separate minimal static-BusyBox initramfs.
+  Serial tokens are redacted from command-line, previous-boot and dmesg logs.
+  **It is packaging-only and has not been boot-tested.**
+- Full KDE Plasma Desktop v24.12 build #225 and pmbootstrap validation #239
+  are in progress. The older Nura edge UI-none artifact remains a different
+  build target and must not be described as Plasma.
+- No handset partition was written, flashed, formatted or mounted during
+  these checks.

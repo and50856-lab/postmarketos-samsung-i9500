@@ -280,3 +280,29 @@ compressed contents are absent. A separate Android log with a BootReceiver
 copy event is not reliably attributable to this handset and is excluded.
 The target postmarketOS kernel's runtime `/proc/last_kmsg` availability
 remains unverified.
+
+## 2026-12-08 — kpartx pruning correction and diagnostic image #57
+
+The v24.12 Plasma workflow #222 failed because the CPIO retained
+`usr/bin/kpartx` while the pruning set removed its `libdevmapper.so.1.02`
+dependency. The v24.12 postmarketOS initramfs package depends on
+`multipath-tools` and `device-mapper`; its nested-partition code uses
+kpartx. The shared pruner now requires both kpartx and libdevmapper and no
+longer removes libdevmapper as an FDE-only library. The kernel source audit
+requires `CONFIG_BLK_DEV_DM=y`.
+
+Nura edge's #237 initramfs uses the newer `losetup -Pf` subpartition
+implementation and has no kpartx call. The shared keep rule is conservative
+for v24.12 and harmless for edge; the two initramfs variants are not
+interchangeable.
+
+- [Kernel source audit #241](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48100841017): success.
+- [Kernel source audit #242](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48101281416): success, including `CONFIG_BLK_DEV_DM`.
+- [Diagnostic image #57](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48102055153): static packaging success, artifact #16186517053, ZIP SHA-256
+  `8ab0508dd08d4895c99f4676079b6da698ab511a30f0bd114f10ab4df1ed0554`.
+  Boot image size 5,492,736 bytes, margin 2,895,872 bytes. It uses a
+  standalone static-BusyBox initramfs, redacts serial tokens from persistent
+  kernel logs, and has not been physically boot-tested.
+- KDE Plasma v24.12 build #225 and pmbootstrap validation #239 were still
+  in progress when this note was written. No new production image is declared
+  ready.
