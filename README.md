@@ -108,6 +108,61 @@ targeting Node.js 20 being forced to Node.js 24, plus dependency deprecation
 warnings (`punycode`, `url.parse()`). They did not fail any step and are
 separate maintenance items, not image-integrity failures.
 
+### Early-boot root and boot-partition audit #7 — configuration blockers found
+
+The exact `boot/initramfs` from artifact #233 was decompressed and extracted
+in [remote audit #7](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48369648175)
+(run ID `48369648175`, job ID `148538040850`). The updated report artifact
+is ID `16315882085` (3,001,650 bytes; ZIP SHA-256
+`71b8c4f96a3ed42ebca3fd93e655ee5330badcd0cfe19ec6051e11f44acf6144`).
+
+The actual extracted `init_2nd.sh` confirms this order:
+
+1. `run_hooks /hooks-extra`
+2. `wait_root_partition`
+3. Mount the root filesystem
+4. Check whether `/etc/fstab` contains a `/boot` entry
+5. If it does not, call `wait_boot_partition`
+6. Run cleanup hooks, then `switch_root`
+
+The exact boot-header command lines and rootfs fstab were read from #233:
+
+- `boot.img`: `buildvariant=userdebug` — it does not request the USERDATA
+  loop-root hook. Since `pmos-root.ext4` is a file inside USERDATA rather
+  than a standalone block partition, the regular image cannot expose that
+  rootfs to the normal `pmOS_root` block-label lookup.
+- `boot-loop-test.img`:
+  `buildvariant=userdebug pmos.rootfs=userdata` — this image does request
+  the loop-root hook.
+- The actual rootfs `/etc/fstab` contains only the `tmpfs /tmp` entry and
+  **no `/boot` entry**. The extracted initramfs explicitly calls
+  `wait_boot_partition` when `/boot` is absent from fstab. It searches
+  `pmos_boot_uuid=`, `pmos_boot=`, or labels `pmOS_i_boot`,
+  `pmOS_inst_boot`, and `pmOS_boot`. Neither boot image command line
+  supplies a boot override, and the phone's audited partition map has no
+  separate postmarketOS boot partition.
+
+**Therefore the current #233 images have two independent root/boot-flow
+blockers:** the regular image does not activate the file-backed rootfs, and
+the loop-root test image would still reach a missing boot-partition wait
+after mounting root. The existing fstab comment claiming that the `/tmp`
+entry avoids waiting for `pmOS_boot` is not consistent with the exact
+v24.12 `init_2nd.sh` logic. This is now recorded as a source/artifact
+mismatch, not treated as a successful boot configuration.
+
+The extracted USERDATA loop-root and cleanup hooks match the device APKBUILD
+source SHA-512 values exactly. The hook is invoked before root discovery; its
+cleanup hook is invoked after root mount and before `switch_root`. The
+loop-root hook fails closed if USERDATA, the ext4 image, or loop setup fails.
+The v24.12 initramfs also uses `kpartx` in `mount_subpartitions()`, so
+`kpartx` and device-mapper support must remain present even though the
+rootfs itself is a plain ext4 image.
+
+No fix to the root/boot configuration has been applied yet. The next code
+change must define a correct no-separate-boot-partition arrangement, update
+the fstab and boot-image command-line policy consistently, and then rebuild
+and re-audit. Do not flash either #233 image.
+
 ### Device safety and remaining limits
 
 - No CI workflow accessed or modified the physical phone.
