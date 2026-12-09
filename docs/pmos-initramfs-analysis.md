@@ -178,3 +178,31 @@ values, and the disposable-host USERDATA loop-root integration test passes.
 These results verify the static dependencies and host integration for
 artifact #233, but they do not prove runtime behaviour on the handset or
 remove the two root/boot configuration blockers above.
+
+
+## 2026-12-09 follow-up: MR 5920 and final-path validation
+
+The next build pipeline now backports the behavior of upstream pmaports
+MR 5920 / commit `755132f651` into the generated initramfs CPIO itself.
+The audited v24.12 code previously ran `wait_boot_partition` whenever
+`/boot` was absent from fstab. The backport instead tests whether fstab has
+any active non-comment, non-whitespace content. The GT-I9500 device fstab has
+an active `tmpfs /tmp` entry, so it must skip the legacy separate-boot
+partition wait. Empty or comments-only fstab still takes the legacy fallback.
+
+The backport is deliberately exact-match only: the pruning script requires
+one `init_2nd.sh` entry and one known v24.12 fallback block. If upstream
+source layout changes, the build stops rather than guessing. The regression
+test checks shell syntax and the active/empty fstab cases.
+
+The production Android boot image now passes `pmos.rootfs=userdata` in its
+kernel command line. That makes the USERDATA hook active before
+`wait_root_partition`, where the hook mounts USERDATA, attaches
+`pmos-root.ext4` to a loop device, verifies the ext4 label `pmOS_root`,
+and exposes that block device for normal postmarketOS root discovery.
+
+The final build workflow also inspects the *pruned* initramfs rather than only
+the pre-pruning rootfs scripts. It verifies the MR 5920 guard, active fstab,
+hook/root-mount/cleanup/switch_root order and production boot command line.
+This is still host-side validation; it does not establish a successful
+physical handset boot.
