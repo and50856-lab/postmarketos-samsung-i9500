@@ -253,7 +253,7 @@ jobs:
               "$ROOT/hooks-cleanup/99-i9500-userdata-loop-root.sh" 2>&1 || true
           } > "$REPORT/initramfs-root-discovery.txt"
           python3 - "$A" "$REPORT" <<'PY'
-          import pathlib, posixpath, struct, sys, tarfile, json
+          import pathlib, posixpath, re, struct, sys, tarfile, json
           a, report = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
           boot_results = {}
           for name in ("boot.img", "boot-loop-test.img"):
@@ -293,16 +293,56 @@ jobs:
           (report / "rootfs-fstab.txt").write_text(
               f"Source path in rootfs.tar.gz: {found[0]}\n{found[1]}"
           )
+          init2 = (report / "initramfs-scripts/init_2nd.sh").read_text()
+          functions = (report / "initramfs-scripts/init_functions.sh").read_text()
+          fstab_boot_entries = [
+              line for line in found[1].splitlines()
+              if line.strip() and not line.lstrip().startswith("#")
+              and len(line.split()) >= 2 and line.split()[1] == "/boot"
+          ]
+          boot_cmdline_override = any(
+              token.startswith(("pmos_boot=", "pmos_boot_uuid="))
+              for result in boot_results.values()
+              for token in result["header_cmdline"].split()
+          )
+          boot_wait_guard_present = (
+              'grep -q "/boot"' in init2 and "wait_boot_partition" in init2
+          )
+          boot_search_labels = []
+          match = re.search(r"for p in (pmOS_i_boot pmOS_inst_boot pmOS_boot); do", functions)
+          if match:
+              boot_search_labels = match.group(1).split()
+          boot_wait_would_run = boot_wait_guard_present and not fstab_boot_entries
           summary = {
               "boot_images": boot_results,
               "rootfs_fstab_archive_path": found[0],
               "rootfs_fstab": found[1],
               "rootfs_storage_model": "ext4 image file stored inside USERDATA, not a standalone eMMC partition",
+              "root_discovery_hook_order": "run_hooks /hooks-extra -> wait_root_partition",
+              "userdata_looproot_required_for_file_backed_rootfs": True,
+              "boot_partition": {
+                  "initramfs_has_fstab_boot_guard": boot_wait_guard_present,
+                  "fstab_boot_entries": fstab_boot_entries,
+                  "boot_cmdline_override_present": boot_cmdline_override,
+                  "initramfs_fallback_labels": boot_search_labels,
+                  "wait_boot_partition_would_run_after_root_mount": boot_wait_would_run,
+                  "status": "BLOCKED_NO_BOOT_FSTAB_ENTRY" if boot_wait_would_run and not boot_cmdline_override else "REQUIRES_RUNTIME_CONFIRMATION",
+              },
               "interpretation": (
-                  "Inspect the extracted initramfs root-discovery scripts before deciding "
-                  "whether the regular boot image can expose the file-backed rootfs."
+                  "The shipped rootfs fstab and both boot-image command lines are compared "
+                  "against the actual initramfs boot-partition logic; see boot_partition.status."
               )
           }
+          (report / "early-boot-flow-analysis.txt").write_text(
+              "Initramfs calls run_hooks /hooks-extra before wait_root_partition.\\n"
+              "The USERDATA loop-root hook is opt-in via pmos.rootfs=userdata.\\n"
+              f"boot.img cmdline: {boot_results.get('boot.img', {}).get('header_cmdline', '<missing>')}\\n"
+              f"boot-loop-test.img cmdline: {boot_results.get('boot-loop-test.img', {}).get('header_cmdline', '<missing>')}\\n"
+              f"fstab /boot entries: {fstab_boot_entries}\\n"
+              f"boot cmdline override present: {boot_cmdline_override}\\n"
+              f"boot partition fallback labels: {boot_search_labels}\\n"
+              f"wait_boot_partition would run after root mount: {boot_wait_would_run}\\n"
+          )
           (report / "root-discovery-config.json").write_text(json.dumps(summary, indent=2) + "\n")
           print(json.dumps(summary, indent=2))
           PY
