@@ -144,6 +144,49 @@ def parse_newc(data: bytes) -> list[Entry]:
 
 
 
+def backport_mr5920(entries: list[Entry]) -> None:
+    """Backport pmaports MR 5920 to the actual initramfs CPIO payload.
+
+    v24.12 waits for a separate pmOS_boot partition whenever /boot is absent
+    from fstab. This device intentionally has no separate pmOS boot partition:
+    the Android boot image already carries kernel + initramfs. MR 5920 changes
+    the legacy fallback to run only when fstab has no active entries.
+    """
+    matches = [entry for entry in entries if entry.name.lstrip("./") == "init_2nd.sh"]
+    if len(matches) != 1:
+        raise SystemExit(
+            f"ERROR: expected exactly one init_2nd.sh for MR 5920 backport, found {len(matches)}"
+        )
+
+    entry = matches[0]
+    source = entry.data.decode("utf-8", "strict")
+    old = '''# Mount boot partition into sysroot if needed since some
+# old installations don't have a proper /etc/fstab file. See #2800
+if ! cat /sysroot/etc/fstab | grep -v "#" | grep -q "/boot" ; then
+\twait_boot_partition
+\tmount_boot_partition /sysroot/boot "rw"
+fi'''
+    new = '''# Backport postmarketOS pmaports MR 5920 (commit 755132f651):
+# Only use the legacy boot-partition fallback when fstab is effectively empty.
+# GT-I9500 carries its kernel/initramfs in the Android boot image and has no
+# separate pmOS_boot partition. A normal active mount (e.g. tmpfs /tmp) is
+# enough to distinguish a valid modern fstab from the legacy empty-file case.
+if ! cat /sysroot/etc/fstab | grep -v "#" | grep -q '[^[:space:]]' ; then
+\twait_boot_partition
+\tmount_boot_partition /sysroot/boot "rw"
+fi'''
+    if new in source:
+        print("MR 5920 backport already present in init_2nd.sh")
+        return
+    if source.count(old) != 1:
+        raise SystemExit(
+            "ERROR: v24.12 init_2nd.sh legacy /boot fallback differs from the "
+            "audited source; refusing a fuzzy MR 5920 patch"
+        )
+    entry.data = source.replace(old, new, 1).encode("utf-8")
+    print("Applied pmaports MR 5920 (755132f651) to the actual initramfs init_2nd.sh")
+
+
 def initramfs_uses_kpartx(entries: list[Entry]) -> bool:
     """Detect the old kpartx-based subpartition code in the real CPIO scripts."""
     for entry in entries:
@@ -275,6 +318,7 @@ def main() -> int:
         cpio = lzma.decompress(compressed, format=lzma.FORMAT_AUTO)
 
     entries = parse_newc(cpio)
+    backport_mr5920(entries)
     keep_kpartx = initramfs_uses_kpartx(entries)
     required = set(REQUIRED)
     required_paths = dict(REQUIRED_PATHS)
