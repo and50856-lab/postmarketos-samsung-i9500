@@ -52,10 +52,21 @@ required=$((used + used / 2 + 536870912))
 align=67108864
 bytes=$(((required + align - 1) / align * align))
 (( bytes < 1073741824 )) && bytes=1073741824
-if (( bytes > 4294967296 )); then
-  echo "ERROR: ext4 image would exceed conservative 4 GiB /data budget" >&2
+
+# The verified GT-I9500 USERDATA partition is 9,604,956,160 bytes.
+# The latest read-only handset report shows about 6.6 GiB free on /data.
+# Keep a 0.6 GiB safety margin rather than retaining the obsolete 4 GiB cap.
+# Override only when a fresh device audit establishes a different free-space budget.
+max_bytes=${PMOS_ROOTFS_MAX_BYTES:-6442450944}
+if [[ ! "$max_bytes" =~ ^[0-9]+$ ]] || (( max_bytes < 1073741824 )); then
+  echo "ERROR: PMOS_ROOTFS_MAX_BYTES must be an integer of at least 1 GiB" >&2
+  exit 2
+fi
+echo "USERDATA rootfs image budget: $max_bytes bytes (PMOS_ROOTFS_MAX_BYTES)"
+if (( bytes > max_bytes )); then
+  echo "ERROR: ext4 image exceeds the configured GT-I9500 USERDATA budget" >&2
   echo "Required ext4 image size after growth reserve and alignment: $bytes bytes" >&2
-  echo "Hard ceiling: 4294967296 bytes" >&2
+  echo "Configured maximum: $max_bytes bytes" >&2
   echo "Largest rootfs directories (allocated bytes):" >&2
   sudo du -x --block-size=1 --max-depth=2 "$rootfs" | sort -nr | sed -n '1,40p' >&2
   echo "Largest rootfs files (bytes):" >&2
