@@ -264,7 +264,7 @@ jobs:
               if data[:8] != b"ANDROID!":
                   raise SystemExit(f"{name}: bad Android magic")
               # Android legacy v0: cmdline[512] begins at byte offset 64.
-              raw = data[64:64+512].split(b"\\0", 1)[0]
+              raw = data[64:64+512].split(b"\0", 1)[0]
               cmdline = raw.decode("ascii", "replace")
               boot_results[name] = {
                   "header_cmdline": cmdline,
@@ -285,7 +285,7 @@ jobs:
               if found is None:
                   raise SystemExit("Rootfs archive has no regular /etc/fstab candidate")
           (report / "rootfs-fstab.txt").write_text(
-              f"Source path in rootfs.tar.gz: {found[0]}\\n{found[1]}"
+              f"Source path in rootfs.tar.gz: {found[0]}\n{found[1]}"
           )
           summary = {
               "boot_images": boot_results,
@@ -297,7 +297,7 @@ jobs:
                   "whether the regular boot image can expose the file-backed rootfs."
               )
           }
-          (report / "root-discovery-config.json").write_text(json.dumps(summary, indent=2) + "\\n")
+          (report / "root-discovery-config.json").write_text(json.dumps(summary, indent=2) + "\n")
           print(json.dumps(summary, indent=2))
           PY
           echo "Initramfs extraction and configuration inspection completed."
