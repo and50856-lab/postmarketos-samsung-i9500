@@ -1,75 +1,104 @@
-# postmarketOS on Samsung Galaxy S4 (GT-I9500)
+## Current state — 2026-12-09 (Plasma build #233 and remote audit #3)
 
-## Current state — 2026-12-09 (full Plasma build #232)
+The active branch is `experiment/boot-image-size-fit`. The latest complete
+**KDE Plasma Desktop X11** boot-assets build is
+[GitHub Actions #233](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48359655980)
+(run ID `48359655980`, job ID `148502369319`). Its artifact is
+`gt-i9500-plasma-desktop-v2412-boot-assets` (artifact ID
+`16314353617`, approximately 2.51 GB).
 
-The current working branch is `experiment/boot-image-size-fit`, at commit
-[`bf779947ae5bdbc28efe3b472a1cbd7028cd267d`](https://github.com/and50856-lab/postmarketos-samsung-i9500/commit/bf779947ae5bdbc28efe3b472a1cbd7028cd267d).
-The latest full KDE Plasma Desktop X11 attempt is
-[workflow #232](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48124641084).
+### What build #233 produced
 
-- The Exynos 5410 kernel, no-OpenSSL kmod, patched kio-fuse, patched
-  postmarketOS initramfs and Plasma OpenRC hook all built successfully.
-- The independent Android legacy boot-image audit passed: header v0,
-  2,048-byte page size, kernel 4,142,488 bytes, ramdisk 2,832,636 bytes,
-  complete image 6,979,584 bytes against the 8,388,608-byte BOOT partition.
-  Static margin: 1,409,024 bytes. This is not a handset boot test.
-- The build then stopped while creating the ext4 rootfs image. The exported
-  rootfs occupied 3,059,707,904 allocated bytes. The script's 50% growth
-  reserve plus 512 MiB, rounded to 64 MiB, calculates a logical ext4 image
-  size of 5,167,382,528 bytes. The script currently rejects any logical image
-  larger than 4 GiB under its conservative `/data` budget. This is a
-  project-specific safety ceiling, not an ext4 format limit. It has not yet
-  been established that the phone's current `/data` has enough free space for
-  an image above that ceiling; do not raise the limit until storage capacity
-  and the actual deployment method are checked.
-- The diagnostics now complete correctly: commit `bf779947` replaced
-  `sort | head` with `sort | sed` in all three diagnostic pipelines, avoiding
-  SIGPIPE/"Broken pipe" with `set -o pipefail`. Run #232 produced the full
-  directory, file and APK installed-size reports.
-- Firefox is present in the actual rootfs package database:
-  `firefox 136.0.4-r0`, installed-size metadata 232,633,217 bytes. Other
-  large entries include `qt6-qtwebengine`, `llvm19-libs`, `clang19-libs`,
-  Mesa, Plasma wallpapers, Breeze, Maliit keyboard and language/data packs.
-  These are recorded for dependency and package-origin auditing only;
-  **no application or package is approved for removal**. Firefox and the
-  complete KDE Plasma Desktop X11 target are retained.
-- Dependency cross-check against Alpine v3.21 **armv7** package metadata
-  confirms that several large libraries are real runtime dependencies, not
-  safe-to-delete build leftovers: `mesa` depends on
-  `so:libLLVM.so.19.1`; `plasma-workspace` requires `qt6-qttools`, which
-  itself depends on `libLLVM.so.19.1`, `libclang-cpp.so.19.1` and
-  `libclang.so.19.1`. Thus LLVM/Clang runtime libraries must not be removed
-  as a size workaround. The installed `qt6-qtwebengine` package is also the
-  Chromium-based WebEngine runtime used by Qt applications and KDE components.
-  Sources: [Alpine v3.21 armv7 Mesa metadata](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/mesa),
-  [Qt6 QtTools metadata](https://pkgs.alpinelinux.org/package/v3.21/community/armv7/qt6-qttools),
-  [Qt6 WebEngine metadata](https://pkgs.alpinelinux.org/package/v3.21/community/armv7/qt6-qtwebengine).
-- The rootfs install does not use pmbootstrap's `--no-recommends` option.
-  That option deliberately omits packages listed in the UI's
-  `_pmb_recommends`; it is not being used to shrink this full desktop install.
-  Sources: [pmbootstrap install options](https://docs.nura.eco/pmbootstrap/main/usage.html),
-  [pmaports UI package metadata](https://git.mrlokop.dev/MRLokop/pmaports/src/commit/4dd82c9520afbf3c9915d1bae65b06e69e5d8a15/docs/ui-packages.md).
-- The rootfs step failed before the artifact-upload step, so #232 produced
-  no complete downloadable boot-assets artifact. The last successful full
-  Plasma image remains build #224; the newer Nura edge UI-none artifact #237
-  is a separate profile and must not be mistaken for the Plasma build.
+- Full postmarketOS v24.12 / Alpine v3.21 / OpenRC rootfs for the
+  **KDE Plasma Desktop X11** target, with Plasma, KWin, Xorg and fbdev
+  components; this is not Plasma Mobile and not the Nura edge UI-none profile.
+- The installed rootfs package set retains Firefox, KDE/Qt, Mesa and the
+  LLVM/Clang runtime dependencies. No application or package was removed as
+  a size workaround.
+- The ext4 rootfs image is `5,167,382,528` bytes. Its sizing retains the
+  existing growth reserve and compatibility checks. The image was validated
+  on the CI host; target-kernel mounting and runtime behaviour on the phone
+  remain untested.
+- The Android legacy boot image is `6,977,536` bytes against the measured
+  `8,388,608`-byte BOOT partition, leaving `1,411,072` bytes of static
+  space. Header/page alignment and packaging checks passed.
+- Build artifact SHA-256:
+  `ad6a23d5617f7b9aa140278a686eccff58d81c2af027441da540b178354c42b3`.
+- Boot manifest hashes: kernel
+  `7073b1c34fcf8e1d70d36d9cf2bf598bf736206b77f51ab93f33cf3e48f0170f`,
+  initramfs
+  `384c707e72cc034373ddfe2dce85cb3125030557d0359a6ab5966b7b9b400cae`,
+  and boot image
+  `a0beae452bdad6aad4201670f166867e633fd1bab72848c82069ba46cd7f69f5`.
+  The build also produced a separate loop-root test image; loop-root mode is
+  disabled in the regular image and requires the explicit
+  `pmos.rootfs=userdata` command line plus `/data/pmos-root.ext4`.
+- The build manifest explicitly marks the image as **not boot-tested** and
+  says it must not be flashed as a release.
 
-The phone's currently installed ROM was changed by the user to the
-community **One UI 1.1 Android 9 Pie V5.1 port for GT-I9500 (ja3gxx)**.
-The user reports that it boots and operates normally without reboot loops.
-This does not validate postmarketOS boot. TWRP 3.1.1-0 remains the recorded
-recovery version. The Android ROM is independent of the CI build.
+### Independent remote artifact audit #3
 
-**No phone partition was written, formatted or flashed during workflow #232.**
-The project remains experimental and is not a flashable release.
+The corrected remote audit is
+[workflow run #3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48366288913)
+(run ID `48366288913`, job ID `148526035903`), and completed successfully.
+It downloaded the exact successful #233 artifact and checked:
 
+- All 11 entries in `SHA256SUMS` passed.
+- The rootfs tar gzip stream and package database were readable. The tar
+  and ext4 APK databases contain exactly the same 1,137 package names.
+- The required Plasma/X11 packages are present. Recorded versions include
+  Plasma Desktop and Workspace `6.2.4-r0`, KWin `6.2.4-r1`,
+  Xorg Server `21.1.16-r0`, the GT-I9500 kernel `3.4.113-r4`,
+  and device package `0.5-r1`.
+- The ext4 image passed read-only `e2fsck -fn`: 96,000 files and
+  786,162 used blocks were reported; the filesystem state is clean.
+  Its feature set was inspected and no unsupported metadata checksum,
+  metadata checksum seed or orphan-file feature was reported.
+- The production `boot.img` passed legacy header and exact-length checks:
+  2,048-byte page size, 4,140,448-byte kernel, 2,832,636-byte ramdisk,
+  6,977,536-byte total image. These are static host-side checks only.
 
-Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **KDE Plasma Desktop X11**, not Plasma Mobile. The Plasma package set passed a QEMU + Xvfb userspace smoke test (#17), but the latest complete boot-assets build is deliberately **Nura edge with UI-none**. It is not a Plasma image.
+The audit report is available as the Actions artifact
+`gt-i9500-plasma-artifact-audit-report` (artifact ID `16315242929`).
+The first two red-cross attempts were audit-script mistakes, not failures of
+the #233 system build: the script incorrectly assumed non-usr-merged paths
+for Alpine's `os-release` and APK database. Commit
+`0ff282f292d79a5eff08a81fdcc8f5d084a2c9bf` corrected the path handling;
+audit run #3 passed.
 
-**Latest complete boot-assets build:** [pmbootstrap validation #237](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48099945892), commit `37ee4d888f7b5c5b4b037043754503eb74dbe2c3`. Artifact #16184054794 is a 74,918,480-byte ZIP with SHA-256 `4015d2b485e897b652a2d663f277d44b3ead4e87dd27217e11c2d7f742c9d193`. It contains 28 files; all 11 `SHA256SUMS` entries were independently verified. This is **Nura edge with UI-none**, not the KDE Plasma Desktop image.
+### Additional verification now being added
 
+The first successful audit checked standalone kernel/initramfs checksums and
+the boot image's header/length, but did not yet prove that the *embedded*
+kernel and ramdisk bytes inside `boot.img` were identical to those standalone
+files. The audit workflow is now being extended to parse the legacy image,
+extract both embedded payloads at their page-aligned offsets, and compare
+them byte-for-byte with `kernel/vmlinuz` and `boot/initramfs`. It also
+checks the optional loop-root test image when present. This verification is
+pending its own workflow result; do not treat it as passed until that run is
+green and its report is inspected.
+
+### Device safety and remaining limits
+
+- No CI workflow accessed or modified the physical phone.
+- No BOOT, RECOVERY or USERDATA partition was written, formatted or flashed
+  during these build and audit steps.
+- The phone's previously measured USERDATA free space was approximately
+  6.6 GiB at the time of the read-only Android report. The 5.17 GB rootfs
+  image leaves a comparatively small margin; recheck free space immediately
+  before any future deployment planning.
+- The postmarketOS image has **not** been successfully booted on the GT-I9500.
+  Earlier experimental boot images caused boot loops; restoring the original
+  BOOT image restored Android. A successful CI build, clean ext4 check and
+  correct boot-image payloads do not prove bootloader handoff, kernel startup,
+  display, touch, Wi-Fi or Plasma operation on the handset.
+- This repository remains an experimental development workspace, **not a
+  flashable release**. Do not flash the current artifact. Any future physical
+  write requires a separate explicit decision and recovery plan.
 
 ## Latest CI and boot-loop audit — 2026-12-07
+
+
 
 - Kernel source audit #229 and USERDATA loop-root tests #37 passed on commit
   `cd12f97e5d98a8fd154873621a8b5a30c413c200`.
