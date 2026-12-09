@@ -308,6 +308,119 @@ jobs:
           PY
           echo "Initramfs extraction and configuration inspection completed."
 
+      - name: Audit early-boot kernel options, initramfs tools and hook provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          A="${{ runner.temp }}/plasma-artifact"
+          REPORT="$RUNNER_TEMP/plasma-artifact-audit"
+          ROOT="$RUNNER_TEMP/i9500-initramfs-extracted"
+          CONFIG="$A/kernel/kernel.config"
+          test -s "$CONFIG"
+          cp "$CONFIG" "$REPORT/kernel.config"
+          python3 - "$CONFIG" "$ROOT" "$REPORT" <<'PY'
+          import hashlib, os, pathlib, re, sys, json
+          config_path, root, report = map(pathlib.Path, sys.argv[1:])
+          config_text = config_path.read_text()
+          options = [
+              "CONFIG_BLK_DEV_LOOP", "CONFIG_BLK_DEV_DM", "CONFIG_EXT4_FS",
+              "CONFIG_MMC", "CONFIG_MMC_BLOCK", "CONFIG_DEVTMPFS",
+              "CONFIG_DEVTMPFS_MOUNT", "CONFIG_BLK_DEV_INITRD", "CONFIG_RD_XZ",
+              "CONFIG_PROC_FS", "CONFIG_SYSFS", "CONFIG_VFAT_FS",
+              "CONFIG_MSDOS_PARTITION",
+          ]
+          values = {}
+          for option in options:
+              match = re.search(rf"(?m)^{re.escape(option)}=(.*)$", config_text)
+              values[option] = match.group(1) if match else "not set"
+          required = [
+              "CONFIG_BLK_DEV_LOOP", "CONFIG_BLK_DEV_DM", "CONFIG_EXT4_FS",
+              "CONFIG_MMC", "CONFIG_MMC_BLOCK", "CONFIG_DEVTMPFS",
+              "CONFIG_DEVTMPFS_MOUNT", "CONFIG_BLK_DEV_INITRD", "CONFIG_RD_XZ",
+              "CONFIG_PROC_FS", "CONFIG_SYSFS",
+          ]
+          missing = [name for name in required if values[name] != "y"]
+          if missing:
+              raise SystemExit("Required early-boot kernel options are not built-in: " + ", ".join(missing))
+
+          candidates = {
+              "losetup": ["sbin/losetup", "usr/sbin/losetup", "usr/bin/losetup"],
+              "blkid": ["sbin/blkid", "usr/sbin/blkid", "usr/bin/blkid"],
+              "kpartx": ["sbin/kpartx", "usr/sbin/kpartx", "usr/bin/kpartx", "bin/kpartx"],
+              "switch_root": ["sbin/switch_root", "usr/sbin/switch_root", "bin/switch_root", "usr/bin/switch_root"],
+              "udevd": ["sbin/udevd", "usr/sbin/udevd", "usr/bin/udevd"],
+              "modprobe": ["bin/modprobe", "sbin/modprobe", "usr/bin/modprobe", "usr/sbin/modprobe"],
+          }
+          tool_results = {}
+          for name, paths in candidates.items():
+              found = []
+              for rel in paths:
+                  p = root / rel
+                  if p.is_file() and os.access(p, os.X_OK):
+                      found.append(rel)
+              tool_results[name] = found
+          missing_tools = [name for name, found in tool_results.items() if not found]
+          if missing_tools:
+              raise SystemExit("Required initramfs executables missing: " + ", ".join(missing_tools))
+
+          for name, paths in {
+              "mount": ["bin/mount", "usr/bin/mount", "sbin/mount", "usr/sbin/mount"],
+              "umount": ["bin/umount", "usr/bin/umount", "sbin/umount", "usr/sbin/umount"],
+          }.items():
+              real = [rel for rel in paths if (root / rel).is_file() and not (root / rel).is_symlink() and os.access(root / rel, os.X_OK)]
+              tool_results[name] = real
+              if not real:
+                  raise SystemExit(f"{name}: required real util-linux executable missing (BusyBox/symlink alone is insufficient)")
+
+          libraries = {}
+          for soname in ("libkmod.so.2", "libblkid.so.1", "libmount.so.1", "libsmartcols.so.1", "libuuid.so.1", "libdevmapper.so.1.02"):
+              found = []
+              for current, dirs, files in os.walk(root, followlinks=True):
+                  for filename in files:
+                      if filename == soname or filename.startswith(soname + "."):
+                          p = pathlib.Path(current) / filename
+                          if p.is_file():
+                              found.append(str(p.relative_to(root)))
+              libraries[soname] = sorted(set(found))
+          missing_libs = [name for name, found in libraries.items() if not found]
+          if missing_libs:
+              raise SystemExit("Required initramfs shared libraries missing: " + ", ".join(missing_libs))
+
+          hooks = {
+              "hooks-extra/00-i9500-userdata-loop-root.sh": "bad3ed9644f2acbec7a4bd5bb23b1452bbe3ce138fc09206a86b168ff5926cfee8e096a6ba62853dcad988d0435cd41634ecc41a8737dfd3e07aeb75763e4cb9",
+              "hooks-cleanup/99-i9500-userdata-loop-root.sh": "ee2ce4d9e399540fc2fc5cafb805667410699fdbb6dd88a5dd8b5e2816fe8831057babaacfcefba631ae2be2dca7eaf7cb0ac8aa8a566bb9123eda894c6d152f",
+          }
+          hook_hashes = {}
+          for rel, expected in hooks.items():
+              p = root / rel
+              if not p.is_file():
+                  raise SystemExit(f"initramfs hook missing: {rel}")
+              actual = hashlib.sha512(p.read_bytes()).hexdigest()
+              hook_hashes[rel] = actual
+              if actual != expected:
+                  raise SystemExit(f"initramfs hook differs from device APKBUILD source: {rel}")
+
+          result = {
+              "kernel_options": values,
+              "required_kernel_options_built_in": required,
+              "initramfs_tools": tool_results,
+              "initramfs_shared_libraries": libraries,
+              "device_hook_sha512": hook_hashes,
+              "device_hooks_match_pinned_APKBUILD_sources": True,
+              "status": "PASS",
+          }
+          (report / "early-boot-dependencies.json").write_text(json.dumps(result, indent=2) + "\n")
+          print(json.dumps(result, indent=2))
+          PY
+          echo "=== Shell syntax of the exact hooks extracted from initramfs ==="
+          sh -n "$ROOT/hooks-extra/00-i9500-userdata-loop-root.sh"
+          sh -n "$ROOT/hooks-cleanup/99-i9500-userdata-loop-root.sh"
+      - name: Exercise USERDATA loop-root hook on disposable host images
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo bash scripts/tests/test-i9500-loop-root.sh | tee "$RUNNER_TEMP/plasma-artifact-audit/loop-root-integration-tests.txt"
+
       - name: Upload compact audit report
         uses: actions/upload-artifact@v4
         with:
