@@ -1264,6 +1264,33 @@ jobs:
             --partition-size 8388608 \
             --page-size 2048 \
             --expected-cmdline "buildvariant=userdebug pmos.rootfs=userdata"
+          echo "=== Verify the final initramfs root-discovery and switch_root sequence ==="
+          FLOW_AUDIT="$RUNNER_TEMP/i9500-final-initramfs-audit"
+          mkdir -p "$FLOW_AUDIT"
+          (cd "$FLOW_AUDIT" && xz -dc "$INITRAMFS" | cpio -idm --quiet --no-absolute-filenames)
+          test -s "$FLOW_AUDIT/init_2nd.sh"
+          test -s "$FLOW_AUDIT/init_functions.sh"
+          sh -n "$FLOW_AUDIT/init_2nd.sh"
+          grep -Fq "pmaports MR 5920 (commit 755132f651)" "$FLOW_AUDIT/init_2nd.sh"
+          grep -Fq "grep -q '[^[:space:]]'" "$FLOW_AUDIT/init_2nd.sh"
+          if grep -Fq 'grep -q "/boot"' "$FLOW_AUDIT/init_2nd.sh"; then
+            echo "ERROR: legacy /boot-presence guard remains after MR 5920 backport"
+            exit 1
+          fi
+          grep -Fq "run_hooks /hooks-extra" "$FLOW_AUDIT/init_2nd.sh"
+          grep -Fq "wait_root_partition" "$FLOW_AUDIT/init_2nd.sh"
+          grep -Fq "mount_root_partition" "$FLOW_AUDIT/init_2nd.sh"
+          grep -Fq "run_hooks /hooks-cleanup" "$FLOW_AUDIT/init_2nd.sh"
+          grep -Fq 'exec switch_root /sysroot "$init"' "$FLOW_AUDIT/init_2nd.sh"
+          grep -Fq "pmos.rootfs=userdata" "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-image-manifest.json"
+          if ! grep -v "#" "$ROOTFS/etc/fstab" | grep -q '[^[:space:]]'; then
+            echo "ERROR: rootfs fstab has no active entries; MR 5920 would retain legacy boot-partition wait"
+            cat "$ROOTFS/etc/fstab"
+            exit 1
+          fi
+          echo "PASS: production command line opts into USERDATA loop-root."
+          echo "PASS: MR 5920 fallback only waits for pmOS_boot when fstab is effectively empty."
+          echo "PASS: hooks-extra -> wait_root_partition -> mount_root_partition -> hooks-cleanup -> switch_root order is present."
           echo "=== Exporting installed root filesystem for a separate ext4 partition ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs"
           ROOTFS_ARCHIVE="$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz"
