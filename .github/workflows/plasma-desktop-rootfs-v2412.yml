@@ -1381,8 +1381,8 @@ jobs:
               cp -a "$file" "$OUT/logs/$relative"
             done
           if [ -d "$RUNNER_TEMP/pmos-initramfs-artifact" ]; then
-            find "$RUNNER_TEMP/pmos-initramfs-artifact" -maxdepth 4 -type f \\
-              \( -name '*.json' -o -name 'BUILD-MANIFEST.txt' -o -name 'kernel.config' -o -name 'kernel.release' \) \\
+            find "$RUNNER_TEMP/pmos-initramfs-artifact" -maxdepth 4 -type f \
+              \( -name '*.json' -o -name 'BUILD-MANIFEST.txt' -o -name 'kernel.config' -o -name 'kernel.release' \) \
               -print0 | while IFS= read -r -d '' file; do
                 relative="${file#"$RUNNER_TEMP/pmos-initramfs-artifact"/}"
                 mkdir -p "$OUT/metadata/$(dirname "$relative")"
@@ -1397,7 +1397,7 @@ jobs:
             echo "This bundle is collected with if: always(), including failed build runs."
             echo "No phone partitions were accessed or modified by this workflow."
           } > "$OUT/DIAGNOSTIC-SUMMARY.txt"
-          find "$OUT" -type f -printf '%P %s bytes\\n' | sort || true
+          find "$OUT" -type f -printf '%P %s bytes\n' | sort || true
 
       - name: Upload failure-safe build diagnostics
         if: always()
