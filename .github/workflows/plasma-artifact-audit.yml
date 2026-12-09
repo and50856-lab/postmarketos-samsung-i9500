@@ -253,7 +253,7 @@ jobs:
               "$ROOT/hooks-cleanup/99-i9500-userdata-loop-root.sh" 2>&1 || true
           } > "$REPORT/initramfs-root-discovery.txt"
           python3 - "$A" "$REPORT" <<'PY'
-          import pathlib, struct, sys, tarfile, json
+          import pathlib, posixpath, struct, sys, tarfile, json
           a, report = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
           boot_results = {}
           for name in ("boot.img", "boot-loop-test.img"):
@@ -263,9 +263,14 @@ jobs:
               data = p.read_bytes()
               if data[:8] != b"ANDROID!":
                   raise SystemExit(f"{name}: bad Android magic")
-              # Android legacy v0: cmdline[512] begins at byte offset 64.
-              raw = data[64:64+512].split(b"\0", 1)[0]
-              cmdline = raw.decode("ascii", "replace")
+              # Android legacy v0: cmdline[512] at 64 and extra_cmdline[1024] at 608.
+              if len(data) < 1632:
+                  raise SystemExit(f"{name}: truncated legacy v0 header")
+              chunks = (data[64:64+512], data[608:608+1024])
+              cmdline = " ".join(
+                  chunk.split(b"\0", 1)[0].decode("ascii", "replace")
+                  for chunk in chunks if chunk.split(b"\0", 1)[0]
+              )
               boot_results[name] = {
                   "header_cmdline": cmdline,
                   "userdata_looproot_opt_in": "pmos.rootfs=userdata" in cmdline.split(),
@@ -273,13 +278,14 @@ jobs:
           archive = a / "rootfs/rootfs.tar.gz"
           with tarfile.open(archive, "r:gz") as tf:
               candidates = ("etc/fstab", "usr/etc/fstab")
+              normalized = {
+                  posixpath.normpath(member.name).lstrip("/"): member
+                  for member in tf.getmembers()
+              }
               found = None
               for name in candidates:
-                  try:
-                      member = tf.getmember(name)
-                  except KeyError:
-                      continue
-                  if member.isfile():
+                  member = normalized.get(name)
+                  if member is not None and member.isfile():
                       found = (name, tf.extractfile(member).read().decode("utf-8", "replace"))
                       break
               if found is None:
