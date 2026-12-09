@@ -9,6 +9,7 @@ on:
       - "device/testing/device-samsung-i9500/**"
       - "device/testing/device-samsung-i9500/prune-initramfs.py"
       - "scripts/tests/test-prune-initramfs.py"
+      - "scripts/tests/test-mr5920-backport.py"
       - "README.md"
       - "docs/**"
   pull_request:
@@ -26,6 +27,9 @@ jobs:
 
       - name: Test initramfs pruning path rules
         run: python3 scripts/tests/test-prune-initramfs.py
+
+      - name: Test strict upstream MR 5920 handling
+        run: python3 scripts/tests/test-mr5920-backport.py
 
       - name: Fetch pinned LineageOS 16.0 kernel source
         run: |
