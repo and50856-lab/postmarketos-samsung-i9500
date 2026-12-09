@@ -68,17 +68,45 @@ for Alpine's `os-release` and APK database. Commit
 `0ff282f292d79a5eff08a81fdcc8f5d084a2c9bf` corrected the path handling;
 audit run #3 passed.
 
-### Additional verification now being added
+### Embedded boot-image payload audit #4 — passed
 
-The first successful audit checked standalone kernel/initramfs checksums and
-the boot image's header/length, but did not yet prove that the *embedded*
-kernel and ramdisk bytes inside `boot.img` were identical to those standalone
-files. The audit workflow is now being extended to parse the legacy image,
-extract both embedded payloads at their page-aligned offsets, and compare
-them byte-for-byte with `kernel/vmlinuz` and `boot/initramfs`. It also
-checks the optional loop-root test image when present. This verification is
-pending its own workflow result; do not treat it as passed until that run is
-green and its report is inspected.
+The expanded remote audit is
+[workflow run #4](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48368213713)
+(run ID `48368213713`, job ID `148532900790`). It downloaded the exact
+#233 artifact, completed every job step successfully, and uploaded the
+updated report artifact
+`gt-i9500-plasma-artifact-audit-report` (artifact ID `16314774596`,
+2,977,918 bytes; ZIP SHA-256
+`24f37531579c79660d7e457fc31e94cfa65061a8fe984fc3e865c66fe9e123ea`).
+
+The new parser read the Android legacy boot-image layout, checked the
+2,048-byte page alignment and exact image length, extracted the embedded
+kernel and ramdisk, then compared both byte-for-byte against the standalone
+files in the same artifact. **Both production `boot.img` and
+`boot-loop-test.img` passed.**
+
+For both images:
+- Embedded kernel: 4,140,448 bytes; SHA-256
+  `7073b1c34fcf8e1d70d36d9cf2bf598bf736206b77f51ab93f33cf3e48f0170f`;
+  exact match with `kernel/vmlinuz`.
+- Embedded ramdisk: 2,832,636 bytes; SHA-256
+  `384c707e72cc034373ddfe2dce85cb3125030557d0359a6ab5966b7b9b400cae`;
+  exact match with `boot/initramfs`.
+- Second-stage and DT payload sizes are both zero.
+- Production `boot.img` SHA-256:
+  `a0beae452bdad6aad4201670f166867e633fd1bab72848c82069ba46cd7f69f5`.
+- Loop-root test image SHA-256:
+  `7c53c66730473644f280a53e816e3d01c5aca8664d45bf1fbab2bd9284a8c3eb`.
+
+This closes the earlier packaging-audit gap: the separately checksummed
+kernel and initramfs are now proven to be the exact payloads embedded in
+both generated boot images. It still does **not** prove successful
+bootloader handoff or boot on the physical GT-I9500.
+
+The run emitted non-fatal GitHub Actions warnings about actions currently
+targeting Node.js 20 being forced to Node.js 24, plus dependency deprecation
+warnings (`punycode`, `url.parse()`). They did not fail any step and are
+separate maintenance items, not image-integrity failures.
 
 ### Device safety and remaining limits
 
