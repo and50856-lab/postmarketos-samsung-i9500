@@ -947,6 +947,23 @@ jobs:
           set -euo pipefail
           echo "Building a full KDE Plasma Desktop X11 rootfs for postmarketOS v24.12 / Alpine v3.21, OpenRC; no device flashing"
           echo "A one-time random password is generated for the non-interactive CI install and is not stored in the artifact manifest."
+          # Run #244 reached postmarketos-mkinitfs, but Go could not read an
+          # existing GOCACHE entry. pmbootstrap chowns the cache directory,
+          # not necessarily every pre-existing entry. Normalize only these
+          # disposable per-run Go caches, then test access as the abuild user.
+          echo "Preparing writable ARMv7 Go build caches before package installation"
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build_init --buildroot armv7
+          "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" chroot --buildroot armv7 -- sh -c '
+            set -eu
+            for cache in /mnt/pmbootstrap/go/gocache /mnt/pmbootstrap/go/gomodcache; do
+              test -d "$cache"
+              chown -R pmos:pmos "$cache"
+              chmod -R u+rwX "$cache"
+              stat -c "Go cache after ownership normalization: owner=%u:%g mode=%a path=%n" "$cache"
+            done
+            su pmos -c '\''test -w /home/pmos/.cache/go-build && : > /home/pmos/.cache/go-build/.i9500-go-cache-write-test && rm -f /home/pmos/.cache/go-build/.i9500-go-cache-write-test'\''
+            echo "PASS: ARMv7 GOCACHE and GOMODCACHE are writable by pmos"
+          '
           ROOTFS_PASSWORD="$(openssl rand -hex 32)"
           echo "::add-mask::$ROOTFS_PASSWORD"
           # Keep the log in a file and follow it separately. Piping timeout
