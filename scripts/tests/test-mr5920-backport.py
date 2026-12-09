@@ -22,6 +22,13 @@ if ! cat /sysroot/etc/fstab | grep -v "#" | grep -q "/boot" ; then
 \tmount_boot_partition /sysroot/boot "rw"
 fi'''
 
+UPSTREAM = '''# Mount boot partition into sysroot if needed since some
+# old installations don't have a proper /etc/fstab file. See #2800
+if [ -z "$(cat /sysroot/etc/fstab | grep -v "#" | tr -d '[:space:]')" ]; then
+\twait_boot_partition
+\tmount_boot_partition /sysroot/boot "rw"
+fi'''
+
 entry = module.Entry(
     name="init_2nd.sh",
     fields=[0, 0o100755, 0, 0, 0, 0, len(OLD), 0, 0, 0, 0, len("init_2nd.sh") + 1, 0],
@@ -33,6 +40,16 @@ assert "755132f651" in patched
 assert "grep -q '[^[:space:]]'" in patched
 assert 'grep -q "/boot"' not in patched
 assert patched.count("wait_boot_partition") == 1
+
+upstream_entry = module.Entry(
+    name="init_2nd.sh",
+    fields=[0, 0o100755, 0, 0, 0, 0, len(UPSTREAM), 0, 0, 0, 0, len("init_2nd.sh") + 1, 0],
+    data=UPSTREAM.encode(),
+)
+module.backport_mr5920([upstream_entry])
+assert upstream_entry.data.decode() == UPSTREAM
+assert 'grep -q "/boot"' not in upstream_entry.data.decode()
+print("PASS: exact upstream MR 5920 guard is recognized without a second rewrite")
 
 with tempfile.TemporaryDirectory(prefix="i9500-mr5920-") as temp:
     script = Path(temp) / "init_2nd.sh"
