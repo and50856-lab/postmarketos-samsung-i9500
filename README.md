@@ -33,6 +33,22 @@ The latest full KDE Plasma Desktop X11 attempt is
   These are recorded for dependency and package-origin auditing only;
   **no application or package is approved for removal**. Firefox and the
   complete KDE Plasma Desktop X11 target are retained.
+- Dependency cross-check against Alpine v3.21 **armv7** package metadata
+  confirms that several large libraries are real runtime dependencies, not
+  safe-to-delete build leftovers: `mesa` depends on
+  `so:libLLVM.so.19.1`; `plasma-workspace` requires `qt6-qttools`, which
+  itself depends on `libLLVM.so.19.1`, `libclang-cpp.so.19.1` and
+  `libclang.so.19.1`. Thus LLVM/Clang runtime libraries must not be removed
+  as a size workaround. The installed `qt6-qtwebengine` package is also the
+  Chromium-based WebEngine runtime used by Qt applications and KDE components.
+  Sources: [Alpine v3.21 armv7 Mesa metadata](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/mesa),
+  [Qt6 QtTools metadata](https://pkgs.alpinelinux.org/package/v3.21/community/armv7/qt6-qttools),
+  [Qt6 WebEngine metadata](https://pkgs.alpinelinux.org/package/v3.21/community/armv7/qt6-qtwebengine).
+- The rootfs install does not use pmbootstrap's `--no-recommends` option.
+  That option deliberately omits packages listed in the UI's
+  `_pmb_recommends`; it is not being used to shrink this full desktop install.
+  Sources: [pmbootstrap install options](https://docs.nura.eco/pmbootstrap/main/usage.html),
+  [pmaports UI package metadata](https://git.mrlokop.dev/MRLokop/pmaports/src/commit/4dd82c9520afbf3c9915d1bae65b06e69e5d8a15/docs/ui-packages.md).
 - The rootfs step failed before the artifact-upload step, so #232 produced
   no complete downloadable boot-assets artifact. The last successful full
   Plasma image remains build #224; the newer Nura edge UI-none artifact #237
