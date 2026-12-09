@@ -53,34 +53,59 @@ jobs:
           tar -tzf "$R/rootfs.tar.gz" > "$REPORT/rootfs-tar-file-list.txt"
 
           python3 - "$R/rootfs.tar.gz" "$REPORT" <<'PY'
-          import sys, tarfile, pathlib, re, json
+          import sys, tarfile, pathlib, re, json, posixpath
           archive, out = sys.argv[1:]
           out = pathlib.Path(out)
-          wanted = {"etc/os-release", "etc/apk/world", "lib/apk/db/installed"}
-          found = {}
+
+          def clean(name):
+              name = posixpath.normpath(name)
+              while name.startswith("./"):
+                  name = name[2:]
+              return name.lstrip("/")
+
           with tarfile.open(archive, "r:gz") as tf:
-              for m in tf:
-                  name = m.name.lstrip("./")
-                  if name in wanted and m.isfile():
-                      f = tf.extractfile(m)
-                      found[name] = f.read().decode("utf-8", "replace") if f else ""
-          missing = sorted(wanted - found.keys())
-          if missing:
-              raise SystemExit("Required rootfs metadata missing: " + ", ".join(missing))
-          (out / "os-release.txt").write_text(found["etc/os-release"])
-          (out / "apk-world.txt").write_text(found["etc/apk/world"])
-          db = found["lib/apk/db/installed"]
+              members = {clean(m.name): m for m in tf.getmembers()}
+              print("Rootfs metadata path candidates:")
+              for name, member in sorted(members.items()):
+                  if (name.endswith("os-release") or name.endswith("apk/world")
+                          or name.endswith("apk/db/installed")):
+                      print(f"{name}: type={member.type!r}, link={member.linkname!r}")
+
+              def read_first(candidates, label):
+                  for name in candidates:
+                      member = members.get(name)
+                      if member is not None and member.isfile():
+                          stream = tf.extractfile(member)
+                          if stream is not None:
+                              print(f"Using {label}: {name}")
+                              return stream.read().decode("utf-8", "replace")
+                  raise SystemExit(f"Could not locate regular-file {label}; checked: {candidates}")
+
+              os_release = read_first(
+                  ["etc/os-release", "usr/lib/os-release", "usr/etc/os-release"],
+                  "/etc/os-release")
+              apk_world = read_first(["etc/apk/world", "usr/etc/apk/world"], "/etc/apk/world")
+              db = read_first(
+                  ["usr/lib/apk/db/installed", "lib/apk/db/installed"],
+                  "APK installed database")
+
+          (out / "os-release.txt").write_text(os_release)
+          (out / "apk-world.txt").write_text(apk_world)
           names = sorted(set(re.findall(r"(?m)^P:(.+)$", db)))
           (out / "installed-packages.txt").write_text("\n".join(names) + "\n")
           required = ["plasma-desktop", "plasma-workspace", "kwin", "xorg-server"]
-          lower = "\n".join(names).lower()
-          missing_pkgs = [p for p in required if p not in lower]
+          missing_pkgs = [p for p in required if p not in set(names)]
           if missing_pkgs:
               raise SystemExit("Required KDE/X11 packages not found: " + ", ".join(missing_pkgs))
           report = {
               "rootfs_archive_bytes": pathlib.Path(archive).stat().st_size,
               "installed_package_count": len(names),
               "required_kde_x11_packages_found": required,
+              "metadata_paths": {
+                  "os_release": "etc/os-release or usr/lib/os-release",
+                  "apk_world": "etc/apk/world",
+                  "installed_database": "usr/lib/apk/db/installed",
+              },
               "package_names": names,
           }
           (out / "rootfs-package-audit.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -92,9 +117,9 @@ jobs:
           dumpe2fs -h "$R/pmos-root.ext4" 2>&1 | tee -a "$REPORT/ext4-check.txt"
           e2fsck -fn "$R/pmos-root.ext4" 2>&1 | tee "$REPORT/e2fsck.txt"
 
-          debugfs -R 'cat /etc/os-release' "$R/pmos-root.ext4" > "$REPORT/ext4-os-release.txt" 2>&1
+          debugfs -R 'cat /usr/lib/os-release' "$R/pmos-root.ext4" > "$REPORT/ext4-os-release.txt" 2>&1
           debugfs -R 'cat /etc/apk/world' "$R/pmos-root.ext4" > "$REPORT/ext4-apk-world.txt" 2>&1
-          debugfs -R 'dump /lib/apk/db/installed /tmp/plasma-installed-db' "$R/pmos-root.ext4" > "$REPORT/debugfs-dump.txt" 2>&1
+          debugfs -R 'dump /usr/lib/apk/db/installed /tmp/plasma-installed-db' "$R/pmos-root.ext4" > "$REPORT/debugfs-dump.txt" 2>&1
           test -s /tmp/plasma-installed-db
           cp /tmp/plasma-installed-db "$REPORT/ext4-installed-db.txt"
           grep -Eiq '^P:(plasma-desktop|plasma-workspace|kwin|xorg-server)$' "$REPORT/ext4-installed-db.txt"
