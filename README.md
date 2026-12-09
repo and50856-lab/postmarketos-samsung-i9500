@@ -72,7 +72,7 @@ Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx
   **No physical boot test was performed for diagnostic image #54.**
 
 
-## Current build and audit snapshot — 2026-12-08
+## Historical build and audit snapshot — 2026-12-08
 
 - The latest complete boot-assets artifact is #237 (run
   [48099945892](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48099945892)),
