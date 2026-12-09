@@ -128,27 +128,85 @@ jobs:
 
           python3 - "$A" "$REPORT" <<'PY'
           import sys, pathlib, json, hashlib, struct
+
           a, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-          img = a / "boot/boot.img"
-          data = img.read_bytes()
-          if data[:8] != b"ANDROID!":
-              raise SystemExit("boot.img has no Android legacy magic")
-          page = struct.unpack_from("<I", data, 36)[0]
-          kernel = struct.unpack_from("<I", data, 8)[0]
-          ramdisk = struct.unpack_from("<I", data, 16)[0]
-          aligned = lambda n: (n + page - 1) // page * page
-          expected = page + aligned(kernel) + aligned(ramdisk)
-          if expected != len(data):
-              raise SystemExit(f"boot image length mismatch: header={expected}, actual={len(data)}")
+          standalone_kernel = (a / "kernel/vmlinuz").read_bytes()
+          standalone_ramdisk = (a / "boot/initramfs").read_bytes()
+          manifest_path = a / "boot/boot-image-manifest.json"
+          manifest = json.loads(manifest_path.read_text())
+
+          def audit_image(image_path, label):
+              data = image_path.read_bytes()
+              if len(data) < 608 or data[:8] != b"ANDROID!":
+                  raise SystemExit(f"{label}: missing/truncated Android legacy boot header")
+              kernel_size = struct.unpack_from("<I", data, 8)[0]
+              ramdisk_size = struct.unpack_from("<I", data, 16)[0]
+              second_size = struct.unpack_from("<I", data, 24)[0]
+              page_size = struct.unpack_from("<I", data, 36)[0]
+              dt_size = struct.unpack_from("<I", data, 40)[0]
+
+              if page_size != 2048 or page_size & (page_size - 1):
+                  raise SystemExit(f"{label}: unsupported/non-power-of-two page size {page_size}")
+              if kernel_size == 0 or ramdisk_size == 0:
+                  raise SystemExit(f"{label}: empty kernel or ramdisk in header")
+              if second_size != 0 or dt_size != 0:
+                  raise SystemExit(
+                      f"{label}: unexpected second-stage/DT payload "
+                      f"(second={second_size}, dt={dt_size}); parser expects this v0 layout"
+                  )
+
+              aligned = lambda n: (n + page_size - 1) // page_size * page_size
+              kernel_start = page_size
+              kernel_end = kernel_start + kernel_size
+              ramdisk_start = kernel_start + aligned(kernel_size)
+              ramdisk_end = ramdisk_start + ramdisk_size
+              expected_length = ramdisk_start + aligned(ramdisk_size)
+              if expected_length != len(data):
+                  raise SystemExit(
+                      f"{label}: image length mismatch: computed={expected_length}, actual={len(data)}"
+                  )
+              if ramdisk_end > len(data) or kernel_end > len(data):
+                  raise SystemExit(f"{label}: component extends beyond image")
+
+              embedded_kernel = data[kernel_start:kernel_end]
+              embedded_ramdisk = data[ramdisk_start:ramdisk_end]
+              if embedded_kernel != standalone_kernel:
+                  raise SystemExit(f"{label}: embedded kernel differs from kernel/vmlinuz")
+              if embedded_ramdisk != standalone_ramdisk:
+                  raise SystemExit(f"{label}: embedded ramdisk differs from boot/initramfs")
+
+              result = {
+                  "image": str(image_path.relative_to(a)),
+                  "image_bytes": len(data),
+                  "page_size": page_size,
+                  "kernel_offset": kernel_start,
+                  "kernel_bytes": kernel_size,
+                  "kernel_sha256": hashlib.sha256(embedded_kernel).hexdigest(),
+                  "kernel_matches_standalone": True,
+                  "ramdisk_offset": ramdisk_start,
+                  "ramdisk_bytes": ramdisk_size,
+                  "ramdisk_sha256": hashlib.sha256(embedded_ramdisk).hexdigest(),
+                  "ramdisk_matches_standalone": True,
+                  "second_stage_bytes": second_size,
+                  "dt_payload_bytes": dt_size,
+                  "image_sha256": hashlib.sha256(data).hexdigest(),
+              }
+              print(json.dumps(result, indent=2))
+              return result
+
+          results = [audit_image(a / "boot/boot.img", "production boot.img")]
+          loop_image = a / "boot/boot-loop-test.img"
+          if loop_image.is_file():
+              results.append(audit_image(loop_image, "loop-root test image"))
+
           report = {
-              "boot_image_bytes": len(data), "page_size": page,
-              "kernel_bytes": kernel, "ramdisk_bytes": ramdisk,
-              "sha256": hashlib.sha256(data).hexdigest(),
-              "manifest": json.loads((a / "boot/boot-image-manifest.json").read_text()),
+              "format": "Android legacy boot image v0 layout",
+              "manifest": manifest,
+              "images": results,
+              "embedded_components_match_standalone_files": True,
               "status": "STATIC_PACKAGING_VALIDATION_ONLY_NOT_BOOT_TESTED"
           }
           (out / "boot-image-audit.json").write_text(json.dumps(report, indent=2) + "\n")
-          print(json.dumps({k:v for k,v in report.items() if k != "manifest"}, indent=2))
           PY
 
           cp "$A/BUILD-MANIFEST.txt" "$REPORT/"
