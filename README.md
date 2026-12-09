@@ -1,3 +1,5 @@
+# postmarketOS on Samsung Galaxy S4 (GT-I9500)
+
 ## Current state — 2026-12-09 (Plasma build #233 and remote audit #3)
 
 The active branch is `experiment/boot-image-size-fit`. The latest complete
