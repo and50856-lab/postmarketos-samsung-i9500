@@ -39,7 +39,7 @@ def main() -> None:
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--partition-size", type=int, default=8_388_608)
     parser.add_argument("--page-size", type=int, default=2048)
-    parser.add_argument("--expected-cmdline", default="buildvariant=userdebug")
+    parser.add_argument("--expected-cmdline", default="buildvariant=userdebug pmos.rootfs=userdata")
     args = parser.parse_args()
 
     image = Path(args.boot_image).read_bytes()
