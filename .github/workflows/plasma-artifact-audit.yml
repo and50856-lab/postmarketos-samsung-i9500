@@ -1,6 +1,7 @@
 name: Audit existing GT-I9500 Plasma artifact
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - experiment/boot-image-size-fit
