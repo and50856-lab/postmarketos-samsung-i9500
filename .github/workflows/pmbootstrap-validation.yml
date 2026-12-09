@@ -13,6 +13,7 @@ on:
       - "scripts/verify-rootfs-elf-arch.py"
       - "scripts/patch-kmod-noopenssl.py"
       - "scripts/patch-pmaports-initramfs.py"
+      - "scripts/tests/test-mr5920-backport.py"
       - "scripts/verify-arm-elf-deps.py"
       - "kernel/config-postmarketos.fragment"
 
@@ -126,8 +127,9 @@ jobs:
           done
           chmod +x "$RUNNER_TEMP/pmaports/main/kmod/kmod.trigger"
           test -x "$RUNNER_TEMP/pmaports/main/kmod/kmod.trigger"
-          python3 -m py_compile scripts/patch-kmod-noopenssl.py scripts/patch-pmaports-initramfs.py device/testing/device-samsung-i9500/prune-initramfs.py
+          python3 -m py_compile scripts/patch-kmod-noopenssl.py scripts/patch-pmaports-initramfs.py device/testing/device-samsung-i9500/prune-initramfs.py scripts/tests/test-mr5920-backport.py
           python3 scripts/tests/test-prune-initramfs.py
+          python3 scripts/tests/test-mr5920-backport.py
           python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
           python3 scripts/patch-pmaports-initramfs.py "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs"
           echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
