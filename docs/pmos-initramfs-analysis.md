@@ -170,8 +170,11 @@ the cleanup hook runs after root mount but before `switch_root`. These
 findings are static artifact/source analysis; neither image has been
 boot-tested on the handset.
 
-A later audit workflow is checking the embedded kernel's built-in loop,
-device-mapper, ext4, MMC, devtmpfs and XZ support; required initramfs tools
-and libraries; exact hook provenance; and the disposable-host USERDATA
-loop-root integration test. Its result must be reviewed before calling those
-dependencies verified for artifact #233.
+Remote audit [#10](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48370872856)
+completed successfully. It confirmed all required kernel options are built
+in, the initramfs has the required tools and shared libraries (including
+kpartx/libdevmapper), both embedded hooks match their APKBUILD SHA-512
+values, and the disposable-host USERDATA loop-root integration test passes.
+These results verify the static dependencies and host integration for
+artifact #233, but they do not prove runtime behaviour on the handset or
+remove the two root/boot configuration blockers above.
