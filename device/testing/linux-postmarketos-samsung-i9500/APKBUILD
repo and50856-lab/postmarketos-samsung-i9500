@@ -51,18 +51,20 @@ prepare() {
 	# Audit the exact board-support sources selected for GT-I9500 (ja3gxx),
 	# not just the generic Exynos5410 Kconfig symbols. The kernel archive is
 	# pinned to the source commit whose release suffix matches the handset.
-	for board_source in \
+	for board_file in \
 		arch/arm/mach-exynos/mach-universal5410.c \
 		arch/arm/mach-exynos/board-universal5410-mmc.c \
 		arch/arm/mach-exynos/board-universal5410-display.c \
 		arch/arm/mach-exynos/board-universal5410-input.c \
 		arch/arm/mach-exynos/board-universal5410-wlan.c \
-		arch/arm/mach-exynos/board-universal5410-bt.c; do
-		if [ ! -s "$builddir/$board_source" ]; then
-			echo "ERROR: pinned GT-I9500 board source is missing: $board_source"
+		arch/arm/mach-exynos/board-universal5410-bt.c \
+		arch/arm/mach-exynos/board-bluetooth-bcm4335.c \
+		arch/arm/mach-exynos/include/board-bluetooth-bcm.h; do
+		if [ ! -s "$builddir/$board_file" ]; then
+			echo "ERROR: pinned GT-I9500 board file is missing: $board_file"
 			return 1
 		fi
-		echo "GT-I9500 board source present: $board_source"
+		echo "GT-I9500 board file present: $board_file"
 	done
 	grep -Fq 'MACHINE_START(UNIVERSAL5410, "UNIVERSAL5410")' \
 		"$builddir/arch/arm/mach-exynos/mach-universal5410.c" || {
