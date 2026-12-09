@@ -49,7 +49,7 @@ jobs:
       - name: Install host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git python3 python3-venv python3-pip qemu-user-static binfmt-support xz-utils e2fsprogs binutils
+          sudo apt-get install -y git python3 python3-venv python3-pip qemu-user-static binfmt-support xz-utils e2fsprogs binutils cpio
 
       - name: Install current pmbootstrap
         run: |
@@ -1401,7 +1401,7 @@ jobs:
           set +e
           OUT="$RUNNER_TEMP/i9500-build-diagnostics"
           mkdir -p "$OUT/logs" "$OUT/metadata"
-          find "$RUNNER_TEMP" -type f -name '*.log' -size -50M -print0 2>/dev/null |
+          find "$RUNNER_TEMP" -path "$OUT" -prune -o -type f -name '*.log' -size -50M -print0 2>/dev/null |
             while IFS= read -r -d '' file; do
               relative="${file#"$RUNNER_TEMP"/}"
               mkdir -p "$OUT/logs/$(dirname "$relative")"
