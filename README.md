@@ -1,54 +1,63 @@
 # postmarketOS on Samsung Galaxy S4 (GT-I9500)
 
-## Current state — 2026-12-09 (Plasma build #233; next diagnostic build prepared)
+## Current state — 2026-12-09 (latest complete Plasma artifact #233; follow-up CI running)
 
 The active branch is `experiment/boot-image-size-fit`. The latest complete
-**KDE Plasma Desktop X11** boot-assets build is
+**KDE Plasma Desktop X11** boot-assets build remains
 [GitHub Actions #233](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48359655980)
 (run ID `48359655980`, job ID `148502369319`). Its artifact is
 `gt-i9500-plasma-desktop-v2412-boot-assets` (artifact ID
-`16314353617`, approximately 2.51 GB).
+`16314353617`, approximately 2.51 GB). No later complete replacement
+artifact has been produced yet.
 
-### Next diagnostic build — source-level fixes prepared, rebuild pending
+### December 9 rebuild failures and verified follow-up
 
-The previous #233 artifact is still **not safe to flash**. The next iteration
-prepares fixes for the four outstanding early-boot areas; it has not yet
-produced a replacement artifact.
+The #233 artifact remains **not safe to flash**. Two follow-up jobs on commit
+`728723260d` failed for separate reasons:
 
-Changes committed on `experiment/boot-image-size-fit`:
+- [Plasma build #244](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48373897897)
+  completed the GT-I9500 kernel package build, then failed while building
+  `postmarketos-mkinitfs 2.6.1-r1`. Go could not read an existing entry under
+  `/home/pmos/.cache/go-build` (`permission denied`). The failure-safe
+  diagnostic bundle is [artifact 16322331905](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48373897897/artifacts/16322331905).
+  It contains the pmbootstrap initialization log and separate kernel/mkinitfs
+  build logs; it contains no replacement boot image.
+- [pmbootstrap validation #253](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48373897873)
+  stopped in the initramfs pruning stage because the generated
+  `init_2nd.sh` did not match the exact pre-MR 5920 source block. The old
+  patcher correctly refused to apply a fuzzy edit.
 
-- The production Android `boot.img` command line now explicitly includes
-  `pmos.rootfs=userdata`. This activates the already-tested USERDATA loop-root
-  hook before postmarketOS root-partition discovery. The standalone boot-image
-  builder and handoff verifier now use this as their default GT-I9500 command
-  line.
-- The initramfs pruning stage now applies the behavior of upstream pmaports
-  MR 5920 (commit `755132f651`) directly to the actual generated
-  `init_2nd.sh` inside the CPIO archive. The legacy `pmOS_boot` fallback is
-  retained only when fstab has no active non-comment, non-whitespace entries.
-  The patch refuses to proceed if the exact v24.12 source block differs rather
-  than applying a fuzzy edit. A regression test covers active `/tmp`, active
-  root mount, comments/whitespace-only and empty fstab cases.
-- The GT-I9500 kernel package is bumped to `3.4.113-r5`. Its prepare stage
-  checks the pinned ja3gxx board files, UNIVERSAL5410 machine descriptor and
-  ATAG offset, plus the exact defconfig selections for eMMC, display/panel,
-  Synaptics touch, Cypress touchkeys, BCM4335 Wi-Fi/Bluetooth and Samsung
-  serial console.
-- The full rootfs workflow now verifies those driver options in the resolved
-  kernel config, and checks that the FUSE module exists, is indexed by
-  `modules.dep`, and carries the expected kernel release.
-- Before exporting the artifact, CI extracts the final pruned initramfs,
-  shell-checks `init_2nd.sh`, verifies the MR 5920 guard, checks the production
-  USERDATA command line and asserts the sequence
-  `hooks-extra → wait_root_partition → mount_root_partition → hooks-cleanup → switch_root`.
-- A separate diagnostic artifact is uploaded with `if: always()`, collecting
-  available pmbootstrap/build logs and partial metadata even when a build step
-  fails.
+Follow-up changes on `experiment/boot-image-size-fit`:
 
-The next successful build must still pass the independent artifact audit.
-These checks are static/host-side: they cannot prove the Samsung bootloader
-passes the expected ATAGs, that the physical handset boots, or that Plasma
-runs correctly on its framebuffer. No device partitions have been written.
+- The MR 5920 handler now recognizes the exact upstream empty-fstab guard when
+  that fix is already present in the pinned initramfs source. It still refuses
+  unknown variants and prints the actual fallback context on mismatch.
+- [Kernel source audit #269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378668399)
+  passed the new MR 5920 regression tests: the pre-MR block is patched once,
+  the upstream-patched block is left unchanged, active fstab entries skip the
+  legacy boot wait, and empty/comment-only fstab retains the legacy fallback.
+- [Kernel source audit #268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378482748)
+  passed an expanded static Bluetooth audit. It verifies both the
+  UNIVERSAL5410 Bluetooth lock helper and BCM4335 rfkill/UART low-power driver,
+  their Makefile object wiring, the platform-device registration, and the
+  relevant defconfig options. The kernel package APKBUILD now checks both
+  board source files and the shared header.
+- The Plasma workflow now normalizes ownership and permissions of the
+  disposable ARMv7 Go build/module caches before the rootfs package
+  transaction, then tests cache writability as the `pmos` build user.
+
+Current follow-up CI:
+- [Plasma build #248](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378438638)
+  is rebuilding the full KDE Plasma Desktop X11 rootfs with the Go-cache fix.
+- [pmbootstrap validation #254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378367707)
+  is exercising the corrected initramfs path and kernel package build.
+- A newer validation run is queued to include the regression-test step before
+  the package build.
+
+The static audits do not prove Bluetooth operation on the handset, a
+successful physical boot, or a working Plasma session. No device partitions
+have been written. The next complete artifact must pass the independent
+artifact audit before any flashing is considered.
 
 ## What build #233 produced
 
