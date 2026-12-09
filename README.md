@@ -36,12 +36,16 @@ Follow-up changes on `experiment/boot-image-size-fit`:
   passed the new MR 5920 regression tests: the pre-MR block is patched once,
   the upstream-patched block is left unchanged, active fstab entries skip the
   legacy boot wait, and empty/comment-only fstab retains the legacy fallback.
-- [Kernel source audit #268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378482748)
-  passed an expanded static Bluetooth audit. It verifies both the
+- [Kernel source audit #273](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48379546620)
+  passed the expanded Bluetooth and merged-config audit. It verifies both the
   UNIVERSAL5410 Bluetooth lock helper and BCM4335 rfkill/UART low-power driver,
-  their Makefile object wiring, the platform-device registration, and the
-  relevant defconfig options. The kernel package APKBUILD now checks both
+  their Makefile object wiring, platform-device registration, Bluetooth
+  defconfig options, and the postmarketOS fragment's devtmpfs/framebuffer
+  console/early-filesystem settings. The kernel package APKBUILD checks both
   board source files and the shared header.
+- The final Plasma artifact check accepts either the exact upstream MR 5920
+  empty-fstab guard or the exact local backport. It still rejects the old
+  \`/boot\`-presence test and requires the legacy fallback calls to be unique.
 - The Plasma workflow now normalizes ownership and permissions of the
   disposable ARMv7 Go build/module caches before the rootfs package
   transaction, then tests cache writability as the `pmos` build user.
@@ -57,8 +61,10 @@ Follow-up changes on `experiment/boot-image-size-fit`:
   completed successfully.
 
 Current follow-up CI:
-- [Plasma build #248](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378438638)
-  is rebuilding the full KDE Plasma Desktop X11 rootfs with the Go-cache fix.
+- [Plasma build #249](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48379660679)
+  is rebuilding the full KDE Plasma Desktop X11 rootfs with the Go-cache fix,
+  expanded Bluetooth source checks, and dual-form MR 5920 artifact verifier.
+  Earlier run #248 was superseded before its kernel build completed.
 - [pmbootstrap validation #254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378367707)
   was started before the production command-line correction. It can still
   provide evidence about the real generated initramfs, but its old workflow
