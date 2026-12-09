@@ -45,14 +45,27 @@ Follow-up changes on `experiment/boot-image-size-fit`:
 - The Plasma workflow now normalizes ownership and permissions of the
   disposable ARMv7 Go build/module caches before the rootfs package
   transaction, then tests cache writability as the `pmos` build user.
+- The pmbootstrap validation workflow now passes
+  `buildvariant=userdebug pmos.rootfs=userdata` to the production boot-image
+  builder, matching the independent verifier's required command line. Its
+  build manifest no longer incorrectly describes production loop-root as
+  disabled.
+- The kernel source audit now also checks the postmarketOS config fragment:
+  devtmpfs, devtmpfs mount, VT/framebuffer consoles and the early-boot
+  filesystem options are explicitly enabled there, even though several are
+  disabled in the vendor defconfig. [Audits #271 and #272](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48379234508)
+  completed successfully.
 
 Current follow-up CI:
 - [Plasma build #248](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378438638)
   is rebuilding the full KDE Plasma Desktop X11 rootfs with the Go-cache fix.
 - [pmbootstrap validation #254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378367707)
-  is exercising the corrected initramfs path and kernel package build.
-- A newer validation run is queued to include the regression-test step before
-  the package build.
+  was started before the production command-line correction. It can still
+  provide evidence about the real generated initramfs, but its old workflow
+  revision does not validate the corrected production boot command line.
+- [pmbootstrap validation #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48379127064)
+  is queued with the corrected production command line and the MR 5920
+  regression test enabled before package builds.
 
 The static audits do not prove Bluetooth operation on the handset, a
 successful physical boot, or a working Plasma session. No device partitions
