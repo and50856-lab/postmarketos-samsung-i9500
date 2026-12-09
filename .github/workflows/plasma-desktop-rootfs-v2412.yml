@@ -1309,13 +1309,21 @@ jobs:
               raise SystemExit("ERROR: expected exactly one legacy /boot mount call")
           if 'grep -q "/boot"' in source:
               raise SystemExit("ERROR: old /boot-presence guard remains after MR 5920")
+          markers = [
+              "run_hooks /hooks-extra",
+              "wait_root_partition",
+              "mount_root_partition",
+              "run_hooks /hooks-cleanup",
+              'exec switch_root /sysroot "$init"',
+          ]
+          positions = [source.find(marker) for marker in markers]
+          if any(position < 0 for position in positions):
+              raise SystemExit("ERROR: final init_2nd.sh is missing a required early-boot transition")
+          if positions != sorted(positions):
+              raise SystemExit("ERROR: final init_2nd.sh early-boot transitions are out of order")
           print(f"PASS: final init_2nd.sh contains the {guard_kind}")
+          print("PASS: hooks-extra -> wait_root_partition -> mount_root_partition -> hooks-cleanup -> switch_root order")
           PY
-          grep -Fq "run_hooks /hooks-extra" "$FLOW_AUDIT/init_2nd.sh"
-          grep -Fq "wait_root_partition" "$FLOW_AUDIT/init_2nd.sh"
-          grep -Fq "mount_root_partition" "$FLOW_AUDIT/init_2nd.sh"
-          grep -Fq "run_hooks /hooks-cleanup" "$FLOW_AUDIT/init_2nd.sh"
-          grep -Fq 'exec switch_root /sysroot "$init"' "$FLOW_AUDIT/init_2nd.sh"
           grep -Fq "pmos.rootfs=userdata" "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot-image-manifest.json"
           if ! grep -v "#" "$ROOTFS/etc/fstab" | grep -q '[^[:space:]]'; then
             echo "ERROR: rootfs fstab has no active entries; MR 5920 would retain legacy boot-partition wait"
