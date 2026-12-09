@@ -1,5 +1,53 @@
 # postmarketOS on Samsung Galaxy S4 (GT-I9500)
 
+## Current state — 2026-12-09 (full Plasma build #232)
+
+The current working branch is `experiment/boot-image-size-fit`, at commit
+[`bf779947ae5bdbc28efe3b472a1cbd7028cd267d`](https://github.com/and50856-lab/postmarketos-samsung-i9500/commit/bf779947ae5bdbc28efe3b472a1cbd7028cd267d).
+The latest full KDE Plasma Desktop X11 attempt is
+[workflow #232](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48124641084).
+
+- The Exynos 5410 kernel, no-OpenSSL kmod, patched kio-fuse, patched
+  postmarketOS initramfs and Plasma OpenRC hook all built successfully.
+- The independent Android legacy boot-image audit passed: header v0,
+  2,048-byte page size, kernel 4,142,488 bytes, ramdisk 2,832,636 bytes,
+  complete image 6,979,584 bytes against the 8,388,608-byte BOOT partition.
+  Static margin: 1,409,024 bytes. This is not a handset boot test.
+- The build then stopped while creating the ext4 rootfs image. The exported
+  rootfs occupied 3,059,707,904 allocated bytes. The script's 50% growth
+  reserve plus 512 MiB, rounded to 64 MiB, calculates a logical ext4 image
+  size of 5,167,382,528 bytes. The script currently rejects any logical image
+  larger than 4 GiB under its conservative `/data` budget. This is a
+  project-specific safety ceiling, not an ext4 format limit. It has not yet
+  been established that the phone's current `/data` has enough free space for
+  an image above that ceiling; do not raise the limit until storage capacity
+  and the actual deployment method are checked.
+- The diagnostics now complete correctly: commit `bf779947` replaced
+  `sort | head` with `sort | sed` in all three diagnostic pipelines, avoiding
+  SIGPIPE/"Broken pipe" with `set -o pipefail`. Run #232 produced the full
+  directory, file and APK installed-size reports.
+- Firefox is present in the actual rootfs package database:
+  `firefox 136.0.4-r0`, installed-size metadata 232,633,217 bytes. Other
+  large entries include `qt6-qtwebengine`, `llvm19-libs`, `clang19-libs`,
+  Mesa, Plasma wallpapers, Breeze, Maliit keyboard and language/data packs.
+  These are recorded for dependency and package-origin auditing only;
+  **no application or package is approved for removal**. Firefox and the
+  complete KDE Plasma Desktop X11 target are retained.
+- The rootfs step failed before the artifact-upload step, so #232 produced
+  no complete downloadable boot-assets artifact. The last successful full
+  Plasma image remains build #224; the newer Nura edge UI-none artifact #237
+  is a separate profile and must not be mistaken for the Plasma build.
+
+The phone's currently installed ROM was changed by the user to the
+community **One UI 1.1 Android 9 Pie V5.1 port for GT-I9500 (ja3gxx)**.
+The user reports that it boots and operates normally without reboot loops.
+This does not validate postmarketOS boot. TWRP 3.1.1-0 remains the recorded
+recovery version. The Android ROM is independent of the CI build.
+
+**No phone partition was written, formatted or flashed during workflow #232.**
+The project remains experimental and is not a flashable release.
+
+
 Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **KDE Plasma Desktop X11**, not Plasma Mobile. The Plasma package set passed a QEMU + Xvfb userspace smoke test (#17), but the latest complete boot-assets build is deliberately **Nura edge with UI-none**. It is not a Plasma image.
 
 **Latest complete boot-assets build:** [pmbootstrap validation #237](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48099945892), commit `37ee4d888f7b5c5b4b037043754503eb74dbe2c3`. Artifact #16184054794 is a 74,918,480-byte ZIP with SHA-256 `4015d2b485e897b652a2d663f277d44b3ead4e87dd27217e11c2d7f742c9d193`. It contains 28 files; all 11 `SHA256SUMS` entries were independently verified. This is **Nura edge with UI-none**, not the KDE Plasma Desktop image.
@@ -95,7 +143,7 @@ See [the 2026-12-07 source and artifact audit](docs/audit-2026-12-07.md),
 | Userspace architecture | postmarketOS `armv7` (32-bit hard-float ARM) |
 | RAM | 2 GB |
 | GPU | PowerVR SGX544MP3 |
-| Existing phone software | LineageOS 16.0 and TWRP 3.1.1-0 |
+| Existing phone software | Community One UI 1.1 Android 9 Pie V5.1 port (ja3gxx); TWRP 3.1.1-0 |
 | Kernel baseline | Linux 3.4.113, Samsung downstream |
 
 GT-I9505 is a different Snapdragon device. Its kernel, device tree and images are not interchangeable with this project.
