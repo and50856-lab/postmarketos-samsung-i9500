@@ -10,6 +10,8 @@ on:
       - "scripts/build-android-boot-image.py"
       - "scripts/verify-gt-i9500-boot-handoff.py"
       - "scripts/build-rootfs-ext4-image.sh"
+      - "scripts/tests/test-mr5920-backport.py"
+      - "device/testing/device-samsung-i9500/prune-initramfs.py"
       - "scripts/patch-kmod-noopenssl.py"
       - "scripts/verify-arm-elf-deps.py"
       - "kernel/config-postmarketos.fragment"
@@ -303,6 +305,7 @@ jobs:
           test -x "$RUNNER_TEMP/pmaports/main/kmod/kmod.trigger"
           python3 -m py_compile scripts/patch-kmod-noopenssl.py device/testing/device-samsung-i9500/prune-initramfs.py
           python3 scripts/tests/test-prune-initramfs.py
+          python3 scripts/tests/test-mr5920-backport.py
           python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
           echo "Vendored and patched Alpine kmod from aports commit $ALPINE_APORTS_COMMIT"
           mkdir -p "$RUNNER_TEMP/pmaports/main/kio-fuse"
@@ -1199,7 +1202,7 @@ jobs:
             --second-offset 0x00F00000 \
             --tags-offset 0x00000100 \
             --name "GT-I9500" \
-            --cmdline "buildvariant=userdebug"
+            --cmdline "buildvariant=userdebug pmos.rootfs=userdata"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot.img"
           echo "=== Independent static GT-I9500 boot handoff audit ==="
           python3 scripts/verify-gt-i9500-boot-handoff.py \
@@ -1322,8 +1325,8 @@ jobs:
               echo "Android boot image: boot/boot.img (legacy header v0; packaging-only static validation)"
               echo "Boot image manifest: boot/boot-image-manifest.json"
               echo "The image is not boot-tested and must not be flashed."
-              echo "The initramfs contains an opt-in USERDATA loop-root hook and switch_root cleanup hook; runtime loop-mount is not tested."
-              echo "Loop-root mode requires pmos.rootfs=userdata on the kernel command line and /data/pmos-root.ext4; it is disabled by default."
+              echo "The initramfs contains USERDATA loop-root and switch_root cleanup hooks; host integration is tested, but handset runtime remains untested."
+              echo "Production boot.img explicitly enables USERDATA loop-root mode with pmos.rootfs=userdata; /data/pmos-root.ext4 must exist on USERDATA."
               echo "No device is flashed."
             } > BUILD-MANIFEST.txt
           )
