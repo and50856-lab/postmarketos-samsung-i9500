@@ -615,3 +615,12 @@ artifact.
   build target and must not be described as Plasma.
 - No handset partition was written, flashed, formatted or mounted during
   these checks.
+
+
+## USERDATA rootfs capacity correction — 2026-12-09
+
+The handset has 16 GB of physical eMMC, but Android exposes USERDATA as `/dev/block/mmcblk0p21`, a separate ext4 partition of 9,604,956,160 bytes. The latest read-only Android report shows `/data` at 8.8 GiB total, 2.1 GiB used and 6.6 GiB available. This is the relevant capacity for the loop-backed rootfs image; the 16 GB device marketing capacity is not the free-space figure.
+
+Full Plasma build #232 stopped only because `scripts/build-rootfs-ext4-image.sh` contained an obsolete fixed 4 GiB ceiling. The computed ext4 image size was 5,167,382,528 bytes after the existing 50% growth reserve, 512 MiB allowance and 64 MiB alignment. That image is below the reported 6.6 GiB free space.
+
+Commit 2dc3a91 replaces the stale ceiling with a configurable `PMOS_ROOTFS_MAX_BYTES` budget defaulting to 6 GiB. This leaves approximately 0.6 GiB below the reported free space. The image-size calculation, ext4 compatibility checks, and full Plasma package set are unchanged; no package is removed. The next full CI run must complete rootfs-image creation and all artifact validation before this correction is considered successful. This is still host-side packaging only; no phone partition has been mounted, written, formatted or flashed.
