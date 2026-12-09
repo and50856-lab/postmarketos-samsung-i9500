@@ -10,6 +10,7 @@ on:
       - "device/testing/device-samsung-i9500/prune-initramfs.py"
       - "scripts/tests/test-prune-initramfs.py"
       - "scripts/tests/test-mr5920-backport.py"
+      - "kernel/config-postmarketos.fragment"
       - "README.md"
       - "docs/**"
   pull_request:
