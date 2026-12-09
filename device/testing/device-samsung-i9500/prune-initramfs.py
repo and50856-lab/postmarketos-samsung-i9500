@@ -175,13 +175,27 @@ if ! cat /sysroot/etc/fstab | grep -v "#" | grep -q '[^[:space:]]' ; then
 \twait_boot_partition
 \tmount_boot_partition /sysroot/boot "rw"
 fi'''
+    upstream_condition = """if [ -z "$(cat /sysroot/etc/fstab | grep -v "#" | tr -d '[:space:]')" ]; then"""
     if new in source:
         print("MR 5920 backport already present in init_2nd.sh")
         return
+    if source.count(upstream_condition) == 1:
+        if source.count("wait_boot_partition") != 1 or source.count('mount_boot_partition /sysroot/boot "rw"') != 1:
+            raise SystemExit("ERROR: MR 5920 condition found, but the legacy /boot fallback structure is not unique")
+        print("MR 5920 upstream guard is already present in pinned init_2nd.sh; no rewrite needed")
+        return
     if source.count(old) != 1:
+        lines = source.splitlines()
+        print("=== init_2nd.sh fallback context (strict patch refused) ===")
+        positions = [i for i, line in enumerate(lines) if "wait_boot_partition" in line or "mount_boot_partition /sysroot/boot" in line]
+        for pos in positions:
+            start, end = max(0, pos - 4), min(len(lines), pos + 5)
+            for i in range(start, end):
+                print(f"init_2nd.sh:{i + 1}: {lines[i]}")
         raise SystemExit(
-            "ERROR: v24.12 init_2nd.sh legacy /boot fallback differs from the "
-            "audited source; refusing a fuzzy MR 5920 patch"
+            "ERROR: v24.12 init_2nd.sh legacy /boot fallback differs from both "
+            "the audited pre-MR source and the exact upstream MR 5920 guard; "
+            "refusing a fuzzy patch"
         )
     entry.data = source.replace(old, new, 1).encode("utf-8")
     print("Applied pmaports MR 5920 (755132f651) to the actual initramfs init_2nd.sh")
