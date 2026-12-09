@@ -29,7 +29,7 @@ jobs:
       - name: Install filesystem inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y e2fsprogs
+          sudo apt-get install -y e2fsprogs cpio xz-utils dosfstools util-linux
       - name: Verify archive checksums and inspect the complete rootfs
         shell: bash
         run: |
@@ -221,6 +221,87 @@ jobs:
             echo "No physical device was accessed or modified."
             echo "This audit does not prove that the image boots on the handset."
           } > "$REPORT/AUDIT-SUMMARY.txt"
+      - name: Extract and inspect the actual initramfs and rootfs boot configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          A="${{ runner.temp }}/plasma-artifact"
+          REPORT="$RUNNER_TEMP/plasma-artifact-audit"
+          ROOT="$RUNNER_TEMP/i9500-initramfs-extracted"
+          mkdir -p "$ROOT" "$REPORT/initramfs-scripts"
+          echo "=== Validate XZ stream and extract the exact shipped initramfs ==="
+          xz --test "$A/boot/initramfs"
+          (cd "$ROOT" && xz --decompress --stdout "$A/boot/initramfs" | cpio --extract --make-directories --preserve-modification-time --quiet --no-absolute-filenames)
+          test -s "$ROOT/init"
+          test -s "$ROOT/init_functions.sh"
+          test -s "$ROOT/init_functions_2nd.sh"
+          for path in init init_2nd.sh init_functions.sh init_functions_2nd.sh \
+            hooks-extra/00-i9500-userdata-loop-root.sh \
+            hooks-cleanup/99-i9500-userdata-loop-root.sh; do
+            if [[ -f "$ROOT/$path" ]]; then
+              mkdir -p "$REPORT/initramfs-scripts/$(dirname "$path")"
+              cp -a "$ROOT/$path" "$REPORT/initramfs-scripts/$path"
+            else
+              echo "MISSING: $path" | tee -a "$REPORT/initramfs-missing-files.txt"
+            fi
+          done
+          {
+            echo "=== Root-discovery and hook references in the exact extracted initramfs ==="
+            grep -n -E -C 3 'wait_root_partition|pmos\.root|pmOS_root|pmos-root|run_hooks|switch_root|hooks-extra|hooks-cleanup' \
+              "$ROOT/init" "$ROOT/init_2nd.sh" "$ROOT/init_functions.sh" "$ROOT/init_functions_2nd.sh" \
+              "$ROOT/hooks-extra/00-i9500-userdata-loop-root.sh" \
+              "$ROOT/hooks-cleanup/99-i9500-userdata-loop-root.sh" 2>&1 || true
+          } > "$REPORT/initramfs-root-discovery.txt"
+          python3 - "$A" "$REPORT" <<'PY'
+          import pathlib, struct, sys, tarfile, json
+          a, report = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          boot_results = {}
+          for name in ("boot.img", "boot-loop-test.img"):
+              p = a / "boot" / name
+              if not p.is_file():
+                  continue
+              data = p.read_bytes()
+              if data[:8] != b"ANDROID!":
+                  raise SystemExit(f"{name}: bad Android magic")
+              # Android legacy v0: cmdline[512] begins at byte offset 64.
+              raw = data[64:64+512].split(b"\\0", 1)[0]
+              cmdline = raw.decode("ascii", "replace")
+              boot_results[name] = {
+                  "header_cmdline": cmdline,
+                  "userdata_looproot_opt_in": "pmos.rootfs=userdata" in cmdline.split(),
+              }
+          archive = a / "rootfs/rootfs.tar.gz"
+          with tarfile.open(archive, "r:gz") as tf:
+              candidates = ("etc/fstab", "usr/etc/fstab")
+              found = None
+              for name in candidates:
+                  try:
+                      member = tf.getmember(name)
+                  except KeyError:
+                      continue
+                  if member.isfile():
+                      found = (name, tf.extractfile(member).read().decode("utf-8", "replace"))
+                      break
+              if found is None:
+                  raise SystemExit("Rootfs archive has no regular /etc/fstab candidate")
+          (report / "rootfs-fstab.txt").write_text(
+              f"Source path in rootfs.tar.gz: {found[0]}\\n{found[1]}"
+          )
+          summary = {
+              "boot_images": boot_results,
+              "rootfs_fstab_archive_path": found[0],
+              "rootfs_fstab": found[1],
+              "rootfs_storage_model": "ext4 image file stored inside USERDATA, not a standalone eMMC partition",
+              "interpretation": (
+                  "Inspect the extracted initramfs root-discovery scripts before deciding "
+                  "whether the regular boot image can expose the file-backed rootfs."
+              )
+          }
+          (report / "root-discovery-config.json").write_text(json.dumps(summary, indent=2) + "\\n")
+          print(json.dumps(summary, indent=2))
+          PY
+          echo "Initramfs extraction and configuration inspection completed."
+
       - name: Upload compact audit report
         uses: actions/upload-artifact@v4
         with:
