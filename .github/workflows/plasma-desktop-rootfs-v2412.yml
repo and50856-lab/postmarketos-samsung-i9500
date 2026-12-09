@@ -1288,12 +1288,29 @@ jobs:
           test -s "$FLOW_AUDIT/init_2nd.sh"
           test -s "$FLOW_AUDIT/init_functions.sh"
           sh -n "$FLOW_AUDIT/init_2nd.sh"
-          grep -Fq "pmaports MR 5920 (commit 755132f651)" "$FLOW_AUDIT/init_2nd.sh"
-          grep -Fq "grep -q '[^[:space:]]'" "$FLOW_AUDIT/init_2nd.sh"
-          if grep -Fq 'grep -q "/boot"' "$FLOW_AUDIT/init_2nd.sh"; then
-            echo "ERROR: legacy /boot-presence guard remains after MR 5920 backport"
-            exit 1
-          fi
+          python3 - "$FLOW_AUDIT/init_2nd.sh" <<'PY'
+          from pathlib import Path
+          import sys
+
+          source = Path(sys.argv[1]).read_text(encoding="utf-8")
+          local_guard = """if ! cat /sysroot/etc/fstab | grep -v "#" | grep -q '[^[:space:]]' ; then"""
+          upstream_guard = """if [ -z "$(cat /sysroot/etc/fstab | grep -v "#" | tr -d '[:space:]')" ]; then"""
+
+          if source.count(local_guard) == 1:
+              guard_kind = "locally backported MR 5920 guard"
+          elif source.count(upstream_guard) == 1:
+              guard_kind = "exact upstream MR 5920 guard"
+          else:
+              raise SystemExit("ERROR: final init_2nd.sh has neither exact supported MR 5920 guard")
+
+          if source.count("wait_boot_partition") != 1:
+              raise SystemExit("ERROR: expected exactly one legacy wait_boot_partition call")
+          if source.count('mount_boot_partition /sysroot/boot "rw"') != 1:
+              raise SystemExit("ERROR: expected exactly one legacy /boot mount call")
+          if 'grep -q "/boot"' in source:
+              raise SystemExit("ERROR: old /boot-presence guard remains after MR 5920")
+          print(f"PASS: final init_2nd.sh contains the {guard_kind}")
+          PY
           grep -Fq "run_hooks /hooks-extra" "$FLOW_AUDIT/init_2nd.sh"
           grep -Fq "wait_root_partition" "$FLOW_AUDIT/init_2nd.sh"
           grep -Fq "mount_root_partition" "$FLOW_AUDIT/init_2nd.sh"
