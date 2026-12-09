@@ -1136,10 +1136,41 @@ jobs:
             CONFIG_RD_XZ=y \
             CONFIG_KERNEL_XZ=y \
             CONFIG_FUSE_FS=m \
+            CONFIG_MMC_DW=y \
+            CONFIG_MMC_DW_IDMAC=y \
+            CONFIG_FB_S3C=y \
+            CONFIG_FB_EXYNOS_FIMD_V8=y \
+            CONFIG_LCD_MIPI_S6E8FA0=y \
+            CONFIG_TOUCHSCREEN_SYNAPTICS_I2C_RMI=y \
+            CONFIG_KEYBOARD_CYPRESS_TOUCH=y \
+            CONFIG_BCM4335=y \
+            CONFIG_BCM4335BT=y \
+            CONFIG_CFG80211=y \
+            CONFIG_SERIAL_SAMSUNG_CONSOLE=y \
+            CONFIG_DEVTMPFS=y \
+            CONFIG_DEVTMPFS_MOUNT=y \
+            CONFIG_VT_CONSOLE=y \
+            CONFIG_FRAMEBUFFER_CONSOLE=y \
             CONFIG_CMDLINE_EXTEND=y; do
             require_kernel_config "$option"
           done
           require_nonempty_file "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf"
+          require_nonempty_file "$KERNEL_MODULES/modules.dep"
+          FUSE_MODULE="$(find "$KERNEL_MODULES" -type f -name 'fuse.ko' -print -quit)"
+          require_nonempty_file "$FUSE_MODULE"
+          FUSE_RELATIVE="${FUSE_MODULE#"$KERNEL_MODULES"/}"
+          grep -Fq "$FUSE_RELATIVE:" "$KERNEL_MODULES/modules.dep" || {
+            echo "ERROR: fuse.ko is not indexed by modules.dep: $FUSE_RELATIVE"
+            grep -n -i fuse "$KERNEL_MODULES/modules.dep" || true
+            exit 1
+          }
+          KERNEL_RELEASE_VALUE="$(cat "$KERNEL_RELEASE")"
+          grep -aFq "$KERNEL_RELEASE_VALUE" "$FUSE_MODULE" || {
+            echo "ERROR: fuse.ko does not contain the expected kernel vermagic $KERNEL_RELEASE_VALUE"
+            strings "$FUSE_MODULE" | grep -E 'vermagic|3\.4\.' || true
+            exit 1
+          }
+          echo "Verified FUSE module exists, is indexed by modules.dep and matches kernel release $KERNEL_RELEASE_VALUE."
           grep -Fxq "fuse" "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf" || {
             echo "ERROR: kio-fuse modules-load.d file does not request fuse"
             cat "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf" || true
@@ -1332,6 +1363,50 @@ jobs:
           )
           ls -lh "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz" "$RUNNER_TEMP/pmos-initramfs-artifact/SHA256SUMS" "$RUNNER_TEMP/pmos-initramfs-artifact/BUILD-MANIFEST.txt"
           echo "Genuine postmarketOS rootfs, kernel and initramfs exports completed."
+
+      # Always preserve useful diagnostics, including when an earlier build
+      # step exits non-zero. This upload is deliberately separate from the
+      # success-only multi-gigabyte boot-assets artifact.
+      - name: Collect failure-safe build diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          OUT="$RUNNER_TEMP/i9500-build-diagnostics"
+          mkdir -p "$OUT/logs" "$OUT/metadata"
+          find "$RUNNER_TEMP" -type f -name '*.log' -size -50M -print0 2>/dev/null |
+            while IFS= read -r -d '' file; do
+              relative="${file#"$RUNNER_TEMP"/}"
+              mkdir -p "$OUT/logs/$(dirname "$relative")"
+              cp -a "$file" "$OUT/logs/$relative"
+            done
+          if [ -d "$RUNNER_TEMP/pmos-initramfs-artifact" ]; then
+            find "$RUNNER_TEMP/pmos-initramfs-artifact" -maxdepth 4 -type f \\
+              \( -name '*.json' -o -name 'BUILD-MANIFEST.txt' -o -name 'kernel.config' -o -name 'kernel.release' \) \\
+              -print0 | while IFS= read -r -d '' file; do
+                relative="${file#"$RUNNER_TEMP/pmos-initramfs-artifact"/}"
+                mkdir -p "$OUT/metadata/$(dirname "$relative")"
+                cp -a "$file" "$OUT/metadata/$relative"
+              done
+          fi
+          {
+            echo "Repository: $GITHUB_REPOSITORY"
+            echo "Ref: $GITHUB_REF"
+            echo "Commit: $GITHUB_SHA"
+            echo "Job status at collection: ${{ job.status }}"
+            echo "This bundle is collected with if: always(), including failed build runs."
+            echo "No phone partitions were accessed or modified by this workflow."
+          } > "$OUT/DIAGNOSTIC-SUMMARY.txt"
+          find "$OUT" -type f -printf '%P %s bytes\\n' | sort || true
+
+      - name: Upload failure-safe build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-plasma-build-diagnostics
+          path: ${{ runner.temp }}/i9500-build-diagnostics/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload GT-I9500 kernel and postmarketOS initramfs outputs
         uses: actions/upload-artifact@v4
