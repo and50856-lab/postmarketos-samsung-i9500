@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/kernel-audit.yml"
       - "scripts/audit-kernel.sh"
+      - "device/testing/linux-postmarketos-samsung-i9500/APKBUILD"
+      - "device/testing/device-samsung-i9500/**"
       - "device/testing/device-samsung-i9500/prune-initramfs.py"
       - "scripts/tests/test-prune-initramfs.py"
       - "README.md"
