@@ -56,7 +56,7 @@ def main():
     p.add_argument("--second-offset", type=lambda x: int(x, 0), default=0xF00000)
     p.add_argument("--tags-offset", type=lambda x: int(x, 0), default=0x100)
     p.add_argument("--name", default="GT-I9500")
-    p.add_argument("--cmdline", default="buildvariant=userdebug")
+    p.add_argument("--cmdline", default="buildvariant=userdebug pmos.rootfs=userdata")
     p.add_argument("--initramfs-profile", choices=("postmarketos", "standalone"), default="postmarketos", help="required CPIO layout: postmarketOS second stage or standalone /init")
     a = p.parse_args()
 
