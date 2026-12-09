@@ -2,7 +2,7 @@
 _flavor="postmarketos-samsung-i9500"
 pkgname=linux-$_flavor
 pkgver=3.4.113
-pkgrel=4
+pkgrel=5
 pkgdesc="Experimental downstream Linux kernel for Samsung Galaxy S4 GT-I9500"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="armv7"
@@ -47,6 +47,61 @@ prepare() {
 	}
 	tar -xzf "$srcdir/linux-postmarketos-samsung-i9500-3.4.113.tar.gz" -C "$builddir" --strip-components=1
 	tar -xJf "$srcdir/linaro-gcc-5.5.tar.xz" -C "$srcdir/toolchain" --strip-components=1
+
+	# Audit the exact board-support sources selected for GT-I9500 (ja3gxx),
+	# not just the generic Exynos5410 Kconfig symbols. The kernel archive is
+	# pinned to the source commit whose release suffix matches the handset.
+	for board_source in \
+		arch/arm/mach-exynos/mach-universal5410.c \
+		arch/arm/mach-exynos/board-universal5410-mmc.c \
+		arch/arm/mach-exynos/board-universal5410-display.c \
+		arch/arm/mach-exynos/board-universal5410-input.c \
+		arch/arm/mach-exynos/board-universal5410-wlan.c; do
+		if [ ! -s "$builddir/$board_source" ]; then
+			echo "ERROR: pinned GT-I9500 board source is missing: $board_source"
+			return 1
+		fi
+		echo "GT-I9500 board source present: $board_source"
+	done
+	grep -Fq 'MACHINE_START(UNIVERSAL5410, "UNIVERSAL5410")' \
+		"$builddir/arch/arm/mach-exynos/mach-universal5410.c" || {
+		echo "ERROR: UNIVERSAL5410 legacy machine descriptor is missing"
+		return 1
+	}
+	grep -Eq '\\.atag_offset[[:space:]]*=[[:space:]]*0x100' \
+		"$builddir/arch/arm/mach-exynos/mach-universal5410.c" || {
+		echo "ERROR: UNIVERSAL5410 ATAG offset no longer matches the audited board source"
+		return 1
+	}
+	grep -Fq '.init_machine	= universal5410_machine_init' \
+		"$builddir/arch/arm/mach-exynos/mach-universal5410.c" || {
+		echo "ERROR: UNIVERSAL5410 machine init callback is missing"
+		return 1
+	}
+	BOARD_DEFCONFIG="$builddir/arch/arm/configs/lineageos_ja3gxx_defconfig"
+	for option in \
+		CONFIG_ARCH_EXYNOS=y \
+		CONFIG_ARCH_EXYNOS5=y \
+		CONFIG_SOC_EXYNOS5410=y \
+		CONFIG_MACH_UNIVERSAL5410=y \
+		CONFIG_UNIVERSAL5410_3G_REV00=y \
+		CONFIG_MACH_JA=y \
+		CONFIG_MMC_DW=y \
+		CONFIG_MMC_DW_IDMAC=y \
+		CONFIG_FB_S3C=y \
+		CONFIG_FB_EXYNOS_FIMD_V8=y \
+		CONFIG_LCD_MIPI_S6E8FA0=y \
+		CONFIG_TOUCHSCREEN_SYNAPTICS_I2C_RMI=y \
+		CONFIG_KEYBOARD_CYPRESS_TOUCH=y \
+		CONFIG_BCM4335=y \
+		CONFIG_BCM4335BT=y \
+		CONFIG_SERIAL_SAMSUNG_CONSOLE=y; do
+		grep -Fqx "$option" "$BOARD_DEFCONFIG" || {
+			echo "ERROR: GT-I9500 board defconfig is missing $option"
+			return 1
+		}
+		echo "GT-I9500 board defconfig: $option"
+	done
 
 	# Linaro GCC 5.5 is a glibc-linked host binary. The Alpine native
 	# buildroot uses musl, so install gcompat to provide its ELF loader.
