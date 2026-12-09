@@ -56,7 +56,8 @@ prepare() {
 		arch/arm/mach-exynos/board-universal5410-mmc.c \
 		arch/arm/mach-exynos/board-universal5410-display.c \
 		arch/arm/mach-exynos/board-universal5410-input.c \
-		arch/arm/mach-exynos/board-universal5410-wlan.c; do
+		arch/arm/mach-exynos/board-universal5410-wlan.c \
+		arch/arm/mach-exynos/board-universal5410-bt.c; do
 		if [ ! -s "$builddir/$board_source" ]; then
 			echo "ERROR: pinned GT-I9500 board source is missing: $board_source"
 			return 1
