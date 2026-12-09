@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -11,6 +12,7 @@ MODULE = Path(__file__).resolve().parents[2] / "device/testing/device-samsung-i9
 spec = importlib.util.spec_from_file_location("i9500_prune_initramfs", MODULE)
 assert spec and spec.loader
 module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 
 OLD = '''# Mount boot partition into sysroot if needed since some
