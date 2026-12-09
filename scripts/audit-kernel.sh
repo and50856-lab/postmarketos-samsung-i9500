@@ -66,6 +66,71 @@ require_config CONFIG_KEYBOARD_CYPRESS_TOUCH
 require_config CONFIG_LCD_MIPI_S6E8FA0
 require_config CONFIG_BCM4335
 
+# GT-I9500 Broadcom Bluetooth: the UNIVERSAL5410 lock helper and BCM4335
+# rfkill/UART low-power board driver are separate objects and both must be wired.
+require_config CONFIG_BT
+require_config CONFIG_BT_BCM4335
+require_config CONFIG_BT_HCIUART
+require_config CONFIG_BT_HCIUART_H4
+require_config CONFIG_BCM4335BT
+require_config CONFIG_RFKILL
+
+EXYNOS_DIR="arch/arm/mach-exynos"
+EXYNOS_MAKEFILE="$EXYNOS_DIR/Makefile"
+BT_LOCK_SOURCE="$EXYNOS_DIR/board-universal5410-bt.c"
+BT_PLATFORM_SOURCE="$EXYNOS_DIR/board-bluetooth-bcm4335.c"
+BT_HEADER="$EXYNOS_DIR/include/board-bluetooth-bcm.h"
+MACHINE_SOURCE="$EXYNOS_DIR/mach-universal5410.c"
+
+for file in "$EXYNOS_MAKEFILE" "$BT_LOCK_SOURCE" "$BT_PLATFORM_SOURCE" "$BT_HEADER" "$MACHINE_SOURCE"; do
+  [[ -s "$file" ]] || { echo "ERROR: required GT-I9500 Bluetooth board file is missing: $file"; exit 1; }
+done
+
+grep -Eq 'obj-\$\(CONFIG_MACH_UNIVERSAL5410\)[[:space:]]*\+=[[:space:]]*board-universal5410-bt\.o' "$EXYNOS_MAKEFILE" || {
+  echo "ERROR: UNIVERSAL5410 does not compile board-universal5410-bt.o"
+  exit 1
+}
+grep -Eq 'obj-\$\(CONFIG_BT_BCM4335\)[[:space:]]*\+=[[:space:]]*board-bluetooth-bcm4335\.o' "$EXYNOS_MAKEFILE" || {
+  echo "ERROR: CONFIG_BT_BCM4335 does not compile board-bluetooth-bcm4335.o"
+  exit 1
+}
+
+for symbol in "int bcm_bt_lock(int cookie)" "EXPORT_SYMBOL(bcm_bt_lock)" "void bcm_bt_unlock(int cookie)" "EXPORT_SYMBOL(bcm_bt_unlock)" "module_init(bcm_btlock_init)" "module_exit(bcm_btlock_exit)"; do
+  grep -Fq "$symbol" "$BT_LOCK_SOURCE" || {
+    echo "ERROR: GT-I9500 Bluetooth lock helper is missing: $symbol"
+    exit 1
+  }
+done
+
+for symbol in "bcm4335_bt_rfkill_set_power" "GPIO_BT_EN" "GPIO_BT_WAKE" "GPIO_BT_HOST_WAKE" "bcm_bt_lpm_exit_lpm_locked" "module_init(bcm4335_bluetooth_init)"; do
+  grep -Fq "$symbol" "$BT_PLATFORM_SOURCE" || {
+    echo "ERROR: BCM4335 Bluetooth rfkill/UART low-power source is missing: $symbol"
+    exit 1
+  }
+done
+
+grep -Fq 'extern void bcm_bt_lpm_exit_lpm_locked(struct uart_port *uport);' "$BT_HEADER" || {
+  echo "ERROR: BCM4335 UART low-power interface declaration is missing"
+  exit 1
+}
+grep -Fq 'static struct platform_device bcm4335_bluetooth_device' "$MACHINE_SOURCE" || {
+  echo "ERROR: UNIVERSAL5410 BCM4335 platform device declaration is missing"
+  exit 1
+}
+grep -Fq '.name = "bcm4335_bluetooth"' "$MACHINE_SOURCE" || {
+  echo "ERROR: UNIVERSAL5410 BCM4335 platform device name is missing"
+  exit 1
+}
+grep -Fq '&bcm4335_bluetooth_device' "$MACHINE_SOURCE" || {
+  echo "ERROR: BCM4335 platform device is not registered in UNIVERSAL5410 devices"
+  exit 1
+}
+grep -Fq 'bcm_bt_lpm_exit_lpm_locked' "$MACHINE_SOURCE" || {
+  echo "ERROR: Samsung UART wake-peer callback is not connected to BCM4335 LPM"
+  exit 1
+}
+echo "PASS: GT-I9500 BCM4335 lock, rfkill, GPIO, UART low-power and platform-device wiring."
+
 # Graphics path: vendor PowerVR SGX driver, but no standard DRM/KMS.
 require_config CONFIG_PVR_SGX
 require_disabled CONFIG_DRM
