@@ -246,3 +246,25 @@ The CI-generated BUILD #69 Android legacy boot image has now been compared again
 - The config sets CONFIG_CMDLINE_EXTEND=y and a compiled command line with console=ttySAC2,115200n8, vmalloc=512M and universal5410 Android properties. The boot header's buildvariant=userdebug value is therefore only the bootloader-provided portion; the kernel appends its built-in string.
 
 This materially improves static confidence in the image geometry and board configuration, but does not prove that the Samsung bootloader passes machine type 9999, constructs valid ATAGs at the expected address, preserves required memory reservations, or transfers control in a compatible way. The actual runtime handoff remains unknown. The generated image has not been boot-tested.
+
+
+## 2026-12-09 kernel package source audit added
+
+The kernel APKBUILD now performs checks against the exact pinned source tree
+during `prepare()`, before configuration or compilation. It requires the
+GT-I9500 board-support source files for the UNIVERSAL5410 machine, MMC,
+display, input, WLAN and Bluetooth paths. It checks the legacy
+`MACHINE_START(UNIVERSAL5410)` descriptor, `.atag_offset = 0x100`, and the
+`universal5410_machine_init` callback.
+
+It also verifies the ja3gxx defconfig's selected SoC/board identity and
+hardware-specific drivers: DesignWare MMC, S6E8FA0 MIPI panel, Synaptics RMI
+touchscreen, Cypress touchkeys, BCM4335 Wi-Fi/Bluetooth and Samsung serial
+console. The package release is bumped to `3.4.113-r5` so the new source audit
+is part of a fresh package build.
+
+The Plasma rootfs workflow separately checks the resolved postmarketOS kernel
+configuration, and verifies the installed FUSE module against the kernel
+release and `modules.dep`. This is stronger evidence of configuration and
+packaging compatibility, but it is not runtime proof that each peripheral
+works under postmarketOS.
