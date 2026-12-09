@@ -167,6 +167,33 @@ entry. This is the source-based candidate to backport to the pinned v24.12
 initramfs package after verifying the exact patch against that package's
 source revision.
 
+### Intermediate audit runs #5 and #6 — failed due to audit-script defects
+
+For transparency, the first two attempts to inspect the rootfs fstab did not
+pass:
+
+- [Run #5](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48369427564)
+  failed in the initramfs/rootfs inspection step with
+  `Rootfs archive has no regular /etc/fstab candidate`.
+- [Run #6](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48369518997)
+  failed at the same check. The Python byte/newline escape correction from
+  #5 to #6 was necessary, but did not address the fstab lookup failure.
+
+The artifact itself had already passed the preceding checksum, rootfs
+integrity, ext4 filesystem and boot-image payload checks in both runs. The
+failure was in the new audit script's tar-member lookup: it assumed archive
+member names would be exactly `etc/fstab` or `usr/etc/fstab`. The archive
+entry naming did not match that assumption. Run #7 fixed the lookup by
+normalizing tar member paths before matching them, and the fstab was then
+read successfully from the same #233 artifact. Subsequent runs #8, #9 and
+#10 completed successfully, including the expanded dependency and
+loop-root host integration checks.
+
+These two failed runs are retained in Actions history and are not counted
+as successful audit results. They indicate defects in the intermediate
+inspection script, not evidence that the #233 rootfs or boot image failed
+those earlier integrity checks.
+
 ### Early-boot dependency and loop-root integration audit #10 — passed
 
 The expanded audit is
