@@ -7,6 +7,13 @@ if [[ -z "$KERNEL_DIR" || ! -d "$KERNEL_DIR" ]]; then
   exit 2
 fi
 
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+POSTMARKETOS_FRAGMENT="$REPO_ROOT/kernel/config-postmarketos.fragment"
+[[ -s "$POSTMARKETOS_FRAGMENT" ]] || {
+  echo "ERROR: postmarketOS kernel config fragment is missing: $POSTMARKETOS_FRAGMENT"
+  exit 1
+}
+
 cd "$KERNEL_DIR"
 DEFCONFIG="arch/arm/configs/lineageos_ja3gxx_defconfig"
 EXPECTED_COMMIT="aa57b6327ea617be33c9f14007fa6acde2a53469"
@@ -61,6 +68,7 @@ require_config CONFIG_SWAP
 require_config CONFIG_RD_GZIP
 require_config CONFIG_RD_LZMA
 require_config CONFIG_VT
+require_config CONFIG_FB
 require_config CONFIG_TOUCHSCREEN_SYNAPTICS_I2C_RMI
 require_config CONFIG_KEYBOARD_CYPRESS_TOUCH
 require_config CONFIG_LCD_MIPI_S6E8FA0
@@ -135,12 +143,26 @@ echo "PASS: GT-I9500 BCM4335 lock, rfkill, GPIO, UART low-power and platform-dev
 require_config CONFIG_PVR_SGX
 require_disabled CONFIG_DRM
 
-# Known remaining gaps in the candidate defconfig.
+# These options are absent from the vendor defconfig but must be enabled by
+# the postmarketOS merge fragment used by the actual package build.
 require_disabled CONFIG_DEVTMPFS
 require_disabled CONFIG_VT_CONSOLE
 require_disabled CONFIG_FRAMEBUFFER_CONSOLE
+for option in CONFIG_DEVTMPFS CONFIG_DEVTMPFS_MOUNT CONFIG_VT_CONSOLE CONFIG_FRAMEBUFFER_CONSOLE CONFIG_IKCONFIG CONFIG_IKCONFIG_PROC CONFIG_BLK_DEV_INITRD CONFIG_EXT4_FS CONFIG_VFAT_FS CONFIG_PROC_FS CONFIG_SYSFS CONFIG_TMPFS CONFIG_KERNEL_XZ CONFIG_RD_XZ; do
+  grep -Fqx "${option}=y" "$POSTMARKETOS_FRAGMENT" || {
+    echo "ERROR: postmarketOS merge fragment is missing ${option}=y"
+    exit 1
+  }
+  echo "OK: postmarketOS fragment ${option}=y"
+done
+grep -Fqx 'CONFIG_FUSE_FS=m' "$POSTMARKETOS_FRAGMENT" || {
+  echo "ERROR: postmarketOS merge fragment is missing CONFIG_FUSE_FS=m"
+  exit 1
+}
+echo "OK: postmarketOS fragment CONFIG_FUSE_FS=m"
 
 echo
-echo "PASS: pinned GT-I9500 / LineageOS 16.0 kernel source audit."
+echo "PASS: pinned GT-I9500 / LineageOS 16.0 kernel source and postmarketOS config-fragment audit."
 echo "NOTE: vendor PVR SGX is enabled, but CONFIG_DRM is disabled; standard KWin Wayland DRM/KMS is not available in this defconfig."
+echo "NOTE: the postmarketOS fragment enables devtmpfs and framebuffer consoles in the merged build config."
 echo "NOTE: this is not a kernel build, postmarketOS build, or boot test."
