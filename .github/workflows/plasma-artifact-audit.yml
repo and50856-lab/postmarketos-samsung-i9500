@@ -1,0 +1,146 @@
+name: Audit existing GT-I9500 Plasma artifact
+
+on:
+  push:
+    branches:
+      - experiment/boot-image-size-fit
+    paths:
+      - .github/workflows/plasma-artifact-audit.yml
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository audit scripts and documentation
+        uses: actions/checkout@v4
+      - name: Download the exact successful Plasma artifact #233
+        uses: actions/download-artifact@v4
+        with:
+          name: gt-i9500-plasma-desktop-v2412-boot-assets
+          path: ${{ runner.temp }}/plasma-artifact
+          run-id: 48359655980
+          github-token: ${{ github.token }}
+      - name: Install filesystem inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs
+      - name: Verify archive checksums and inspect the complete rootfs
+        shell: bash
+        run: |
+          set -euo pipefail
+          A="${{ runner.temp }}/plasma-artifact"
+          R="$A/rootfs"
+          REPORT="$RUNNER_TEMP/plasma-artifact-audit"
+          mkdir -p "$REPORT"
+
+          test -s "$A/BUILD-MANIFEST.txt"
+          test -s "$A/SHA256SUMS"
+          test -s "$R/rootfs.tar.gz"
+          test -s "$R/pmos-root.ext4"
+          test -s "$A/boot/boot.img"
+          test -s "$A/boot/initramfs"
+          grep -F "KDE Plasma Desktop X11" "$A/BUILD-MANIFEST.txt"
+          grep -F "Samsung Galaxy S4 GT-I9500" "$A/BUILD-MANIFEST.txt"
+
+          (cd "$A" && sha256sum --check --strict SHA256SUMS) | tee "$REPORT/checksums.txt"
+          gzip -t "$R/rootfs.tar.gz"
+          tar -tzf "$R/rootfs.tar.gz" > "$REPORT/rootfs-tar-file-list.txt"
+
+          python3 - "$R/rootfs.tar.gz" "$REPORT" <<'PY'
+          import sys, tarfile, pathlib, re, json
+          archive, out = sys.argv[1:]
+          out = pathlib.Path(out)
+          wanted = {"etc/os-release", "etc/apk/world", "lib/apk/db/installed"}
+          found = {}
+          with tarfile.open(archive, "r:gz") as tf:
+              for m in tf:
+                  name = m.name.lstrip("./")
+                  if name in wanted and m.isfile():
+                      f = tf.extractfile(m)
+                      found[name] = f.read().decode("utf-8", "replace") if f else ""
+          missing = sorted(wanted - found.keys())
+          if missing:
+              raise SystemExit("Required rootfs metadata missing: " + ", ".join(missing))
+          (out / "os-release.txt").write_text(found["etc/os-release"])
+          (out / "apk-world.txt").write_text(found["etc/apk/world"])
+          db = found["lib/apk/db/installed"]
+          names = sorted(set(re.findall(r"(?m)^P:(.+)$", db)))
+          (out / "installed-packages.txt").write_text("\n".join(names) + "\n")
+          required = ["plasma-desktop", "plasma-workspace", "kwin", "xorg-server"]
+          lower = "\n".join(names).lower()
+          missing_pkgs = [p for p in required if p not in lower]
+          if missing_pkgs:
+              raise SystemExit("Required KDE/X11 packages not found: " + ", ".join(missing_pkgs))
+          report = {
+              "rootfs_archive_bytes": pathlib.Path(archive).stat().st_size,
+              "installed_package_count": len(names),
+              "required_kde_x11_packages_found": required,
+              "package_names": names,
+          }
+          (out / "rootfs-package-audit.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps({k:v for k,v in report.items() if k != "package_names"}, indent=2))
+          PY
+
+          echo "=== ext4 filesystem metadata ===" | tee "$REPORT/ext4-check.txt"
+          stat -c 'Image bytes: %s' "$R/pmos-root.ext4" | tee -a "$REPORT/ext4-check.txt"
+          dumpe2fs -h "$R/pmos-root.ext4" 2>&1 | tee -a "$REPORT/ext4-check.txt"
+          e2fsck -fn "$R/pmos-root.ext4" 2>&1 | tee "$REPORT/e2fsck.txt"
+
+          debugfs -R 'cat /etc/os-release' "$R/pmos-root.ext4" > "$REPORT/ext4-os-release.txt" 2>&1
+          debugfs -R 'cat /etc/apk/world' "$R/pmos-root.ext4" > "$REPORT/ext4-apk-world.txt" 2>&1
+          debugfs -R 'dump /lib/apk/db/installed /tmp/plasma-installed-db' "$R/pmos-root.ext4" > "$REPORT/debugfs-dump.txt" 2>&1
+          test -s /tmp/plasma-installed-db
+          cp /tmp/plasma-installed-db "$REPORT/ext4-installed-db.txt"
+          grep -Eiq '^P:(plasma-desktop|plasma-workspace|kwin|xorg-server)$' "$REPORT/ext4-installed-db.txt"
+          grep -Eiq '^P:(plasma-desktop|plasma-workspace)$' "$REPORT/ext4-installed-db.txt"
+          grep -Eiq '^P:xorg-server$' "$REPORT/ext4-installed-db.txt"
+
+          python3 - "$A" "$REPORT" <<'PY'
+          import sys, pathlib, json, hashlib, struct
+          a, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          img = a / "boot/boot.img"
+          data = img.read_bytes()
+          if data[:8] != b"ANDROID!":
+              raise SystemExit("boot.img has no Android legacy magic")
+          page = struct.unpack_from("<I", data, 36)[0]
+          kernel = struct.unpack_from("<I", data, 8)[0]
+          ramdisk = struct.unpack_from("<I", data, 16)[0]
+          aligned = lambda n: (n + page - 1) // page * page
+          expected = page + aligned(kernel) + aligned(ramdisk)
+          if expected != len(data):
+              raise SystemExit(f"boot image length mismatch: header={expected}, actual={len(data)}")
+          report = {
+              "boot_image_bytes": len(data), "page_size": page,
+              "kernel_bytes": kernel, "ramdisk_bytes": ramdisk,
+              "sha256": hashlib.sha256(data).hexdigest(),
+              "manifest": json.loads((a / "boot/boot-image-manifest.json").read_text()),
+              "status": "STATIC_PACKAGING_VALIDATION_ONLY_NOT_BOOT_TESTED"
+          }
+          (out / "boot-image-audit.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps({k:v for k,v in report.items() if k != "manifest"}, indent=2))
+          PY
+
+          cp "$A/BUILD-MANIFEST.txt" "$REPORT/"
+          cp "$A/boot/boot-image-manifest.json" "$REPORT/"
+          {
+            echo "Audit target: run 233 / artifact 16314353617"
+            echo "Repository branch: experiment/boot-image-size-fit"
+            echo "All artifact SHA256SUMS entries passed."
+            echo "Rootfs tar gzip integrity passed; package database inspected."
+            echo "ext4 e2fsck result is recorded in e2fsck.txt."
+            echo "Boot image static header and size checks passed."
+            echo "No physical device was accessed or modified."
+            echo "This audit does not prove that the image boots on the handset."
+          } > "$REPORT/AUDIT-SUMMARY.txt"
+      - name: Upload compact audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-plasma-artifact-audit-report
+          path: ${{ runner.temp }}/plasma-artifact-audit/
+          if-no-files-found: error
+          retention-days: 14
