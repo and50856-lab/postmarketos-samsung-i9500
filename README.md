@@ -1,6 +1,6 @@
 # postmarketOS on Samsung Galaxy S4 (GT-I9500)
 
-## Current state — 2026-12-09 (Plasma build #233 and remote audit #3)
+## Current state — 2026-12-09 (Plasma build #233; next diagnostic build prepared)
 
 The active branch is `experiment/boot-image-size-fit`. The latest complete
 **KDE Plasma Desktop X11** boot-assets build is
@@ -9,7 +9,48 @@ The active branch is `experiment/boot-image-size-fit`. The latest complete
 `gt-i9500-plasma-desktop-v2412-boot-assets` (artifact ID
 `16314353617`, approximately 2.51 GB).
 
-### What build #233 produced
+### Next diagnostic build — source-level fixes prepared, rebuild pending
+
+The previous #233 artifact is still **not safe to flash**. The next iteration
+prepares fixes for the four outstanding early-boot areas; it has not yet
+produced a replacement artifact.
+
+Changes committed on `experiment/boot-image-size-fit`:
+
+- The production Android `boot.img` command line now explicitly includes
+  `pmos.rootfs=userdata`. This activates the already-tested USERDATA loop-root
+  hook before postmarketOS root-partition discovery. The standalone boot-image
+  builder and handoff verifier now use this as their default GT-I9500 command
+  line.
+- The initramfs pruning stage now applies the behavior of upstream pmaports
+  MR 5920 (commit `755132f651`) directly to the actual generated
+  `init_2nd.sh` inside the CPIO archive. The legacy `pmOS_boot` fallback is
+  retained only when fstab has no active non-comment, non-whitespace entries.
+  The patch refuses to proceed if the exact v24.12 source block differs rather
+  than applying a fuzzy edit. A regression test covers active `/tmp`, active
+  root mount, comments/whitespace-only and empty fstab cases.
+- The GT-I9500 kernel package is bumped to `3.4.113-r5`. Its prepare stage
+  checks the pinned ja3gxx board files, UNIVERSAL5410 machine descriptor and
+  ATAG offset, plus the exact defconfig selections for eMMC, display/panel,
+  Synaptics touch, Cypress touchkeys, BCM4335 Wi-Fi/Bluetooth and Samsung
+  serial console.
+- The full rootfs workflow now verifies those driver options in the resolved
+  kernel config, and checks that the FUSE module exists, is indexed by
+  `modules.dep`, and carries the expected kernel release.
+- Before exporting the artifact, CI extracts the final pruned initramfs,
+  shell-checks `init_2nd.sh`, verifies the MR 5920 guard, checks the production
+  USERDATA command line and asserts the sequence
+  `hooks-extra → wait_root_partition → mount_root_partition → hooks-cleanup → switch_root`.
+- A separate diagnostic artifact is uploaded with `if: always()`, collecting
+  available pmbootstrap/build logs and partial metadata even when a build step
+  fails.
+
+The next successful build must still pass the independent artifact audit.
+These checks are static/host-side: they cannot prove the Samsung bootloader
+passes the expected ATAGs, that the physical handset boots, or that Plasma
+runs correctly on its framebuffer. No device partitions have been written.
+
+## What build #233 produced
 
 - Full postmarketOS v24.12 / Alpine v3.21 / OpenRC rootfs for the
   **KDE Plasma Desktop X11** target, with Plasma, KWin, Xorg and fbdev
