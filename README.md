@@ -158,10 +158,53 @@ The v24.12 initramfs also uses `kpartx` in `mount_subpartitions()`, so
 `kpartx` and device-mapper support must remain present even though the
 rootfs itself is a plain ext4 image.
 
-No fix to the root/boot configuration has been applied yet. The next code
-change must define a correct no-separate-boot-partition arrangement, update
-the fstab and boot-image command-line policy consistently, and then rebuild
-and re-audit. Do not flash either #233 image.
+No fix to the root/boot configuration has been applied yet. The upstream
+postmarketOS fix for this exact single-rootfs/no-separate-boot case is
+[MR 5920 / commit 755132f651](https://gitlab.com/postmarketOS/pmaports/-/commit/755132f651):
+the legacy fallback should wait for a separate boot partition only when
+`/etc/fstab` is effectively empty, not merely when it lacks a `/boot`
+entry. This is the source-based candidate to backport to the pinned v24.12
+initramfs package after verifying the exact patch against that package's
+source revision.
+
+### Early-boot dependency and loop-root integration audit #10 — passed
+
+The expanded audit is
+[workflow run #10](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48370872856)
+(run ID `48370872856`, job ID `148542443755`). It completed successfully
+and uploaded report artifact ID `16317716339` (3,025,852 bytes; ZIP
+SHA-256
+`41bd4ff503f6e216c4156f7a803800b217600f72c446cc95fbc2848cf1f2c9e0`).
+
+Checks against the exact #233 artifact confirmed:
+
+- Built-in kernel options: `CONFIG_BLK_DEV_LOOP=y`,
+  `CONFIG_BLK_DEV_DM=y`, `CONFIG_EXT4_FS=y`, `CONFIG_MMC=y`,
+  `CONFIG_MMC_BLOCK=y`, `CONFIG_DEVTMPFS=y`,
+  `CONFIG_DEVTMPFS_MOUNT=y`, `CONFIG_BLK_DEV_INITRD=y`,
+  `CONFIG_RD_XZ=y`, `CONFIG_PROC_FS=y`, and `CONFIG_SYSFS=y`.
+  VFAT and DOS partition support are also enabled for removable-media
+  diagnostic logging.
+- The actual initramfs contains executable `losetup`, `blkid`,
+  `kpartx`, `switch_root`, `udevd`, `modprobe`, and real util-linux
+  `mount`/`umount` binaries.
+- Required libraries are present, including `libkmod.so.2`,
+  `libblkid.so.1`, `libmount.so.1`, `libsmartcols.so.1`,
+  `libuuid.so.1`, and `libdevmapper.so.1.02`.
+- Both embedded USERDATA hooks have the exact expected SHA-512 hashes from
+  the device APKBUILD; extracted hook shell syntax checks passed.
+- The disposable-host integration test passed every case: opt-in guard,
+  USERDATA ext4 mount, rootfs loop attachment and label discovery, preserving
+  USERDATA across switch_root, removable-only FAT32 logging, and fail-closed
+  handling of missing devices/files, invalid labels, symlinks and losetup
+  failures.
+
+This closes the static dependency and host-integration audit for the
+loop-root mechanism. It does **not** resolve the two #233 boot-flow blockers
+above and does not test the GT-I9500 kernel or bootloader at runtime. The
+regular `boot.img` is still missing the USERDATA opt-in; the loop-root test
+image still needs the separate-boot fallback corrected. No phone partition
+was accessed or modified.
 
 ### Device safety and remaining limits
 
