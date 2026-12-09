@@ -117,3 +117,61 @@ This is CI/host validation only. The hook has not been exercised on the phone,
 no successful postmarketOS boot is confirmed, and USERDATA must not be modified
 or formatted without separate explicit authorization. The phone's actual
 by-name map, not generic internet PIT tables, is the authority for p21.
+
+
+## Correction from exact Plasma artifact #233 — 2026-12-09
+
+The earlier statement that adding a non-root `tmpfs /tmp` entry prevents the
+initramfs from waiting for `pmOS_boot` was incorrect for the actual
+postmarketOS v24.12 `init_2nd.sh` shipped in Plasma artifact #233.
+
+The exact compressed initramfs was decompressed and inspected in remote audit
+[#7](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48369648175).
+Its second-stage script does this after mounting root:
+
+```sh
+if ! cat /sysroot/etc/fstab | grep -v "#" | grep -q "/boot" ; then
+        wait_boot_partition
+        mount_boot_partition /sysroot/boot "rw"
+fi
+```
+
+The artifact's actual `/etc/fstab` contains only the `tmpfs /tmp` entry,
+not a `/boot` entry. Therefore this branch still calls
+`wait_boot_partition`. The initramfs searches for `pmos_boot_uuid=`,
+`pmos_boot=`, or labels `pmOS_i_boot`, `pmOS_inst_boot`, and
+`pmOS_boot`. The #233 boot-image headers supply none of those overrides.
+The handset's audited partition map has no separate postmarketOS boot
+partition. This is a second boot-flow blocker, independent of USERDATA
+loop-root activation.
+
+This is not an unknown upstream behavior: postmarketOS upstream addressed
+the same single-rootfs/no-separate-boot case in
+[commit 755132f651, MR 5920](https://gitlab.com/postmarketOS/pmaports/-/commit/755132f651).
+The upstream change adjusts the legacy fallback so it only waits for a
+separate boot partition when the fstab is effectively empty (comments and
+whitespace excluded), rather than whenever `/boot` is absent. That is the
+source-based candidate to backport to the pinned v24.12 initramfs package;
+it must be applied and verified against the exact pinned APKBUILD/source
+before rebuilding.
+
+The #233 artifact also confirms two distinct boot-image modes:
+
+- Regular `boot.img` has only `buildvariant=userdebug`; it does not activate
+  the USERDATA loop-root hook. Since the ext4 rootfs is a file inside USERDATA,
+  this image cannot expose that rootfs through normal block-label discovery.
+- `boot-loop-test.img` adds `pmos.rootfs=userdata` and activates the loop
+  hook, but then encounters the separate missing-`pmOS_boot` fallback
+  described above unless the initramfs fallback is corrected.
+
+The extracted USERDATA hooks match the source APKBUILD SHA-512 values. The
+hook order is `run_hooks /hooks-extra` before `wait_root_partition`, and
+the cleanup hook runs after root mount but before `switch_root`. These
+findings are static artifact/source analysis; neither image has been
+boot-tested on the handset.
+
+A later audit workflow is checking the embedded kernel's built-in loop,
+device-mapper, ext4, MMC, devtmpfs and XZ support; required initramfs tools
+and libraries; exact hook provenance; and the disposable-host USERDATA
+loop-root integration test. Its result must be reviewed before calling those
+dependencies verified for artifact #233.
