@@ -68,7 +68,7 @@ prepare() {
 		echo "ERROR: UNIVERSAL5410 legacy machine descriptor is missing"
 		return 1
 	}
-	grep -Eq '\\.atag_offset[[:space:]]*=[[:space:]]*0x100' \
+	grep -Eq '\.atag_offset[[:space:]]*=[[:space:]]*0x100' \
 		"$builddir/arch/arm/mach-exynos/mach-universal5410.c" || {
 		echo "ERROR: UNIVERSAL5410 ATAG offset no longer matches the audited board source"
 		return 1
