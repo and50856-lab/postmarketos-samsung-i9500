@@ -28,7 +28,7 @@ The full KDE Plasma Desktop X11 rootfs extracted by CI occupied 3,059,707,904 al
 - round up to a 64 MiB boundary;
 - minimum image size 1 GiB.
 
-The resulting ext4 image requirement is 5,167,382,528 bytes (about 4.81 GiB). Compared with the reported 6.6G available on `/data`, this leaves approximately 1.4 GiB even if the image file consumes its entire logical size on USERDATA.
+The resulting ext4 image requirement is 5,167,382,528 bytes (about 4.81 GiB). Compared with the reported 6.6G available on `/data`, this leaves approximately 1.8 GiB even if the image file consumes its entire logical size on USERDATA.
 
 The previous 4 GiB limit was a hard-coded conservative policy, not an ext4, kernel, or partition-format limitation. It incorrectly rejected the calculated image despite the current read-only free-space report.
 
