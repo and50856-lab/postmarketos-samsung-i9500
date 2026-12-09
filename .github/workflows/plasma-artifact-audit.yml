@@ -334,14 +334,14 @@ jobs:
               )
           }
           (report / "early-boot-flow-analysis.txt").write_text(
-              "Initramfs calls run_hooks /hooks-extra before wait_root_partition.\\n"
-              "The USERDATA loop-root hook is opt-in via pmos.rootfs=userdata.\\n"
-              f"boot.img cmdline: {boot_results.get('boot.img', {}).get('header_cmdline', '<missing>')}\\n"
-              f"boot-loop-test.img cmdline: {boot_results.get('boot-loop-test.img', {}).get('header_cmdline', '<missing>')}\\n"
-              f"fstab /boot entries: {fstab_boot_entries}\\n"
-              f"boot cmdline override present: {boot_cmdline_override}\\n"
-              f"boot partition fallback labels: {boot_search_labels}\\n"
-              f"wait_boot_partition would run after root mount: {boot_wait_would_run}\\n"
+              "Initramfs calls run_hooks /hooks-extra before wait_root_partition.\n"
+              "The USERDATA loop-root hook is opt-in via pmos.rootfs=userdata.\n"
+              f"boot.img cmdline: {boot_results.get('boot.img', {}).get('header_cmdline', '<missing>')}\n"
+              f"boot-loop-test.img cmdline: {boot_results.get('boot-loop-test.img', {}).get('header_cmdline', '<missing>')}\n"
+              f"fstab /boot entries: {fstab_boot_entries}\n"
+              f"boot cmdline override present: {boot_cmdline_override}\n"
+              f"boot partition fallback labels: {boot_search_labels}\n"
+              f"wait_boot_partition would run after root mount: {boot_wait_would_run}\n"
           )
           (report / "root-discovery-config.json").write_text(json.dumps(summary, indent=2) + "\n")
           print(json.dumps(summary, indent=2))
