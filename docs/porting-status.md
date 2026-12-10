@@ -19,7 +19,7 @@ Plasma Desktop X11**. This is not Plasma Mobile and not Nura UI-none.
 - Kernel source audit [#297](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909313): **success**.
 - Synaptics touchscreen ABI audit [#291](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512378158): **success**.
 - SSP accelerometer EVDEV ABI audit [#290](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512300754): **success**.
-- The exact #254 artifact is host-audited, not handset-boot-tested.
+- The exact #254 artifact is host-audited, not handset-boot-tested.\n- Read-only ADB collector check #3 passed: current USERDATA is resolved dynamically from the BOOT/RECOVERY/USERDATA by-name links; it no longer assumes historical p21.
 
 ## #254 artifact facts confirmed by #12
 
