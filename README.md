@@ -12,7 +12,7 @@ The latest completed full Plasma boot-assets artifact is still build [#233](http
 ### Latest GitHub Actions results
 
 | Run | Workflow | Result | What it means |
-| [#279](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48504817775) | Kernel source audit | In progress | Triggered by the README documentation commit; no new kernel or Plasma artifact. |
+| [#279](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48504817775) | Kernel source audit | **Success** | Documentation-triggered audit passed; no new kernel or Plasma artifact. |
 |---|---|---|---|
 | [#278](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48496156535) | Kernel source audit | **Success** | Sensor hub, input drivers, firmware, Bluetooth board wiring and kernel configuration source checks passed. |
 | [#277](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48496047856) | Kernel source audit | Failure | Audit regex did not accept whitespace in the SSP firmware define. |
