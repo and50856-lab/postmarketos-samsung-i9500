@@ -4,7 +4,7 @@
 **Active branch:** `release/firstboot-clean-artifact`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-> **NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.** Full KDE Plasma Desktop X11 build and TWRP installer [#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314) completed successfully. Installer read-back was then optimized to use 4 KiB blocks; replacement build [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013) is queued. No successful postmarketOS boot on the physical GT-I9500 has been confirmed.
+> **EXPERIMENTAL — NOT BOOT-TESTED — DO NOT INSTALL YET.** Full KDE Plasma Desktop X11 build and the single-ZIP TWRP Recovery installer completed successfully in [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013). All 27 build steps passed and three artifacts were uploaded. The TWRP package is prepared, but its execution has not yet been tested on the handset's TWRP 3.1.1-0, and no successful postmarketOS boot on the physical GT-I9500 is confirmed.
 
 ## 1. Project target
 
@@ -20,38 +20,104 @@ This is the Exynos GT-I9500, not the Snapdragon GT-I9505.
 
 ## 2. Latest known CI milestones
 
-The latest completed full KDE Plasma Desktop X11 image plus TWRP installer is
-**[#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314)**, on commit
-`41dd3f198374d4ed0734f92bd9fab40f6e36db71`. It completed all 29 job steps
-and uploaded clean-deployment, TWRP-installer and diagnostic artifacts. A
-small installer read-back performance correction is being rebuilt in
-[#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013);
-#268 remains a successful CI build but its ZIP should be superseded by #269.
-The previous independent artifact audits #12/#13 apply to earlier images,
-not to #268.
+The latest full KDE Plasma Desktop X11 build and TWRP Recovery installer is
+**[#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013)**,
+commit `53ecea3eb5a09a142a63ac3b97d24dc499d4530f`. The full build completed
+successfully: all 27 build steps passed, including the ARMv7 kernel, rootfs,
+initramfs, classic-ZIP TWRP installer, diagnostics and all three artifact
+uploads.
+
+The #269 change over #268 replaces the installer's byte-at-a-time BOOT
+read-back (`dd bs=1`) with 4 KiB block reads. The installer checks the
+read-back byte count before comparing SHA-256. This is a performance and
+verification-path correction; #268 was also a successful build.
 
 | Run | Purpose | Recorded result |
 |---|---|---|
-| [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013) | Rebuild after 4 KiB BOOT read-back optimization | In progress; replacement for #268 |
-| [#364](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602212539) | Kernel source audit after README update | Queued |
-| [#363](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602005219) | Kernel source audit and installer static checks | All 12 steps passed; run finalization pending at last check |
-| [#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314) | Full KDE Plasma Desktop X11 rootfs + TWRP Recovery ZIP | Success; all 29 job steps; artifacts uploaded |
-| [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | Full KDE Plasma Desktop X11 image | Success; previous full image; exact artifact audits #13/#14 passed |
+| [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013) | Full KDE Plasma Desktop X11 build + single-ZIP TWRP installer | Success; all 27 build steps passed; three artifacts uploaded |
+| [#363](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602005219) | Kernel source audit and installer static checks | Success; all 12 steps passed |
+| [#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314) | Previous full KDE Plasma Desktop X11 rootfs + TWRP ZIP | Success; superseded by #269 |
+| [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | Previous full KDE Plasma Desktop X11 image | Success; historical baseline; exact artifact audits #13/#14 passed |
 | [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507) | Independent exact-artifact audit of #257 | Success; checksum, rootfs/ext4, boot image, initramfs, hooks, dependencies and host loop-root tests passed |
-| [#14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761) | Corrected exact-artifact audit of #257 | Success; repeated all checks and corrected the MR 5920 non-empty-fstab guard matcher |
+| [#14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761) | Corrected exact-artifact audit of #257 | Success; repeated checks and corrected the MR 5920 non-empty-fstab guard matcher |
 | [#261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | pmbootstrap validation | Success; separate package/kernel/rootfs/initramfs validation, not another full Plasma image |
 | [#43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031) | USERDATA loop-root integration | Success; host loop-device tests for dynamic sysfs discovery and failure cases |
 | [#67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316) | Device/kernel APKBUILD validation | Success; source checksums including refreshed USERDATA hook SHA-512 |
 | [#330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160) | Kernel source audit | Success |
-| [#254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323) | Previous full KDE Plasma Desktop X11 image | Success; superseded as latest build by #257 |
-| [#12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230) | Independent audit of exact #254 artifact | Success; applies to #254 only |
-| [#258](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909333) | Earlier pmbootstrap package validation | Success; not a full image |
-| [#64](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909477) | Earlier APKBUILD validation | Success |
-| [#297](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909313) | Earlier kernel source audit | Success |
-| [#291](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512378158) | Synaptics touchscreen source ABI audit | Success |
-| [#290](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512300754) | SSP accelerometer EVDEV ABI audit | Success |
-| [#280](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48506019133) | Kernel/SSP/Bluetooth source audit | Success |
-| [Collector check #3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758) | PowerShell read-only collector test | Success; parser/safety validation only |
+
+### Build #269 — current artifacts
+
+All three GitHub Actions artifacts belong to run #269:
+
+- **TWRP installer artifact**: [download](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013/artifacts/16434215383), ID `16434215383`, size **1,318,524,482 bytes**, artifact digest
+  `07dacfd13e3d202d1ef7672f770b6b01d8ab0c4066b30b7792e2b2c73acbe279`.
+  This outer GitHub artifact contains the actual installable ZIP
+  `install-gt-i9500-plasma-desktop.zip`. Extract the downloaded GitHub
+  artifact first; the inner ZIP is the single package intended for TWRP.
+- **Clean deployment artifact**: [download](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013/artifacts/16432862322), ID `16432862322`, size **1,257,578,064 bytes**, digest
+  `24d79e244a5051027fd76299b08c21218b2a560addf42221d35f43d880e109e0`.
+  This is the separate raw deployment/audit bundle, not the normal TWRP
+  installation route.
+- **Build diagnostics**: [download](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013/artifacts/16433263187), ID `16433263187`, size **123,376 bytes**, digest
+  `64944891e95036be9668733425f4d17f99a785536f4f8898d5e9e18c15de8c64`.
+  Contains logs and build metadata for investigation; it is not flashed.
+
+The three artifacts are retained by GitHub until their displayed expiration
+dates. Artifact digest is GitHub's digest for the downloaded artifact archive;
+it is not the SHA-256 of the inner installable TWRP ZIP.
+
+### What the single TWRP installer does
+
+The installable package is one classic ZIP (ZIP64 disabled) containing the
+BOOT image, gzip-compressed ext4 rootfs, checksums, build manifest, first-login
+instructions and the TWRP updater script. The user does **not** need to flash
+two separate images or manually run `dd` commands: the updater script
+performs the supported deployment sequence from inside TWRP.
+
+At a high level, the installer:
+1. Checks that recovery identifies the target as GT-I9500/ja3g.
+2. Verifies the expected BOOT and USERDATA partition mapping and BOOT size.
+3. Mounts/checks USERDATA at `/data` without formatting it; checks free space.
+4. Extracts and verifies package checksums and the Android legacy BOOT image.
+5. Saves the existing BOOT partition as a rollback copy.
+6. Decompresses and verifies the ext4 rootfs, staging it as
+   `/data/pmos-root.ext4`.
+7. Writes the new image to BOOT and reads it back in 4 KiB blocks; checks
+   the exact byte count and SHA-256. If the BOOT write/read-back fails, it
+   attempts to restore the saved BOOT image and verifies that restoration.
+
+The installer deliberately refuses to overwrite an existing
+`/data/pmos-root.ext4`, staging file or existing BOOT backup. It requires at
+least 5.5 GB free on USERDATA. It does not format/wipe USERDATA, write RECOVERY
+(p10), repartition eMMC or modify microSD. These are properties of the
+installer source and static/build checks; they do not substitute for a runtime
+test on the actual recovery.
+
+**Installation interface:** the intended route is TWRP's ordinary **Install**
+function with the inner `install-gt-i9500-plasma-desktop.zip`. ADB Sideload
+may be considered only after compatibility with the exact TWRP 3.1.1-0 build
+has been tested; it is not currently documented as a verified route.
+
+### Verification limits and current safety state
+
+- #269's build and packaging jobs passed, and the builder performs ZIP
+  integrity checks, verifies the expected archive entries and matches the
+  boot/rootfs checksums against the deployment manifest.
+- The installer static checks validate POSIX shell syntax, Python builder
+  syntax, the BOOT-only write boundary, absence of RECOVERY/partition-table/
+  format/wipe operations, and ZIP64-disabled packaging.
+- These checks do **not** prove that every command exists or behaves as
+  expected in this exact TWRP 3.1.1-0 runtime. The actual installation has
+  not been performed on the phone.
+- No successful boot of this postmarketOS image on the physical GT-I9500 is
+  confirmed. Display, touch, cursor, rotation, audio, networking and sensors
+  remain unverified on the running image.
+- The first-login account is `user` with temporary password `147147`;
+  change it immediately after first login. This is not a graphical first-boot
+  wizard.
+- Do not install until the pre-existing USERDATA rootfs situation is resolved
+  safely and the installer/TWRP runtime checks are complete. No phone
+  partition has been modified by these CI workflows.
 
 ### Build #268 — exact artifact and TWRP package audit
 
@@ -121,12 +187,9 @@ Important installer behavior and limits:
   3.1.1-0 runtime command availability and sideload/install behavior remain
   to be tested safely before authorizing installation.
 
-### Replacement build #269
+### Build #269 — installer read-back optimization
 
-Commit `53ecea3eb5a09a142a63ac3b97d24dc499d4530f` changes BOOT read-back
-from byte-at-a-time `dd bs=1` to 4096-byte reads and checks the exact
-read-back length before hashing. Build #269 is queued; do not use the #268
-installer if #269 completes and uploads a replacement.
+The replacement build is complete; current results and artifact links are recorded above. The change replaces slow byte-at-a-time BOOT read-back with 4 KiB block reads, verifies the exact read-back length, then compares SHA-256. Build #269 supersedes #268 for the next controlled validation step.
 
 ### Previous standalone full build #257 — historical baseline
 
@@ -666,15 +729,12 @@ The deployment artifact excludes the duplicate `rootfs.tar.gz`, separately expor
 
 Expected rootfs destination for the USERDATA loop-root design is `/data/pmos-root.ext4`. This design does not require formatting or repartitioning USERDATA. The build workflow does not flash or write any handset partition.
 
-**Release status:** workflow changes are committed on the release branch; the new full build and exact artifact checks must pass before this artifact can be called ready. A successful CI build remains static/host validation only: the phone has not yet booted this image, and hardware functionality is not confirmed.
+**Artifact status:** the clean deployment bundle was successfully produced in #269. It is an alternative audit/manual-deployment bundle, not the normal one-ZIP TWRP route. A successful CI build remains static/host validation only: the phone has not yet booted this image, and hardware functionality is not confirmed.
 
 
-## TWRP Recovery ZIP installer — in development
+## TWRP Recovery ZIP installer — built; handset validation pending
 
-A device-specific Recovery ZIP is being added for the existing TWRP 3.1.1-0
-on GT-I9500. The deployment is packaged as a classic ZIP (ZIP64 disabled)
-with a gzip-compressed rootfs stream for compatibility with older recovery
-unzip implementations.
+A device-specific, single-package Recovery ZIP has been built for the GT-I9500. The package is a classic ZIP (ZIP64 disabled) with a gzip-compressed rootfs stream for compatibility with older recovery unzip implementations. The GitHub Actions artifact is an outer download wrapper; after extracting it, the user installs the one inner file `install-gt-i9500-plasma-desktop.zip` through TWRP.
 
 The installer verifies GT-I9500 identity, the BOOT by-name link resolving to
 mmcblk0p9, USERDATA sysfs PARTNAME resolving to mmcblk0p21, the 8 MiB BOOT
@@ -689,14 +749,4 @@ The package builder disables ZIP64 and fails if the compressed rootfs payload
 or final ZIP reaches 4 GiB. Static tests check shell syntax and prohibit
 format/wipe/partition-table operations and RECOVERY writes.
 
-CI static/syntax validation of the installer passed in
-[#359](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48575567190).
-The full build/package job [#267](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48575698434)
-was superseded while the ZIP64 size handling was corrected. The current
-full build/package job is [#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314).
-The installer static/syntax and kernel audit checks also passed in
-[#361](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473396). Source and CI checks are not the same as testing the ZIP
-inside the handset's exact TWRP build. No phone installation is authorized or
-performed by CI. Per-line red coloring is not guaranteed by the standard
-recovery ui_print protocol; failures are prominently marked !!! ERROR !!!
-and recorded in TWRP's install log.
+Full build and package creation passed in [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013); all 27 build steps completed and the three artifacts are listed in section 2. Installer static/syntax and kernel source checks passed in [#363](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602005219). Source and CI checks are not the same as testing the ZIP inside the handset's exact TWRP 3.1.1-0 build. No phone installation has been performed. The updater prints numbered stages and prominent `!!! ERROR !!!` messages through TWRP's updater UI. It writes a dedicated log to `/tmp/pmos-twrp-install.log` and, when `/data` is mounted, appends a persistent copy at `/data/pmos-twrp-install.log`; TWRP's general `/tmp/recovery.log` is separate. Per-line red coloring is not guaranteed by the standard recovery `ui_print` protocol.
