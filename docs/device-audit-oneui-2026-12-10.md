@@ -205,6 +205,78 @@ adb shell df -h /mnt/media_rw/446A-A38F
 
 These write commands wrote only new files to the removable SD card; they did not write to the source eMMC partitions. The SD card was returned to read-only mode and this was confirmed in `/proc/mounts`.
 
+## Follow-up USERDATA sysfs and One UI ramdisk inspection — 2026-12-10
+
+### Dynamic partition-name evidence
+
+A further read-only sysfs probe for the currently resolved USERDATA partition returned:
+
+```text
+MAJOR=259
+MINOR=13
+DEVNAME=mmcblk0p21
+DEVTYPE=partition
+PARTN=21
+PARTNAME=USERDATA
+```
+
+The Android by-name link was also printed as:
+
+```text
+/dev/block/platform/dw_mmc.0/by-name/USERDATA -> /dev/block/mmcblk0p21
+```
+
+This confirms that the running kernel identifies the currently mapped p21 partition as `PARTNAME=USERDATA`, and that the current Android by-name link resolves to it. It does not prove that the same link is created in postmarketOS initramfs. The production USERDATA loop-root hook still defaults to `/dev/mmcblk0p21`; dynamic initramfs discovery remains pending.
+
+### One UI BOOT ramdisk extraction
+
+The saved `BOOT-OneUI.img` was inspected offline on the Windows PC. The ramdisk CPIO was extracted with `tar.exe` into `OneUI-ramdisk-inspect`. The extraction request listed:
+
+- `fstab.universal5410`
+- `init.rc`
+- `init.target.rc`
+- `init.universal5410.rc`
+- `ueventd.rc`
+- `ueventd.universal5410.rc`
+- `default.prop`
+
+The console transcript supplied for this update contains the contents of the first four files. The remaining three were included in the extraction loop but their contents are not yet present in the reviewed transcript.
+
+### Findings from the supplied files
+
+**`fstab.universal5410`:**
+- SYSTEM, USERDATA, CACHE and EFS are addressed through `/dev/block/platform/dw_mmc.0/by-name/<NAME>`.
+- USERDATA is declared ext4 and has Android fs_mgr flags `wait,encryptable=footer,length=-16384`.
+- BOOT and RECOVERY are also addressed through the Android by-name directory.
+- This is Android's fstab configuration. It does not establish that postmarketOS creates the same symlink tree.
+
+**`init.rc`:**
+- Imports `/init.${ro.hardware}.rc`, which selects the universal5410 device init file through the hardware property.
+- The `early-init` action starts `ueventd`.
+- The service declaration is `service ueventd /sbin/ueventd`, class `core`, marked critical.
+- This proves that the Android init system starts ueventd; the actual symlink rules must be read from the ueventd configuration files.
+
+**`init.target.rc`:**
+- Contains target services for the CP boot daemon and GPS daemon.
+- The supplied portion does not show USERDATA link creation.
+
+**`init.universal5410.rc`:**
+- Imports universal5410 USB/Wi-Fi, Samsung and target init files.
+- Creates explicit symlinks for `/dev/mbin0` and `/dev/block/param`.
+- The supplied portion does not show an explicit USERDATA by-name symlink declaration. Do not conclude that no such rule exists until `ueventd.rc` and `ueventd.universal5410.rc` are inspected.
+
+The Android fstab's `encryptable=footer` entry is not evidence that USERDATA is currently encrypted. The separately measured live property remains `ro.crypto.state=unencrypted`.
+
+### Boot header parser status
+
+An earlier shell header dump suggested Android legacy boot header v0 with page size 2,048 bytes, kernel size 4,391,624 bytes at `0x10008000`, ramdisk size 1,710,177 bytes at `0x11000000`, second-stage size zero and tags address `0x10000100`.
+
+The first toybox parsing attempt failed at its `tr` invocation and produced empty derived values; its subsequent arithmetic/hash output is invalid. A PowerShell parser was prepared to independently read the saved BOOT image, compute payload offsets and SHA256 hashes. Its final output is still pending review. Do not treat the preliminary values as independently verified payload hashes.
+
+### Read-only/safety result
+
+Ramdisk extraction and text inspection were performed on the PC against the saved backup. They did not write to the phone. No eMMC partition was flashed, formatted, erased or modified. No rootfs image was copied to USERDATA, and no postmarketOS boot was attempted.
+
 ## Implications for postmarketOS #254
 
 1. The live BOOT and RECOVERY partition capacities are freshly confirmed at 8 MiB under the current One UI firmware. The #254 boot image is 6,977,536 bytes, leaving a static arithmetic margin of 1,411,072 bytes. This is a size comparison only, not proof of boot compatibility.
