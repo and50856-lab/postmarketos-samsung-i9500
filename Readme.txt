@@ -36,8 +36,10 @@ LATEST FULL IMAGE — BUILD #257 (2026-12-10)
 - Workflow confirms Plasma Desktop X11/KWin/plasmashell/Xorg/fbdev package
   presence, ARM ELF dependency closure, final initramfs hook order and
   production pmos.rootfs=userdata command line.
-- #257 build-workflow checks passed, but a separate exact-artifact audit of
-  its uploaded ZIP is still pending. Audit #12 applies to #254 only.
+- Exact #257 artifact audit #13 passed (all 9 audit steps):
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507
+  Report: docs/plasma-artifact-audit-257-2026-12-10.md
+  Audit #12 applies to #254 only.
 
 RELATED VALIDATION — NOT ANOTHER FULL PLASMA BUILD
 - pmbootstrap validation #261: SUCCESS
@@ -134,17 +136,16 @@ LATEST CI FOLLOW-UP CHECKED 2026-12-10
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395
 - Full Plasma Desktop X11 build #257 completed successfully:
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213
-- #257 is the latest completed full Plasma build. Its exact uploaded artifact still needs a separate download-and-inspect audit; #261, #330 and #43 are not additional full Plasma builds.
+- #257 is the latest completed full Plasma build and its exact artifact audit #13 passed. #261, #330 and #43 are not additional full Plasma builds.
 - Earlier #309 and collector #3 were audits/parser checks, not full builds.
 - None of these runs proves physical bootability.
 
 SAFETY / NEXT STEPS
-1. Independently download and inspect the exact #257 artifact ZIP; build-workflow checks passed, but separate artifact audit is pending.
-2. Review the USERDATA hook in the exact artifact and verify the target initramfs stage against upstream v24.12 behavior; #257 statically checked hook order, #43 host tests do not prove runtime execution.
-3. Review bootloader handoff and compare #257 against the One UI BOOT header and 8 MiB BOOT budget. Size fit is not compatibility.
-4. Design and verify a One UI-matched restore procedure using saved BOOT and RECOVERY files. No restore has been tested.
-5. Only then discuss a controlled first boot. No flashing is authorized.
-6. After a minimal boot, test display, touch, cursor, Plasma, GPU, sensors, keyboard/touchkeys, audio, networking and power features separately.
+1. Verify read-only on the live One UI handset that USERDATA's sysfs uevent exposes `PARTNAME=USERDATA` and a usable `DEVNAME`; synthetic host tests do not prove this.
+2. Complete bootloader handoff review against the One UI BOOT image. Size fit is not compatibility.
+3. Design and verify a One UI-matched restore procedure using saved BOOT and RECOVERY files. No restore has been tested.
+4. Only then discuss a controlled first boot. No flashing is authorized.
+5. After a minimal boot, test display, touch, cursor, Plasma, GPU, sensors, keyboard/touchkeys, audio, networking and power features separately.
 
 ABSOLUTE RULE
 No flashing, formatting, repartitioning, erasing or raw handset partition
