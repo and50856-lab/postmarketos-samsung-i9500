@@ -60,6 +60,13 @@ The merged #253 kernel config includes EVDEV, the Synaptics RMI touchscreen,
 Cypress touchkeys and Samsung SSP sensor-hub drivers. The rootfs includes
 Xorg libinput, libXcursor and the Breeze cursor assets.
 
+The pinned Synaptics source registers `sec_touchscreen` as a direct
+multitouch device with `BTN_TOUCH`, `BTN_TOOL_FINGER` and
+`ABS_MT_POSITION_X/Y`; board ranges are 1080×1920. CI checks these source
+details. This confirms a real touchscreen input path, not a relative mouse.
+Xorg/libinput touch handling and visible cursor behavior still need a physical
+X11 session test.
+
 The exact pinned Linux 3.4.113 SSP source has now been inspected:
 `accelerometer_sensor` reports `EV_REL REL_X/REL_Y/REL_Z`; `REL_DIAL` and
 `REL_MISC` carry timestamp words, not additional axes. The driver applies
@@ -94,8 +101,8 @@ untested.
 
 - USERDATA loop-root is opt-in through `pmos.rootfs=userdata`; the intended image file is `/data/pmos-root.ext4`.
 - The upstream MR 5920 empty-fstab guard is recognized in the pinned initramfs source, and its regression tests pass.
-- The #257 validation run is not a Plasma artifact and cannot replace #233.
-- The #233 Plasma artifact has independent checksum, ext4 and embedded boot-payload audits, but those static checks do not cure its old root/boot-flow configuration.
+- The #257 validation run is Nura UI-none, not Plasma; it does not replace the full Plasma build #253.
+- Full Plasma #253 passed checksum, ext4, embedded boot-payload and rootfs input/graphics file audits. Those static checks do not establish a successful physical boot or fix any remaining root/boot-flow runtime issue.
 - No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier experimental images caused boot loops. At that time, restoring the LineageOS-era BOOT backup restored the previous Android setup; that backup is not a verified recovery image for the current One UI 1.1 firmware.
 - Diagnostic images #54 and #57 passed static packaging only; neither has been
   physically boot-tested. They are **untested**, not proven unbootable. The
