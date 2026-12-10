@@ -62,7 +62,7 @@ Artifacts uploaded by the successful run:
   The artifact contains the inner installer
   `install-gt-i9500-plasma-desktop.zip` (**1,334,972,950 bytes**).
 - Diagnostic artifact: ID `16420514243`, size **125,229 bytes**;
-  digest `264c1860d83d1aa3489560c964776e5863b665b51e95549925ef64b7bca77b52).
+  digest `264c1860d83d1aa3489560c964776e5863b665b51e95549925ef64b7bca77b52`.
   This small archive was downloaded and unpacked during the audit; its SHA-256
   matched the GitHub artifact digest.
 
@@ -124,14 +124,13 @@ from byte-at-a-time `dd bs=1` to 4096-byte reads and checks the exact
 read-back length before hashing. Build #269 is queued; do not use the #268
 installer if #269 completes and uploads a replacement.
 
-### Full KDE Plasma Desktop X11 + TWRP installer build #268
+### Previous standalone full build #257 — historical baseline
 
-[Full KDE Plasma Desktop X11 + TWRP Recovery ZIP build #268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314) completed successfully on commit
-`41dd3f198374d4ed0734f92bd9fab40f6e36db71`. All 29 job steps completed
-successfully, including ARMv7 kernel, rootfs, initramfs and Recovery ZIP
-packaging. This is a full postmarketOS v24.12 / Alpine v3.21 / OpenRC /
-ARMv7 hard-float Plasma Desktop X11 build, not merely a checksum or package
-validation run.
+[Standalone KDE Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) completed successfully on commit
+`2dbd8ec825c5da5297dc7bb9ce9c097c45f0b89a`. All 47 job steps completed
+successfully. This is the earlier full postmarketOS v24.12 / Alpine v3.21 /
+OpenRC / ARMv7 hard-float Plasma Desktop X11 build, retained as a baseline
+before the TWRP Recovery installer packaging added in #268.
 
 Artifacts:
 - Main boot-assets archive: artifact `16404641697`,
@@ -167,12 +166,10 @@ Build-log measurements and workflow checks:
   discovery is included in this build's device package/initramfs path;
   host integration tests are tracked separately in #43.
 
-The #257 artifact has **not yet received a separate download-and-inspect
-artifact-audit workflow**. Its build workflow's own packaging, hashes,
-rootfs and boot-flow checks passed, but do not describe this as independent
-artifact audit #12 (that audit was for #254).
+Independent exact-artifact audits #13 and #14 apply to #257. The older
+independent audit #12 applies to #254 only; do not mix those artifact scopes.
 
-### Previous standalone full build #257 — historical baseline\n\nThe following measurements describe the earlier #257 image and are retained for comparison; they are not measurements of #268.\n\n### Related pmbootstrap validation #261
+### Related pmbootstrap validation #261
 
 [pmbootstrap validation #261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) also completed successfully on the
 same commit. It independently rebuilt/validated the device and kernel
