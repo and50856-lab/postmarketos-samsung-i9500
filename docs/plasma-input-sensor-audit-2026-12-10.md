@@ -33,11 +33,22 @@ The merged kernel config has EVDEV, the Synaptics RMI touchscreen driver and
 the Cypress touchkey driver enabled. The rootfs contains Xorg's libinput
 driver and its generic configuration, plus Xcursor and Breeze cursor files.
 
-Static presence is not proof of pointer behavior. A touchscreen may be
-exposed as an XInput touch device rather than a traditional pointer device;
-actual touch coordinates, calibration, pointer emulation, cursor visibility,
-rotation mapping and touchkey events require a live Xorg session on the
+The pinned source confirms the touchscreen registers as `sec_touchscreen`,
+sets `INPUT_PROP_DIRECT`, reports `BTN_TOUCH`/`BTN_TOOL_FINGER` and
+multitouch `ABS_MT_POSITION_X/Y`. The GT-I9500 board data sets the input
+range to X=0..1079 and Y=0..1919, matching the 1080×1920 panel dimensions.
+These facts are now checked by `scripts/audit-i9500-touchscreen.sh` in the
+kernel-source CI audit.
+
+This is a direct multitouch device, not a relative mouse. Xorg/libinput has
+the required driver and should consume the direct-touch events, but actual
+touch coordinates, calibration, pointer emulation, cursor visibility,
+rotation mapping and touchkey events still require a live Xorg session on the
 GT-I9500. Do not claim the cursor works until this is tested.
+
+Pinned touchscreen source references:
+- [Synaptics RMI input driver](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/drivers/input/touchscreen/synaptics_i2c_rmi.c)
+- [GT-I9500 touchscreen board data](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/arch/arm/mach-exynos/board-universal5410-input.c)
 
 ## Sensors and automatic rotation
 
