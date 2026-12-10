@@ -5,7 +5,11 @@
 set -u
 
 cmdline_file=${PMOS_LOOPROOT_CMDLINE_FILE:-/proc/cmdline}
-userdata_dev=${PMOS_LOOPROOT_USERDATA_DEV:-/dev/mmcblk0p21}
+# Production discovers the partition by its kernel-reported PARTNAME. The
+# explicit device override is accepted only by host integration tests.
+userdata_sys_class_block_root=${PMOS_LOOPROOT_SYS_CLASS_BLOCK_ROOT:-/sys/class/block}
+userdata_dev_root=${PMOS_LOOPROOT_DEV_ROOT:-/dev}
+userdata_dev_override=${PMOS_LOOPROOT_USERDATA_DEV:-}
 userdata_mount=${PMOS_LOOPROOT_USERDATA_MOUNT:-/mnt/pmos-userdata}
 rootfs_file=${PMOS_LOOPROOT_ROOTFS_FILE:-$userdata_mount/pmos-root.ext4}
 state_file=${PMOS_LOOPROOT_STATE_FILE:-/run/pmos-userdata-loop-root.state}
@@ -166,16 +170,54 @@ fail() {
 	while :; do sleep 3600; done
 }
 
+discover_userdata() {
+	# Test fixtures may supply a block device directly; production must use
+	# the kernel's PARTNAME/DEVNAME metadata and has no fixed-device fallback.
+	if [ "$test_mode" = 1 ] && [ -n "$userdata_dev_override" ]; then
+		[ -b "$userdata_dev_override" ] || return 1
+		userdata_dev=$userdata_dev_override
+		return 0
+	fi
+
+	matches=0
+	userdata_dev=""
+	for uevent_file in "$userdata_sys_class_block_root"/*/uevent; do
+		[ -r "$uevent_file" ] || continue
+		partname=""
+		devname=""
+		while IFS= read -r uevent_line || [ -n "$uevent_line" ]; do
+			case "$uevent_line" in
+				PARTNAME=*) partname=${uevent_line#PARTNAME=} ;;
+				DEVNAME=*) devname=${uevent_line#DEVNAME=} ;;
+			esac
+		done < "$uevent_file"
+		[ "$partname" = USERDATA ] || continue
+		matches=$((matches + 1))
+		# DEVNAME must be a single /dev child name, never a path or traversal.
+		case "$devname" in
+			''|*[!A-Za-z0-9._-]*) userdata_dev="" ;;
+			*) userdata_dev="$userdata_dev_root/$devname" ;;
+		esac
+	done
+	[ "$matches" -eq 1 ] || return 1
+	[ -n "$userdata_dev" ] && [ -b "$userdata_dev" ]
+}
+
 rm -f "$state_file" "$error_file"
 echo "[i9500-loop-root] Explicit GT-I9500 USERDATA loop-root mode requested"
-echo "[i9500-loop-root] USERDATA device: $userdata_dev"
 
 attempt=0
-while [ ! -b "$userdata_dev" ] && [ "$attempt" -lt "$wait_seconds" ]; do
+while ! discover_userdata; do
+	if [ "$attempt" -ge "$wait_seconds" ]; then
+		if [ "$test_mode" = 1 ] && [ -n "$userdata_dev_override" ]; then
+			fail "USERDATA test override is not a block device: $userdata_dev_override"
+		fi
+		fail "could not discover exactly one USERDATA block device from sysfs PARTNAME/DEVNAME (matches missing, ambiguous, invalid, or device node absent)"
+	fi
 	sleep 1
 	attempt=$((attempt + 1))
 done
-[ -b "$userdata_dev" ] || fail "USERDATA block device did not appear: $userdata_dev"
+echo "[i9500-loop-root] USERDATA device discovered from sysfs: $userdata_dev"
 
 mkdir -p "$userdata_mount" || fail "could not create USERDATA mountpoint: $userdata_mount"
 if ! mount -t ext4 -o rw,noatime,nosuid,nodev,noexec "$userdata_dev" "$userdata_mount"; then
