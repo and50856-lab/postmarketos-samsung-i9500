@@ -19,7 +19,7 @@ The latest completed full Plasma boot-assets artifact is build [#253](https://gi
 | [#253](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505824246) | Full KDE Plasma Desktop X11 build | **Success** | Latest full Plasma artifact; static-only, not boot-tested. |
 | [#11](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48509103783) | Independent Plasma artifact audit | **Success** | Downloaded exact #253 artifact; checksums, ext4, boot payload and USERDATA hook tests passed. |
 | [Input/sensor audit](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48511685928) | Plasma X11 input/cursor/sensor audit | **Success** | 11 required packages and 9 runtime files found; no IIO backend in the merged kernel config. |
-| [SSP source audit](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512163164) | Kernel source audit | **Success** | Exact SSP accelerometer EV_REL event ABI, timestamp fields, calibration and board-position checks passed against pinned Linux 3.4.113 source. |
+| [SSP/touchscreen source audit](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512378158) | Kernel source audit | **Success** | SSP EV_REL accelerometer ABI and Synaptics direct multitouch input, BTN_TOUCH, ABS_MT_POSITION_X/Y and 1080×1920 board ranges passed. |
 | [#280](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48506019133) | Kernel source audit | **Success** | Sensor hub, board registration, firmware and Bluetooth source checks passed. |
 
 #### Resolved CI check defect from Plasma build #251
