@@ -91,6 +91,13 @@ The Plasma rootfs check also requires Xorg's `xf86-input-libinput`. The experime
 - The #257 validation run is not a Plasma artifact and cannot replace #233.
 - The #233 Plasma artifact has independent checksum, ext4 and embedded boot-payload audits, but those static checks do not cure its old root/boot-flow configuration.
 - No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier experimental images caused boot loops; restoring the original BOOT image restored Android.
+- Diagnostic images #54 and #57 passed static packaging only; neither has been
+  physically boot-tested. They are **untested**, not proven unbootable. The
+  proposed CRC64 explanation is not supported by the exact source revisions:
+  at #54 commit, line 204 of `scripts/build-debug-initramfs.sh` greps the
+  generated file list for `init`; at #57 commit, line 204 creates the CPIO/XZ
+  stream. Neither line performs CRC64. Do not label those images unbootable
+  on that basis.
 - No current CI run has written, formatted or flashed a phone partition. Do not flash any artifact from this repository.
 
 ### Next steps
