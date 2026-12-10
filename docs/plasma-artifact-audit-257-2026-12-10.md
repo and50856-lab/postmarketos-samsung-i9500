@@ -136,7 +136,19 @@ All tests in the audit job passed:
 - missing rootfs, wrong label, symlinked image, mount failure and losetup failure are rejected safely;
 - FAT32 removable-media boot logging and non-removable eMMC exclusion pass.
 
-These tests use disposable host loop devices and synthetic sysfs fixtures. They do **not** prove that the live GT-I9500 kernel exports the expected `PARTNAME=USERDATA` attribute. That exact read-only handset observation is still required before treating discovery as physically confirmed.
+These tests use disposable host loop devices and synthetic sysfs fixtures. They do not independently prove the live kernel's sysfs metadata. A separate read-only ADB check on the actual GT-I9500 running community One UI 1.1 Android 9 V5.1 subsequently confirmed:
+
+```text
+/sys/class/block/mmcblk0p21/uevent
+MAJOR=259
+MINOR=13
+DEVNAME=mmcblk0p21
+DEVTYPE=partition
+PARTN=21
+PARTNAME=USERDATA
+```
+
+This confirms the production hook's expected `PARTNAME=USERDATA` and `DEVNAME` discovery inputs on the live handset. The observed major number is 259; the hook correctly keys off the uevent fields and does not assume a fixed major/minor pair or partition number. This was a read-only observation: no partition was mounted, written, flashed or formatted by this probe.
 
 ## 6. Non-fatal build warnings
 
@@ -150,11 +162,10 @@ These tests use disposable host loop devices and synthetic sysfs fixtures. They 
 
 ## 7. Remaining blockers — not proven by this audit
 
-1. Read-only verification on the live One UI handset that the actual USERDATA sysfs `uevent` contains `PARTNAME=USERDATA` and a usable `DEVNAME`.
-2. Bootloader handoff compatibility and actual kernel/initramfs startup.
-3. First physical boot, rootfs mount and successful `switch_root`.
+1. Bootloader handoff compatibility and actual kernel/initramfs startup. Matching page size and load addresses plus a static size fit do not prove acceptance by the One UI boot chain.
+2. A verified One UI-matched restore procedure. Existing BOOT/RECOVERY backup hashes do not prove restore execution.
+3. Controlled first physical boot, rootfs mount and successful `switch_root`; this remains unauthorized and must not be attempted without explicit user approval.
 4. Xorg framebuffer startup, visible Plasma session, cursor and touch calibration.
 5. GPU acceleration, sensors/automatic rotation, audio, Wi-Fi, Bluetooth, charging, thermals and suspend/resume.
-6. A verified One UI-matched restore procedure. Existing backup hashes do not prove restore execution.
 
 **Safety:** no rootfs was staged on the handset; no partition was flashed, formatted or written. The artifact remains experimental and is not approved for flashing.
