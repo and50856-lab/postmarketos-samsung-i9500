@@ -1,116 +1,128 @@
 # GT-I9500 postmarketOS porting status
 
-Last reviewed: **2026-12-10**  
+Last reviewed: **2026-12-10 (after live One UI audit)**  
 Active branch: `experiment/boot-image-size-fit`  
-Canonical current overview: [repository README](../README.md)
+Canonical overview: [README](../README.md)  
+Fresh handset evidence: [One UI device audit](device-audit-oneui-2026-12-10.md)
 
 ## Target
 
 Samsung Galaxy S4 GT-I9500 (ja3gxx / universal5410, Exynos 5410), ARMv7
-32-bit hard-float, postmarketOS v24.12 / Alpine v3.21 / OpenRC, with **KDE
-Plasma Desktop X11**. This is not Plasma Mobile and not Nura UI-none.
+32-bit hard-float, postmarketOS v24.12 / Alpine v3.21 / OpenRC, with
+**KDE Plasma Desktop X11**. Not Plasma Mobile; not Nura UI-none.
 
-## Current build and audit status
+## Latest known CI status
 
-- Full Plasma build [#254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323): **success**.
-- Exact artifact audit [#12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230): **success**.
-- pmbootstrap package validation [#258](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909333): **success**; separate package-resolution/validation run, not a second full image build.
-- APKBUILD validation [#64](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909477): **success**.
-- Kernel source audit [#297](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909313): **success**.
-- Synaptics touchscreen ABI audit [#291](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512378158): **success**.
-- SSP accelerometer EVDEV ABI audit [#290](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512300754): **success**.
-- The exact #254 artifact is host-audited, not handset-boot-tested.\n- Read-only ADB collector check #3 passed: current USERDATA is resolved dynamically from the BOOT/RECOVERY/USERDATA by-name links; it no longer assumes historical p21.
+- Full Plasma image [#254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323): success.
+- Exact artifact audit [#12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230): success.
+- pmbootstrap validation [#258](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909333): success; package resolution/validation, not a second full image.
+- APKBUILD validation [#64](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909477): success.
+- Kernel source audit [#297](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909313): success.
+- Synaptics touchscreen ABI audit [#291](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512378158): success.
+- SSP accelerometer EVDEV ABI audit [#290](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512300754): success.
+- Read-only collector check [#3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758): success; validates PowerShell parser/safety checks only, not a live device run.
 
-## #254 artifact facts confirmed by #12
+These are the latest fully documented milestones in this file at update time. Before any device decision, inspect Actions for newer runs and distinguish full Plasma artifacts from package validation, kernel audits, diagnostic images and static artifact audits.
 
-- 1,139 installed rootfs packages, including Plasma Desktop, Plasma Workspace
-  X11, KWin, Xorg, `xrandr` and `xinput`.
-- Required runtime files include `startplasma-x11`, `kwin_x11`, `Xorg`,
-  `xrandr`, `xinput`, Xorg fbdev and libinput drivers.
-- ext4 rootfs image: 5,167,382,528 bytes, label `pmOS_root`; host-side
-  `e2fsck -fn` completed all five passes without reported errors.
-- Android legacy boot image v0: 6,977,536 bytes; historical BOOT budget
-  8,388,608 bytes; static margin 1,411,072 bytes.
-- Kernel payload: 4,140,664 bytes; XZ initramfs: 2,832,764 bytes.
-- Embedded kernel and ramdisk exactly match the standalone artifact files.
-- Boot command line explicitly opts in to USERDATA loop-root:
-  `pmos.rootfs=userdata`.
-- The exact initramfs contains required loop/ext4/MMC/devtmpfs tools,
-  libraries and both device-specific hooks. Hook hashes match APKBUILD sources.
-- Host integration tests cover opt-in, loop-root discovery, cleanup,
-  failure paths and removable-media logging.
+## #254 artifact facts
 
-The #12 report contains a false-negative metadata field:
-`initramfs_has_fstab_boot_guard=false`. The checker searched for a former
-`grep -q "/boot"` spelling. The actual extracted `init_2nd.sh` contains
-the MR 5920 guard at the root mount stage: `wait_boot_partition` runs only
-when `/sysroot/etc/fstab` has no active non-comment entry. The shipped fstab
-contains `tmpfs /tmp`, and the audit's flow analysis records that the
-boot-partition wait would not run. This is a checker-pattern defect, not a
-missing guard. Runtime boot behavior remains untested.
+Artifact ID `16390420710`; exact artifact inspected by audit #12.
 
-## Device package and kernel
+- postmarketOS v24.12 / Alpine v3.21 / OpenRC / ARMv7 hard-float.
+- 1,139 installed packages.
+- Plasma Desktop, Plasma Workspace X11, KWin, Xorg.
+- Files: `startplasma-x11`, `kwin_x11`, `Xorg`, `xrandr`, `xinput`.
+- Xorg fbdev and libinput drivers present.
+- ext4 rootfs: 5,167,382,528 bytes, label `pmOS_root`; host `e2fsck -fn` completed cleanly.
+- Android legacy boot image v0: 6,977,536 bytes; page size 2,048; kernel 4,140,664 bytes; XZ initramfs 2,832,764 bytes.
+- Boot image SHA256: `ed5d29fae03959664b981fac6244d6f5136b2c7dda928f23f4be0447ee2318b9`.
+- Command line: `buildvariant=userdebug pmos.rootfs=userdata`.
+- Static comparison with live One UI BOOT size 8,388,608 bytes leaves 1,411,072 bytes. This is only size/header validation, not boot compatibility.
 
-- Device package: `device/testing/device-samsung-i9500/`, version
-  `0.5-r2`; runtime dependencies include `xrandr` and `xinput`.
-- Kernel source: `david921518/exynos5410_android_kernel_samsung_exynos5410`,
-  branch `cm-14.1-phonas`, pinned commit
-  `aa57b6327ea617be33c9f14007fa6acde2a53469`, Linux 3.4.113.
-- Kernel configuration and board source expose the Exynos5410 framebuffer,
-  Synaptics RMI touchscreen, Cypress touchkeys, Samsung SSP sensor hub,
-  Bluetooth and BCM4335 vendor paths. Source presence is not runtime proof.
-- The exact touchscreen source registers a direct multitouch device with
-  `BTN_TOUCH`, `BTN_TOOL_FINGER`, `ABS_MT_POSITION_X/Y`; board range is
-  1080×1920.
-- SSP accelerometer event name is `accelerometer_sensor`; axes are
-  `REL_X/Y/Z`; `REL_DIAL` and `REL_MISC` are timestamp words.
-- No `CONFIG_IIO` in the audited kernel config. Automatic rotation is not
-  implemented. The new safe reader is
-  `scripts/i9500-ssp-sensor-dump.py`; see
-  [input/sensor audit](plasma-input-sensor-audit-2026-12-10.md).
-- `xrandr` and `xinput` are utilities only; no automatic-rotation service
-  is installed.
-- The custom fbdev Xorg template remains uninstalled pending proof of
-  `/dev/fb0` and a usable mode.
+The exact generated initramfs includes loop/ext4/MMC/devtmpfs utilities, libraries and both USERDATA loop-root hooks. Hook hashes match APKBUILD source. Host integration tests cover opt-in, loop-root discovery, cleanup and error cases. They do not access the phone.
 
-## Current handset and storage safety
+The actual extracted `init_2nd.sh` contains the MR 5920 non-empty-fstab guard. The shipped fstab has active `tmpfs /tmp`, so the separate boot-partition wait is statically skipped. Audit #12 JSON field `initramfs_has_fstab_boot_guard=false` is a matcher false negative; extracted source was inspected. Runtime remains unverified.
 
-The user reports the handset currently runs a community One UI 1.1 Android 9
-Pie V5.1 port and TWRP 3.1.1-0. Earlier kernel, partition, USERDATA and
-encryption observations were collected while LineageOS 16.0 was installed.
-They must be treated as historical until repeated read-only under One UI.
+## Current One UI handset audit — fresh observations
 
-The USERDATA hook currently expects `/dev/mmcblk0p21` and
-`/data/pmos-root.ext4`. The p21 mapping, filesystem, free space, encryption
-state and BOOT geometry need a fresh read-only audit under One UI.
+The phone was running community One UI 1.1 Android 9 Pie V5.1, with TWRP 3.1.1-0 reported installed.
 
-The saved BOOT backup with SHA-256 beginning `e397a269...` belongs to the
-LineageOS-era setup and is **not** a One UI recovery image. Obtain and verify
-a matching One UI BOOT backup and recovery plan before considering any test.
+### Identity / kernel
 
-No successful postmarketOS boot on the handset is confirmed. No current CI
-workflow flashes or modifies a handset partition. Do not flash, format,
-repartition, erase or write raw partitions without explicit approval.
+- Model `GT-I9500`, device `ja3gxx`, hardware `universal5410`.
+- Bootloader `I9500XXUHPK1`; Android 9; security patch `2019-05-01`.
+- CPU ABI `armeabi-v7a`; 4 ARMv7 cores; observed CPU part `0xc0f`.
+- Fingerprint: `samsung/j7y17ltexxm/j7y17lte:9/PPR1.180610.011/J730FMXXU5CSEE:user/release-keys` (J7 2017-derived system port).
+- `uname -a`: `Linux localhost 3.4.113-gaa57b6327ea #27 SMP PREEMPT Sun Dec 6 12:36:47 +03 2026 armv7l`.
+- `/proc/version`: Linux 3.4.113, GCC 4.9.x.
+- Kernel command line includes `console=ttySAC2`, `androidboot.hardware=universal5410`, `androidboot.selinux=enforcing`, `androidboot.bootloader=I9500XXUHPK1`. Serial token intentionally omitted.
+- Live kernel release suffix `gaa57b6327ea` matches pinned source commit prefix `aa57b6327ea` for branch `cm-14.1-phonas`, commit `aa57b6327ea617be33c9f14007fa6acde2a53469`. Strong source-baseline match, not binary/config/DTB identity.
+- ADB shell `id` reports uid 0. `su` executable is absent; ADB itself is root.
+- `ro.crypto.state=unencrypted`; `ro.crypto.type` empty.
+- `ro.boot.flash.locked`, `ro.boot.verifiedbootstate`, `ro.boot.vbmeta.device_state` are empty. Do not infer unlocked bootloader or disabled verified boot.
+
+### Live storage
+
+Whole eMMC: 30,773,344 sectors of 512 bytes.
+
+| Name | Live target | Size | Start sector |
+|---|---|---:|---:|
+| BOOT | `/dev/block/mmcblk0p9` | 8,388,608 bytes (8 MiB) | 147,456 |
+| RECOVERY | `/dev/block/mmcblk0p10` | 8,388,608 bytes (8 MiB) | 163,840 |
+| USERDATA | `/dev/block/mmcblk0p21` | 9,604,956,160 bytes | 12,009,472 |
+
+USERDATA is ext4, mounted rw at `/data`. `df -h /data`: 8.8G total, 2.1G used, 6.6G available, 25%. `df -k`: 9,232,584 total 1K blocks, 2,277,288 used, 6,955,296 available. `/data/pmos-root.ext4` did not exist.
+
+The #254 rootfs image is 5,167,382,528 bytes (~4.81 GiB); compared to 6.6 GiB free, nominal remaining space is roughly 1.8 GiB. This is not a guarantee of safe staging, growth allowance or Android coexistence. No rootfs was copied to USERDATA.
+
+### Removable SD and current backups
+
+- `/dev/block/mmcblk1p1`, FAT32/vfat, UUID `446A-A38F`, 61,065,216 sectors, ~29.1 GiB.
+- Mounted at `/mnt/media_rw/446A-A38F`; final `/proc/mounts` confirms `ro`.
+- Free: 27 GiB; 1.7 GiB used.
+- `I9500_BACKUP/BOOT-OneUI.img`: 8,388,608 bytes; SHA256 `5756be8f905cbcd23d404addbc03e5a373e245b96d07a9664ef8cb2cb6c563f8`.
+- `I9500_BACKUP/RECOVERY-OneUI.img`: 8,388,608 bytes; SHA256 `5b369d727fac00848b0d500bfb9d912726dd3b304f1257c22a845ad32cce361d`.
+- Each hash was computed for both the live source block device and the copied file and matched exactly.
+- Old Lineage-era BOOT hash `e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45` was confirmed before deletion. Old RECOVERY hash matched the current recovery content; new file was saved under the OneUI-specific name.
+
+These are verified raw copies, not a tested restore procedure. No PC/Odin/TWRP restoration flow has yet been demonstrated.
+
+See [complete One UI audit and PowerShell/ADB command log](device-audit-oneui-2026-12-10.md) for all observations, paths, exact commands and caveats.
+
+## Kernel and device source status
+
+- Source: `david921518/exynos5410_android_kernel_samsung_exynos5410`, branch `cm-14.1-phonas`, pinned commit `aa57b6327ea617be33c9f14007fa6acde2a53469`.
+- Downstream Linux 3.4.113.
+- Source/config audits cover Exynos5410 framebuffer, Synaptics RMI touchscreen, Cypress touchkeys, Samsung SSP sensor hub, Bluetooth and BCM4335 vendor paths.
+- Source/package presence is not runtime proof.
+- Device package `device/testing/device-samsung-i9500/`, version `0.5-r2`; kernel package `device/testing/linux-postmarketos-samsung-i9500/`.
+
+## Display, touch, cursor and sensors
+
+- Xorg + fbdev + Plasma X11 is the chosen display path; fbdev/libinput modules are packaged.
+- Custom `docs/xorg-i9500-fbdev-test.conf` is intentionally not installed until /dev/fb0 and a usable mode are observed on a successful boot.
+- Touch source ABI: `sec_touchscreen`, `INPUT_PROP_DIRECT`, `BTN_TOUCH`, `BTN_TOOL_FINGER`, `ABS_MT_POSITION_X/Y`, board range 1080×1920.
+- SSP accelerometer source ABI: `accelerometer_sensor`, axes `REL_X/Y/Z`; `REL_DIAL` and `REL_MISC` are timestamp words.
+- Kernel config has no `CONFIG_IIO`; automatic rotation is not implemented.
+- Sensor diagnostic reader: `python3 scripts/i9500-ssp-sensor-dump.py --seconds 15` (only after successful postmarketOS boot).
+- GLX/EGL, GPU acceleration, software-rendering performance, actual Xorg/KWin/Plasma, touch calibration, cursor, audio, Wi-Fi, Bluetooth, charging, suspend/resume are not runtime-tested.
+
+## Recovery and safety
+
+- Current One UI BOOT and RECOVERY images are saved and SHA256-verified on SD.
+- Backup hashes establish copy integrity, not a working restore procedure. Recovery path remains a blocker.
+- Never use the LineageOS-era BOOT image to restore current One UI.
+- No flashing, formatting, repartitioning, erasing or raw writes to handset partitions without explicit user approval.
+- No successful postmarketOS boot is confirmed; no artifact is authorized for flashing.
 
 ## Next work
 
-1. Read-only audit of current One UI kernel, partition map, USERDATA
-   filesystem/free space/encryption and boot/recovery state.
-2. Create and verify a One UI-matched BOOT backup and recovery plan.
-3. Compare live bootloader handoff and current kernel with the pinned
-   Linux 3.4.113 baseline.
-4. Revalidate USERDATA loop-root and ext4 compatibility against current
-   handset data.
-5. Only then discuss a controlled first-boot test; no flashing is authorized.
-6. After a successful minimal boot, validate framebuffer, Xorg, touch,
-   cursor, Plasma, renderer, sensors, audio, Wi-Fi, Bluetooth and power
-   behavior individually.
+1. Inspect latest branch commits and all newer Actions runs; identify whether a full Plasma image newer than #254 exists. Do not count kernel audits, diagnostic images or pmbootstrap package checks as a full Plasma build.
+2. Inspect the exact newest full Plasma artifact and all relevant job logs.
+3. Review USERDATA hook's hard-coded p21 path and make it resolve the live by-name symlink where feasible; retest host integration and packaging.
+4. Compare current bootloader/boot image assumptions with the fresh One UI audit.
+5. Design and verify a One UI-matched restore procedure before any controlled boot discussion.
+6. Only after user approval, consider a staged first boot. No flashing currently authorized.
+7. After a successful minimal boot, test framebuffer, Xorg, touch/cursor, Plasma, GPU, audio, network, sensors and power individually.
 
-## Historical records
-
-Earlier build and investigation records remain available in
-[the archived README chronology](history/README-legacy-2026-12-10.md),
-[boot-loop analysis](boot-loop-analysis-2026-12-07.md),
-[device audit](device-audit.md), [kernel configuration audit](kernel-config-audit.md)
-and [CI artifact inventory](ci-artifact-inventory.md). Historical run results
-must not override the current status above.
+**Status: NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.**
