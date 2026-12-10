@@ -424,7 +424,7 @@ The ramdisk was extracted on the PC to `OneUI-ramdisk.img` by copying exactly 1,
 1F 8B 08 00 00 00 00 00 02 FF B4 7D 0B 58 53 57 B6 FF 4E C8 8B 10 20 40 30 A8 A0 87 A0 10 15 31
 ```
 
-The `1F 8B 08` signature identifies a GZIP stream (DEFLATE, GZIP wrapper). This identifies the outer compression format only. The archive has **not yet been decompressed or inspected in this step**; its CPIO contents, file list, init scripts and fstab must be examined before drawing further conclusions.
+The `1F 8B 08` signature identifies a GZIP stream (DEFLATE, GZIP wrapper). This identifies the outer compression format only. At the time of the initial header/hash check, the archive had not yet been decompressed; the subsequent PC-side extraction and inspection are documented in section 13 below.
 
 ### Comparison with build #254
 
