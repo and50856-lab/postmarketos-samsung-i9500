@@ -14,6 +14,7 @@ required = [
     "BOOT_BY_NAME=/dev/block/platform/dw_mmc.0/by-name/BOOT", "PARTNAME=USERDATA",
     "INSTALLATION SUCCESSFUL", "!!! ERROR !!!",
     "blockdev --getsize64", "ROOTFS_FINAL=/data/pmos-root.ext4",
+    'ROOTFS_MAGIC=$(od -An -tx1 -j1080 -N2', "skip=1144 count=16",
     "BOOT-before-pmos.img", "restore_boot", 'head -c "$BOOT_IMAGE_SIZE"', 'head -c "$BOOT_SIZE_EXPECTED"',
 ]
 for item in required:
