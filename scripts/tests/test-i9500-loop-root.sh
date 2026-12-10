@@ -33,7 +33,7 @@ for command in losetup mount umount mountpoint findmnt blkid mkfs.ext4 mkfs.vfat
 done
 [[ $EUID -eq 0 ]] || { echo "Run this integration test as root (CI uses sudo)." >&2; exit 1; }
 
-mkdir -p "$WORK/mnt-seed" "$WORK/mnt-hook" "$WORK/sysroot/usr/lib" "$WORK/fakebin"
+mkdir -p "$WORK/mnt-seed" "$WORK/mnt-hook" "$WORK/sysroot/usr/lib" "$WORK/fakebin" "$WORK/sys-class-block/mmcblk7p4" "$WORK/fake-dev"
 printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
 printf 'NAME=postmarketOS-test\n' > "$WORK/sysroot/usr/lib/os-release"
 
@@ -102,6 +102,52 @@ grep -Fq "Event: USERDATA loop-root mode not requested; hook remains inert" "$WO
 ! findmnt -rn -M "$WORK/mnt-hook" >/dev/null 2>&1
 echo "PASS: no USERDATA/loop-root activation without opt-in; removable-media logging remains optional"
 printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
+
+# Dynamic production-style discovery: sysfs PARTNAME=USERDATA must select DEVNAME,
+# independent of the eMMC enumeration number. Use a symlink to a real loop block
+# device as the synthetic /dev node; no phone device is accessed.
+printf 'MAJOR=7\\nMINOR=0\\nDEVNAME=userdata-test-node\\nDEVTYPE=partition\\nPARTN=4\\nPARTNAME=USERDATA\\n' > "$WORK/sys-class-block/mmcblk7p4/uevent"
+ln -s "$OUTER_LOOP" "$WORK/fake-dev/userdata-test-node"
+seed_userdata "$WORK/rootfs.img" no
+env \\
+  PATH="$PATH" \\
+  PMOS_LOOPROOT_TEST_MODE=1 \\
+  PMOS_LOOPROOT_CMDLINE_FILE="$WORK/cmdline" \\
+  PMOS_LOOPROOT_SYS_CLASS_BLOCK_ROOT="$WORK/sys-class-block" \\
+  PMOS_LOOPROOT_DEV_ROOT="$WORK/fake-dev" \\
+  PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \\
+  PMOS_LOOPROOT_STATE_FILE="$WORK/state" \\
+  PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \\
+  PMOS_LOOPROOT_WAIT_SECONDS=0 \\
+  PMOS_BOOTLOG_TEST_DIR="$WORK/bootlog" \\
+  sh "$HOOK"
+read -r recorded_mount INNER_LOOP < "$WORK/state"
+[[ -b "$INNER_LOOP" ]]
+[[ "$(blkid -p -s LABEL -o value "$INNER_LOOP")" == pmOS_root ]]
+losetup --detach "$INNER_LOOP"
+INNER_LOOP=""
+umount "$WORK/mnt-hook"
+echo "PASS: dynamic USERDATA discovery follows sysfs PARTNAME/DEVNAME, not mmcblk number"
+
+# Duplicate USERDATA metadata is ambiguous and must fail closed.
+mkdir -p "$WORK/sys-class-block/mmcblk8p4"
+printf 'DEVNAME=second-userdata\\nPARTNAME=USERDATA\\n' > "$WORK/sys-class-block/mmcblk8p4/uevent"
+status=0
+env \\
+  PMOS_LOOPROOT_TEST_MODE=1 \\
+  PMOS_LOOPROOT_CMDLINE_FILE="$WORK/cmdline" \\
+  PMOS_LOOPROOT_SYS_CLASS_BLOCK_ROOT="$WORK/sys-class-block" \\
+  PMOS_LOOPROOT_DEV_ROOT="$WORK/fake-dev" \\
+  PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \\
+  PMOS_LOOPROOT_STATE_FILE="$WORK/state" \\
+  PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \\
+  PMOS_LOOPROOT_WAIT_SECONDS=0 \\
+  PMOS_BOOTLOG_TEST_DIR="$WORK/bootlog" \\
+  sh "$HOOK" || status=$?
+[[ "$status" -eq 1 ]]
+grep -Fq "exactly one USERDATA block device" "$WORK/error"
+rm -rf "$WORK/sys-class-block/mmcblk8p4"
+echo "PASS: ambiguous USERDATA metadata fails closed"
 
 # Success: mount USERDATA, attach its rootfs file, and expose pmOS_root by label.
 seed_userdata "$WORK/rootfs.img" no
