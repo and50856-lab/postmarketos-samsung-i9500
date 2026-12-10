@@ -73,7 +73,9 @@ restore_boot() {
   }
   sync
   rm -f "$BOOT_READBACK"
-  dd if="$BOOT_PARTITION" of="$BOOT_READBACK" bs=1 count="$BOOT_SIZE_EXPECTED" || return 1
+  dd if="$BOOT_PARTITION" bs=4096 2>/dev/null | head -c "$BOOT_SIZE_EXPECTED" > "$BOOT_READBACK" || return 1
+  readback_size=$(wc -c < "$BOOT_READBACK" | tr -d ' ')
+  [ "$readback_size" = "$BOOT_SIZE_EXPECTED" ] || return 1
   saved_hash=$(hash_file "$BOOT_BACKUP")
   restored_hash=$(hash_file "$BOOT_READBACK")
   [ "$saved_hash" = "$restored_hash" ] || {
@@ -203,7 +205,7 @@ if ! dd if="$BOOT_IMAGE" of="$BOOT_PARTITION" bs=4096; then
 fi
 sync
 rm -f "$BOOT_READBACK"
-if ! dd if="$BOOT_PARTITION" of="$BOOT_READBACK" bs=1 count="$BOOT_IMAGE_SIZE"; then
+if ! dd if="$BOOT_PARTITION" bs=4096 2>/dev/null | head -c "$BOOT_IMAGE_SIZE" > "$BOOT_READBACK"; then
   if restore_boot; then
     fail "Could not read BOOT back. Original BOOT was restored."
   else

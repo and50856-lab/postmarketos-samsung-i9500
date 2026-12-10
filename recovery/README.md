@@ -23,7 +23,8 @@ mmcblk0p9, USERDATA sysfs PARTNAME resolving to mmcblk0p21, BOOT size,
 USERDATA free space, Android boot-image magic, SHA-256 hashes and the ext4
 pmOS_root label. It reads BOOT back after writing and verifies its checksum.
 If BOOT writing or read-back verification fails, it attempts to restore the
-saved BOOT image and verifies that restoration.
+saved BOOT image and verifies that restoration. BOOT read-back uses 4096-byte
+blocks rather than byte-at-a-time device reads.
 
 ## Install from TWRP
 

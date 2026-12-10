@@ -14,7 +14,7 @@ required = [
     "BOOT_BY_NAME=/dev/block/platform/dw_mmc.0/by-name/BOOT", "PARTNAME=USERDATA",
     "INSTALLATION SUCCESSFUL", "!!! ERROR !!!",
     "blockdev --getsize64", "ROOTFS_FINAL=/data/pmos-root.ext4",
-    "BOOT-before-pmos.img", "restore_boot",
+    "BOOT-before-pmos.img", "restore_boot", 'head -c "$BOOT_IMAGE_SIZE"', 'head -c "$BOOT_SIZE_EXPECTED"',
 ]
 for item in required:
     if item not in source:
@@ -26,6 +26,8 @@ for item in ["mkfs", "mke2fs", "format data", "wipe data",
 block_writes = re.findall(r'dd[^\n]*\s+of="\$BOOT_PARTITION"', source)
 if len(block_writes) != 2:
     raise SystemExit(f"FAIL: expected exactly two BOOT writes (install + rollback), found {len(block_writes)}")
+if re.search(r'dd[^\n]*\bbs=1\b[^\n]*BOOT_READBACK', source):
+    raise SystemExit("FAIL: byte-at-a-time BOOT readback is forbidden")
 if 'of="/dev/block/' in source:
     raise SystemExit("FAIL: hard-coded block-device write target found")
 builder_text = builder.read_text(encoding="utf-8")
