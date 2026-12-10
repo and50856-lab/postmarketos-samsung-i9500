@@ -960,7 +960,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "Building a full KDE Plasma Desktop X11 rootfs for postmarketOS v24.12 / Alpine v3.21, OpenRC; no device flashing"
-          echo "A one-time random password is generated for the non-interactive CI install and is not stored in the artifact manifest."
+          echo "Initial account: user. Temporary first-boot password: 147147; the deployment instructions require changing it immediately after first login."
           # Run #244 reached postmarketos-mkinitfs, but Go could not read an
           # existing GOCACHE entry. pmbootstrap chowns the cache directory,
           # not necessarily every pre-existing entry. Normalize only these
@@ -978,8 +978,10 @@ jobs:
             su pmos -c '\''test -w /home/pmos/.cache/go-build && : > /home/pmos/.cache/go-build/.i9500-go-cache-write-test && rm -f /home/pmos/.cache/go-build/.i9500-go-cache-write-test'\''
             echo "PASS: ARMv7 GOCACHE and GOMODCACHE are writable by pmos"
           '
-          ROOTFS_PASSWORD="$(openssl rand -hex 32)"
-          echo "::add-mask::$ROOTFS_PASSWORD"
+          # pmbootstrap requires a password for its non-interactive install.
+          # Use the documented postmarketOS prebuilt-image temporary credential
+          # so the owner can log in on first boot and immediately replace it.
+          ROOTFS_PASSWORD="147147"
           # Keep the log in a file and follow it separately. Piping timeout
           # through tee can leave the pipeline waiting on inherited pipe FDs
           # from pmbootstrap child processes after timeout has already fired.
@@ -1442,20 +1444,69 @@ jobs:
               echo "Kernel release: $(cat "$KERNEL_RELEASE")"
               echo "Kernel image: kernel/vmlinuz"
               echo "Initramfs: boot/initramfs (XZ ARM-BCJ + LZMA2 preset 9e, ext4-only pruned)"
-              echo "Root filesystem archive: rootfs/rootfs.tar.gz"
+              echo "Root filesystem archive: rootfs/rootfs.tar.gz (build intermediate; excluded from deployment artifact)"
               echo "Root filesystem image: rootfs/pmos-root.ext4 (ext4 label pmOS_root; KDE Plasma Desktop X11; host-validated only)"
-              echo "Kernel modules: kernel/modules/"
+              echo "Kernel modules: embedded in the rootfs image; separate module export is audit-only"
               echo "UI: KDE Plasma Desktop X11 from postmarketOS v24.12 / Alpine v3.21 with OpenRC."
               echo "The pruned kernel/initramfs payload was size-checked against the 8 MiB BOOT partition."
               echo "Android boot image: boot/boot.img (legacy header v0; packaging-only static validation)"
-              echo "Boot image manifest: boot/boot-image-manifest.json"
               echo "The image is not boot-tested and must not be flashed."
               echo "The initramfs contains USERDATA loop-root and switch_root cleanup hooks; host integration is tested, but handset runtime remains untested."
               echo "Production boot.img explicitly enables USERDATA loop-root mode with pmos.rootfs=userdata; /data/pmos-root.ext4 must exist on USERDATA."
               echo "No device is flashed."
             } > BUILD-MANIFEST.txt
           )
-          ls -lh "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/rootfs.tar.gz" "$RUNNER_TEMP/pmos-initramfs-artifact/SHA256SUMS" "$RUNNER_TEMP/pmos-initramfs-artifact/BUILD-MANIFEST.txt"
+          echo "=== Assemble the clean deployment artifact (no duplicate rootfs tar, kernel exports, modules or test images) ==="
+          DEPLOY="$RUNNER_TEMP/gt-i9500-clean-deployment"
+          mkdir -p "$DEPLOY"
+          install -m 0644 "$RUNNER_TEMP/pmos-initramfs-artifact/boot/boot.img" "$DEPLOY/boot.img"
+          install -m 0644 "$RUNNER_TEMP/pmos-initramfs-artifact/rootfs/pmos-root.ext4" "$DEPLOY/pmos-root.ext4"
+          cat > "$DEPLOY/FIRST-BOOT.txt" <<'EOF'
+          Samsung Galaxy S4 GT-I9500 — postmarketOS KDE Plasma Desktop X11
+          
+          Login account: user
+          Temporary password: 147147
+          
+          IMPORTANT: change the temporary password immediately after the first login.
+          Open Konsole and run:
+              passwd
+          Enter a new password twice. This changes the password for the user account.
+          
+          The system uses the USERDATA loop-root layout. The root filesystem image must
+          be placed at /data/pmos-root.ext4 on the USERDATA filesystem. The Android
+          USERDATA partition must not be formatted or repartitioned for this layout.
+          
+          This artifact contains only the deployment pair: boot.img and pmos-root.ext4.
+          It intentionally excludes rootfs.tar.gz, separate kernel/module exports,
+          initramfs debug copies, and optional boot-loop test images.
+          
+          Build/CI checks do not prove a successful physical boot or working hardware.
+          No handset partition was flashed by the build.
+          EOF
+          cat > "$DEPLOY/BUILD-MANIFEST.txt" <<EOF
+          Target: Samsung Galaxy S4 GT-I9500 (ja3gxx)
+          OS: postmarketOS v24.12 / Alpine v3.21 / OpenRC
+          Architecture: ARMv7 32-bit hard-float
+          Desktop: KDE Plasma Desktop X11
+          Kernel release: $(cat "$KERNEL_RELEASE")
+          Boot image: boot.img (Android legacy boot header v0; static checks only)
+          Root filesystem: pmos-root.ext4 (ext4 label pmOS_root)
+          Root layout: USERDATA loop-root; expected target path /data/pmos-root.ext4
+          Login: user
+          Temporary password: 147147 — change immediately with passwd after first login
+          Validation: build and static/host checks only; physical boot and hardware remain unverified
+          Flashing: not performed
+          EOF
+          (
+            cd "$DEPLOY"
+            sha256sum boot.img pmos-root.ext4 > SHA256SUMS
+            test "$(find . -maxdepth 1 -type f | wc -l)" -eq 4
+            sha256sum -c SHA256SUMS
+          )
+          echo "=== Clean deployment contents ==="
+          find "$DEPLOY" -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+          echo "PASS: deployment artifact contains exactly boot.img, pmos-root.ext4, first-boot instructions, manifest and checksums."
+          ls -lh "$DEPLOY"
           echo "Genuine postmarketOS rootfs, kernel and initramfs exports completed."
 
       # Always preserve useful diagnostics, including when an earlier build
@@ -1502,11 +1553,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Upload GT-I9500 kernel and postmarketOS initramfs outputs
+      - name: Upload clean GT-I9500 KDE Plasma deployment artifact
         uses: actions/upload-artifact@v4
         with:
-          name: gt-i9500-plasma-desktop-v2412-boot-assets
-          path: ${{ runner.temp }}/pmos-initramfs-artifact/
+          name: gt-i9500-plasma-desktop-v2412-clean-install
+          path: ${{ runner.temp }}/gt-i9500-clean-deployment/
           if-no-files-found: error
           retention-days: 30
 
