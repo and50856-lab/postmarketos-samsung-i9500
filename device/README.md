@@ -113,9 +113,13 @@ and failure paths. The actual extracted initramfs contains the MR 5920
 non-empty-fstab guard; audit #12's JSON detector is a false negative caused
 by a narrow matcher. Runtime behavior is not proven.
 
-The live USERDATA link resolved to p21 under current One UI, but the hook
-should be reviewed for dynamic by-name resolution before any physical test.
-The fresh free-space figure is not permission to stage a rootfs image.
+The live USERDATA by-name link currently resolves to p21, and a sysfs
+uevent reports `PARTNAME=USERDATA`. The One UI ramdisk fstab uses the Android
+by-name path and `init.rc` starts `ueventd`; the actual ueventd rules and
+postmarketOS v24.12 initramfs discovery mechanism have not yet been compared.
+The production hook still defaults to literal p21 and dynamic discovery is
+pending. The fresh free-space figure is not permission to stage a rootfs image.
+See the detailed chronology in [README](../../README.md#11-detailed-chronology--current-one-ui-verification-2026-12-10).
 
 ## Input, cursor and sensors
 
