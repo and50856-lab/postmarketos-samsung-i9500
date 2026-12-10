@@ -1453,6 +1453,20 @@ jobs:
           ls -lh "$DEPLOY"
           echo "Genuine postmarketOS rootfs, kernel and initramfs exports completed."
 
+      - name: Build classic-ZIP TWRP Recovery installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/gt-i9500-twrp-installer"
+          mkdir -p "$OUT"
+          python3 scripts/build-twrp-installer.py \
+            --deployment "$RUNNER_TEMP/gt-i9500-clean-deployment" \
+            --update-binary recovery/META-INF/com/google/android/update-binary \
+            --output "$OUT/install-gt-i9500-plasma-desktop.zip" \
+            2>&1 | tee "$RUNNER_TEMP/twrp-installer-build.log"
+          test -s "$OUT/install-gt-i9500-plasma-desktop.zip"
+          ls -lh "$OUT/install-gt-i9500-plasma-desktop.zip"
+
       # Always preserve useful diagnostics, including when an earlier build
       # step exits non-zero. This upload is deliberately separate from the
       # success-only multi-gigabyte boot-assets artifact.
@@ -1502,6 +1516,14 @@ jobs:
         with:
           name: gt-i9500-plasma-desktop-v2412-clean-install
           path: ${{ runner.temp }}/gt-i9500-clean-deployment/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload GT-I9500 TWRP Recovery installer ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-plasma-twrp-recovery-installer
+          path: ${{ runner.temp }}/gt-i9500-twrp-installer/install-gt-i9500-plasma-desktop.zip
           if-no-files-found: error
           retention-days: 30
 

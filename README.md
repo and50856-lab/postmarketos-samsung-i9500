@@ -587,3 +587,30 @@ The deployment artifact excludes the duplicate `rootfs.tar.gz`, separately expor
 Expected rootfs destination for the USERDATA loop-root design is `/data/pmos-root.ext4`. This design does not require formatting or repartitioning USERDATA. The build workflow does not flash or write any handset partition.
 
 **Release status:** workflow changes are committed on the release branch; the new full build and exact artifact checks must pass before this artifact can be called ready. A successful CI build remains static/host validation only: the phone has not yet booted this image, and hardware functionality is not confirmed.
+
+
+## TWRP Recovery ZIP installer — in development
+
+A device-specific Recovery ZIP is being added for the existing TWRP 3.1.1-0
+on GT-I9500. The deployment is packaged as a classic ZIP (ZIP64 disabled)
+with a gzip-compressed rootfs stream for compatibility with older recovery
+unzip implementations.
+
+The installer verifies GT-I9500 identity and BOOT/USERDATA sysfs partition
+labels, the 8 MiB BOOT size, checksums, Android boot header and ext4 pmOS_root
+label. It places the rootfs at /data/pmos-root.ext4, saves a rollback copy of
+the current BOOT, writes only BOOT, then reads it back and verifies SHA-256.
+It attempts BOOT restoration if writing or read-back verification fails.
+
+It does not format USERDATA, write RECOVERY, repartition eMMC, or modify the
+removable microSD. It refuses to overwrite an existing rootfs image.
+
+The package builder disables ZIP64 and fails if the compressed rootfs payload
+or final ZIP reaches 4 GiB. Static tests check shell syntax and prohibit
+format/wipe/partition-table operations and RECOVERY writes.
+
+Status boundary: source and CI checks are not the same as testing the ZIP
+inside the handset's exact TWRP build. No phone installation is authorized or
+performed by CI. Per-line red coloring is not guaranteed by the standard
+recovery ui_print protocol; failures are prominently marked !!! ERROR !!!
+and recorded in TWRP's install log.

@@ -1,0 +1,234 @@
+#!/sbin/sh
+# GT-I9500 TWRP installer. Writes only BOOT and a rootfs file on USERDATA.
+set -eu
+API_VERSION="$1"
+STATUS_FD="$2"
+ZIPFILE="$3"
+FAILED=0
+LOG_FILE=/tmp/pmos-twrp-install.log
+DATA_LOG=/data/pmos-twrp-install.log
+BOOT_PARTITION=/dev/block/mmcblk0p9
+USERDATA_PARTITION=/dev/block/mmcblk0p21
+BOOT_SIZE_EXPECTED=8388608
+ROOTFS_MIN_FREE_KB=5500000
+BOOT_IMAGE=/tmp/pmos-boot.img
+BOOT_READBACK=/tmp/pmos-boot-readback.img
+CHECKSUM_FILE=/tmp/pmos-package-SHA256SUMS
+ROOTFS_TEMP=/data/pmos-root.ext4.installing
+ROOTFS_FINAL=/data/pmos-root.ext4
+BACKUP_DIR=/data/pmos-installer-backup
+BOOT_BACKUP=$BACKUP_DIR/BOOT-before-pmos.img
+BOOT_BACKUP_SUM=$BACKUP_DIR/BOOT-before-pmos.sha256
+
+case "$STATUS_FD" in ''|*[!0-9]*) exit 1 ;; esac
+eval "exec 3>&$STATUS_FD"
+ui_print() { printf 'ui_print %s\n' "$*" >&3; }
+write_log() {
+  printf '%s\n' "$*" >> "$LOG_FILE"
+  if grep -q '[[:space:]]/data[[:space:]]' /proc/mounts 2>/dev/null; then
+    printf '%s\n' "$*" >> "$DATA_LOG" 2>/dev/null || true
+  fi
+  printf 'log %s\n' "$*" >&3
+}
+fail() {
+  FAILED=1
+  write_log "ERROR: $*"
+  ui_print ""
+  ui_print "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+  ui_print "!!! ERROR !!!"
+  ui_print "$*"
+  ui_print "Installation stopped. No further writes will be attempted."
+  ui_print "See /tmp/recovery.log and /data/pmos-twrp-install.log if USERDATA is mounted."
+  ui_print "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+  exit 1
+}
+on_exit() {
+  result=$?
+  if [ "$result" -ne 0 ] && [ "$FAILED" -eq 0 ]; then
+    fail "Unexpected installer failure (exit code $result). See TWRP recovery log."
+  fi
+}
+trap on_exit EXIT
+step() {
+  ui_print ""
+  ui_print "== $* =="
+  write_log "STEP: $*"
+}
+extract_entry() {
+  entry="$1"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -p "$ZIPFILE" "$entry"
+  elif command -v busybox >/dev/null 2>&1; then
+    busybox unzip -p "$ZIPFILE" "$entry"
+  else
+    return 127
+  fi
+}
+hash_file() { sha256sum "$1" | awk '{print $1}'; }
+restore_boot() {
+  ui_print "Attempting to restore the saved original BOOT image..."
+  [ -s "$BOOT_BACKUP" ] || { ui_print "!!! RESTORE ERROR: BOOT backup missing !!!"; return 1; }
+  dd if="$BOOT_BACKUP" of="$BOOT_PARTITION" bs=4096 || {
+    ui_print "!!! RESTORE ERROR: writing original BOOT failed !!!"; return 1;
+  }
+  sync
+  rm -f "$BOOT_READBACK"
+  dd if="$BOOT_PARTITION" of="$BOOT_READBACK" bs=1 count="$BOOT_SIZE_EXPECTED" || return 1
+  saved_hash=$(hash_file "$BOOT_BACKUP")
+  restored_hash=$(hash_file "$BOOT_READBACK")
+  [ "$saved_hash" = "$restored_hash" ] || {
+    ui_print "!!! RESTORE ERROR: restored BOOT checksum mismatch !!!"; return 1;
+  }
+  ui_print "Original BOOT restored and read-back verified."
+  return 0
+}
+
+ui_print "GT-I9500 postmarketOS KDE Plasma Desktop installer"
+ui_print "TWRP Recovery ZIP — no USERDATA format / no RECOVERY write"
+write_log "Installer started; recovery API=$API_VERSION"
+[ -n "$ZIPFILE" ] || fail "Recovery did not provide the installer ZIP path."
+[ -f "$ZIPFILE" ] || fail "Installer ZIP is not accessible."
+for tool in getprop grep awk dd blockdev mount df wc head od tr sha256sum blkid gzip sync mkdir mv chmod rm tail; do
+  command -v "$tool" >/dev/null 2>&1 || fail "Required recovery command is missing: $tool"
+done
+if ! command -v unzip >/dev/null 2>&1 && ! command -v busybox >/dev/null 2>&1; then
+  fail "Neither unzip nor BusyBox is available in this TWRP build."
+fi
+
+step "1/7 — Verify device identity"
+DEVICE_ID=$(getprop ro.product.device 2>/dev/null || true)
+BUILD_PRODUCT=$(getprop ro.build.product 2>/dev/null || true)
+MODEL=$(getprop ro.product.model 2>/dev/null || true)
+IDENTITY="$DEVICE_ID $BUILD_PRODUCT $MODEL"
+case "$IDENTITY" in
+  *i9500*|*ja3g*|*GT-I9500*) ;;
+  *) fail "This ZIP is only for GT-I9500 (i9500/ja3g). Recovery reports: $IDENTITY" ;;
+esac
+ui_print "Device identity accepted: $IDENTITY"
+
+step "2/7 — Verify exact partition mapping"
+[ -b "$BOOT_PARTITION" ] || fail "BOOT block device is missing: $BOOT_PARTITION"
+[ -b "$USERDATA_PARTITION" ] || fail "USERDATA block device is missing: $USERDATA_PARTITION"
+[ -r /sys/class/block/mmcblk0p9/uevent ] || fail "BOOT sysfs metadata is missing."
+[ -r /sys/class/block/mmcblk0p21/uevent ] || fail "USERDATA sysfs metadata is missing."
+grep -Fxq "PARTNAME=BOOT" /sys/class/block/mmcblk0p9/uevent || fail "mmcblk0p9 is not identified as BOOT by sysfs."
+grep -Fxq "PARTNAME=USERDATA" /sys/class/block/mmcblk0p21/uevent || fail "mmcblk0p21 is not identified as USERDATA by sysfs."
+BOOT_SIZE=$(blockdev --getsize64 "$BOOT_PARTITION") || fail "Cannot read BOOT partition size."
+[ "$BOOT_SIZE" = "$BOOT_SIZE_EXPECTED" ] || fail "Unexpected BOOT size: $BOOT_SIZE bytes; expected $BOOT_SIZE_EXPECTED."
+ui_print "BOOT: $BOOT_PARTITION ($BOOT_SIZE bytes)"
+ui_print "USERDATA: $USERDATA_PARTITION"
+
+step "3/7 — Mount and check USERDATA without formatting"
+if ! grep -q '[[:space:]]/data[[:space:]]' /proc/mounts; then
+  mount /data 2>/dev/null || mount -t ext4 "$USERDATA_PARTITION" /data 2>/dev/null || fail "Could not mount USERDATA at /data."
+fi
+DATA_MOUNT=$(awk '$2=="/data" {print $1 ":" $3}' /proc/mounts | tail -n 1)
+case "$DATA_MOUNT" in
+  *mmcblk0p21:ext4|*USERDATA:ext4) ;;
+  *) fail "/data is not mounted from the expected USERDATA ext4 partition (found: $DATA_MOUNT)." ;;
+esac
+AVAILABLE_KB=$(df -Pk /data | awk 'END {print $4}')
+case "$AVAILABLE_KB" in ''|*[!0-9]*) fail "Could not determine free USERDATA space." ;; esac
+[ "$AVAILABLE_KB" -ge "$ROOTFS_MIN_FREE_KB" ] || fail "Not enough free USERDATA space: $AVAILABLE_KB KB available; at least $ROOTFS_MIN_FREE_KB KB required."
+[ ! -e "$ROOTFS_FINAL" ] || fail "/data/pmos-root.ext4 already exists. Installer will not overwrite an existing rootfs."
+[ ! -e "$ROOTFS_TEMP" ] || fail "A previous staging file exists: $ROOTFS_TEMP. Inspect and remove it manually before retrying."
+ui_print "USERDATA mounted as ext4; available space: $AVAILABLE_KB KB."
+ui_print "No filesystem format or wipe operation will be performed."
+
+step "4/7 — Read and verify package checksums"
+if ! extract_entry SHA256SUMS > "$CHECKSUM_FILE"; then
+  fail "Could not read SHA256SUMS from the installer ZIP."
+fi
+BOOT_EXPECTED=$(awk '$2=="boot.img" {print $1}' "$CHECKSUM_FILE")
+ROOTFS_EXPECTED=$(awk '$2=="pmos-root.ext4" {print $1}' "$CHECKSUM_FILE")
+case "$BOOT_EXPECTED" in ''|*[!0-9a-fA-F]*) fail "SHA256SUMS has no valid boot.img checksum." ;; esac
+case "$ROOTFS_EXPECTED" in ''|*[!0-9a-fA-F]*) fail "SHA256SUMS has no valid pmos-root.ext4 checksum." ;; esac
+[ "$(printf '%s' "$BOOT_EXPECTED" | wc -c | tr -d ' ')" -eq 64 ] || fail "boot.img SHA-256 must contain 64 hexadecimal characters."
+[ "$(printf '%s' "$ROOTFS_EXPECTED" | wc -c | tr -d ' ')" -eq 64 ] || fail "pmos-root.ext4 SHA-256 must contain 64 hexadecimal characters."
+
+step "5/7 — Verify boot image and create a BOOT rollback copy"
+if ! extract_entry boot.img > "$BOOT_IMAGE"; then
+  fail "Could not extract boot.img from the installer ZIP."
+fi
+BOOT_IMAGE_SIZE=$(wc -c < "$BOOT_IMAGE" | tr -d ' ')
+[ "$BOOT_IMAGE_SIZE" -gt 0 ] || fail "boot.img is empty."
+[ "$BOOT_IMAGE_SIZE" -le "$BOOT_SIZE_EXPECTED" ] || fail "boot.img is larger than the 8 MiB BOOT partition."
+BOOT_MAGIC=$(dd if="$BOOT_IMAGE" bs=1 count=8 2>/dev/null | od -An -tx1 | tr -d ' \n')
+[ "$BOOT_MAGIC" = "414e44524f494421" ] || fail "boot.img does not contain the Android legacy ANDROID! header."
+BOOT_ACTUAL=$(hash_file "$BOOT_IMAGE")
+[ "$BOOT_ACTUAL" = "$BOOT_EXPECTED" ] || fail "boot.img SHA-256 mismatch."
+mkdir -p "$BACKUP_DIR"
+if [ -e "$BOOT_BACKUP" ] || [ -e "$BOOT_BACKUP_SUM" ]; then
+  fail "A BOOT backup already exists at $BACKUP_DIR. Installer will not overwrite or assume it is valid."
+fi
+if ! dd if="$BOOT_PARTITION" of="$BOOT_BACKUP" bs=4096; then
+  rm -f "$BOOT_BACKUP"
+  fail "Could not create a rollback copy of the current BOOT partition."
+fi
+sync
+BACKUP_SIZE=$(wc -c < "$BOOT_BACKUP" | tr -d ' ')
+[ "$BACKUP_SIZE" = "$BOOT_SIZE_EXPECTED" ] || fail "Saved BOOT backup has an unexpected size."
+hash_file "$BOOT_BACKUP" > "$BOOT_BACKUP_SUM"
+ui_print "Saved original BOOT to $BOOT_BACKUP"
+ui_print "Candidate boot.img: $BOOT_IMAGE_SIZE bytes; SHA-256 verified."
+
+step "6/7 — Stream-decompress and verify the root filesystem"
+# The gzip entry and complete ZIP remain below 4 GiB; ZIP64 is disabled.
+# Decompress directly onto USERDATA to avoid a second multi-GB temporary copy.
+if ! extract_entry pmos-root.ext4.gz | gzip -dc > "$ROOTFS_TEMP"; then
+  fail "Rootfs extraction/decompression failed. Partial staging file was left for inspection."
+fi
+ROOTFS_SIZE=$(wc -c < "$ROOTFS_TEMP" | tr -d ' ')
+[ "$ROOTFS_SIZE" -gt 0 ] || fail "Decompressed rootfs image is empty."
+ROOTFS_ACTUAL=$(hash_file "$ROOTFS_TEMP")
+[ "$ROOTFS_ACTUAL" = "$ROOTFS_EXPECTED" ] || fail "Rootfs SHA-256 mismatch after decompression."
+ROOTFS_TYPE=$(blkid -p -s TYPE -o value "$ROOTFS_TEMP" 2>/dev/null || true)
+ROOTFS_LABEL=$(blkid -p -s LABEL -o value "$ROOTFS_TEMP" 2>/dev/null || true)
+[ "$ROOTFS_TYPE" = "ext4" ] || fail "Rootfs image is not ext4 (detected: $ROOTFS_TYPE)."
+[ "$ROOTFS_LABEL" = "pmOS_root" ] || fail "Rootfs label mismatch (detected: $ROOTFS_LABEL)."
+chmod 0644 "$ROOTFS_TEMP"
+mv "$ROOTFS_TEMP" "$ROOTFS_FINAL"
+sync
+ui_print "Rootfs verified: $ROOTFS_SIZE bytes, ext4 label pmOS_root."
+ui_print "Installed at $ROOTFS_FINAL."
+
+step "7/7 — Write BOOT and verify the read-back"
+if ! dd if="$BOOT_IMAGE" of="$BOOT_PARTITION" bs=4096; then
+  if restore_boot; then
+    fail "Writing the new BOOT image failed. Original BOOT was restored."
+  else
+    fail "Writing the new BOOT image failed AND automatic BOOT restore failed. Keep phone in recovery; backup: $BOOT_BACKUP."
+  fi
+fi
+sync
+rm -f "$BOOT_READBACK"
+if ! dd if="$BOOT_PARTITION" of="$BOOT_READBACK" bs=1 count="$BOOT_IMAGE_SIZE"; then
+  if restore_boot; then
+    fail "Could not read BOOT back. Original BOOT was restored."
+  else
+    fail "BOOT read-back failed AND automatic restore failed. Saved backup: $BOOT_BACKUP."
+  fi
+fi
+BOOT_READBACK_HASH=$(hash_file "$BOOT_READBACK")
+if [ "$BOOT_READBACK_HASH" != "$BOOT_EXPECTED" ]; then
+  if restore_boot; then
+    fail "BOOT read-back SHA-256 mismatch. Original BOOT was restored."
+  else
+    fail "BOOT read-back mismatch AND automatic restore failed. Saved backup: $BOOT_BACKUP."
+  fi
+fi
+sync
+write_log "SUCCESS: rootfs SHA-256 verified; BOOT read-back SHA-256 verified."
+ui_print ""
+ui_print "================================"
+ui_print "INSTALLATION SUCCESSFUL"
+ui_print "KDE Plasma Desktop X11 payload installed."
+ui_print "Rootfs: /data/pmos-root.ext4"
+ui_print "BOOT: read-back checksum verified."
+ui_print "Original BOOT backup: $BOOT_BACKUP"
+ui_print "RECOVERY and microSD were not modified."
+ui_print "No USERDATA format or wipe was performed."
+ui_print "================================"
+ui_print "The first boot is experimental and is not guaranteed."
+rm -f "$BOOT_IMAGE" "$BOOT_READBACK" "$CHECKSUM_FILE"
+exit 0

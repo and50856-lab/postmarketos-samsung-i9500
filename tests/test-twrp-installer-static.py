@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Static safety and syntax checks for the GT-I9500 TWRP installer."""
+from pathlib import Path
+import re, subprocess, sys
+root = Path(__file__).resolve().parents[1]
+updater = root / "recovery/META-INF/com/google/android/update-binary"
+builder = root / "scripts/build-twrp-installer.py"
+source = updater.read_text(encoding="utf-8")
+subprocess.run(["sh", "-n", str(updater)], check=True)
+subprocess.run([sys.executable, "-m", "py_compile", str(builder)], check=True)
+required = [
+    "BOOT_PARTITION=/dev/block/mmcblk0p9",
+    "USERDATA_PARTITION=/dev/block/mmcblk0p21",
+    "PARTNAME=BOOT", "PARTNAME=USERDATA",
+    "INSTALLATION SUCCESSFUL", "!!! ERROR !!!",
+    "blockdev --getsize64", "ROOTFS_FINAL=/data/pmos-root.ext4",
+    "BOOT-before-pmos.img", "restore_boot",
+]
+for item in required:
+    if item not in source:
+        raise SystemExit(f"FAIL: missing safety check: {item}")
+for item in ["mkfs", "mke2fs", "format data", "wipe data",
+             "/dev/block/mmcblk0p10", "RECOVERY_PARTITION", "parted", "fdisk"]:
+    if item.lower() in source.lower():
+        raise SystemExit(f"FAIL: forbidden operation/reference: {item}")
+block_writes = re.findall(r'dd[^\n]*\s+of="\$BOOT_PARTITION"', source)
+if len(block_writes) != 2:
+    raise SystemExit(f"FAIL: expected exactly two BOOT writes (install + rollback), found {len(block_writes)}")
+if 'of="/dev/block/' in source:
+    raise SystemExit("FAIL: hard-coded block-device write target found")
+builder_text = builder.read_text(encoding="utf-8")
+for item in ["allowZip64=False", "ZIP_STORED", "gzip", "archive.testzip()"]:
+    if item not in builder_text:
+        raise SystemExit(f"FAIL: package builder missing {item}")
+print("PASS: POSIX shell syntax")
+print("PASS: Python package-builder syntax")
+print("PASS: block-device writes are limited to BOOT")
+print("PASS: no RECOVERY, partition-table, format, or wipe operation")
+print("PASS: classic ZIP only; ZIP64 disabled")
