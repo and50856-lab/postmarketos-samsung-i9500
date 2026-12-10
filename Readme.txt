@@ -22,7 +22,7 @@ LATEST VERIFIED BUILDS
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909333
 - APKBUILD validation #64: success
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909477
-- Kernel source audit #297: success
+- Read-only ADB collector check #3: success\n  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758\n  USERDATA now resolves from the live by-name symlink; no guessed p21 probe.\n- Kernel source audit #297: success
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909313
 - Exact Synaptics touchscreen source audit #291: success
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512378158
