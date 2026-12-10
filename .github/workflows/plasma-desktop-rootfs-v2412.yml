@@ -1060,7 +1060,7 @@ jobs:
           KERNEL_CONFIG="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.config"
           KERNEL_RELEASE="$ROOTFS/usr/share/kernel/postmarketos-samsung-i9500/kernel.release"
           SYSTEM_MAP="$ROOTFS/boot/System.map-postmarketos-samsung-i9500"
-          KERNEL_MODULES="$ROOTFS/usr/lib/modules"
+          KERNEL_MODULES_ROOT="$ROOTFS/usr/lib/modules"
           echo "=== Verifying rebuilt kmod has no OpenSSL DT_NEEDED dependency ==="
           KMOD_BIN="$ROOTFS/usr/bin/kmod"
           KMOD_LIB="$ROOTFS/usr/lib/libkmod.so.2"
@@ -1149,11 +1149,20 @@ jobs:
           require_nonempty_file "$KERNEL_CONFIG"
           require_nonempty_file "$KERNEL_RELEASE"
           require_nonempty_file "$SYSTEM_MAP"
-          if [ ! -d "$KERNEL_MODULES" ]; then
-            echo "ERROR: kernel modules directory is missing: $KERNEL_MODULES"
-            ls -la "$ROOTFS/usr/lib" || true
+          KERNEL_RELEASE_VALUE="$(tr -d '\\r\\n' < "$KERNEL_RELEASE")"
+          if [ -z "$KERNEL_RELEASE_VALUE" ] || [[ "$KERNEL_RELEASE_VALUE" == */* ]]; then
+            echo "ERROR: invalid kernel release value in $KERNEL_RELEASE: [$KERNEL_RELEASE_VALUE]"
+            cat "$KERNEL_RELEASE"
             exit 1
           fi
+          KERNEL_MODULES="$KERNEL_MODULES_ROOT/$KERNEL_RELEASE_VALUE"
+          if [ ! -d "$KERNEL_MODULES" ]; then
+            echo "ERROR: versioned kernel modules directory is missing: $KERNEL_MODULES"
+            echo "Kernel release: $KERNEL_RELEASE_VALUE"
+            find "$KERNEL_MODULES_ROOT" -maxdepth 2 -mindepth 1 -printf '%y %p\\n' 2>/dev/null | sort || true
+            exit 1
+          fi
+          echo "Using versioned kernel modules directory: $KERNEL_MODULES"
           for option in \
             CONFIG_ARCH_EXYNOS5=y \
             CONFIG_SOC_EXYNOS5410=y \
@@ -1195,7 +1204,6 @@ jobs:
             grep -n -i fuse "$KERNEL_MODULES/modules.dep" || true
             exit 1
           }
-          KERNEL_RELEASE_VALUE="$(cat "$KERNEL_RELEASE")"
           grep -aFq "$KERNEL_RELEASE_VALUE" "$FUSE_MODULE" || {
             echo "ERROR: fuse.ko does not contain the expected kernel vermagic $KERNEL_RELEASE_VALUE"
             strings "$FUSE_MODULE" | grep -E 'vermagic|3\.4\.' || true
@@ -1229,7 +1237,10 @@ jobs:
           sudo install -m 0644 "$KERNEL_RELEASE" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/kernel.release"
           sudo install -m 0644 "$SYSTEM_MAP" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/System.map"
           # Keep module symlinks, modes and timestamps, but not root ownership.
-          sudo cp -a --no-preserve=ownership "$KERNEL_MODULES" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
+          # Export the complete modules root (including the release-named
+          # subdirectory), while validation above targets this kernel's exact
+          # release directory where modules.dep is generated.
+          sudo cp -a --no-preserve=ownership "$KERNEL_MODULES_ROOT" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
           sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/pmos-initramfs-artifact/kernel"
           test -d "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/modules"
           test -s "$RUNNER_TEMP/pmos-initramfs-artifact/kernel/vmlinuz"
