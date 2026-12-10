@@ -612,7 +612,10 @@ format/wipe/partition-table operations and RECOVERY writes.
 CI static/syntax validation of the installer passed in
 [#359](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48575567190).
 The full build/package job [#267](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48575698434)
-is still running. Source and CI checks are not the same as testing the ZIP
+was superseded while the ZIP64 size handling was corrected. The current
+full build/package job is [#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314).
+The installer static/syntax and kernel audit checks also passed in
+[#361](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473396). Source and CI checks are not the same as testing the ZIP
 inside the handset's exact TWRP build. No phone installation is authorized or
 performed by CI. Per-line red coloring is not guaranteed by the standard
 recovery ui_print protocol; failures are prominently marked !!! ERROR !!!
