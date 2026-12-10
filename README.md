@@ -1,7 +1,7 @@
 # postmarketOS on Samsung Galaxy S4 GT-I9500
 
 **Project status: experimental bring-up — updated 2026-12-10**  
-**Active branch:** `experiment/boot-image-size-fit`  
+**Active branch:** `release/firstboot-clean-artifact`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
 > **NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.** The latest full KDE Plasma Desktop X11 build is #257 and completed successfully. Its exact uploaded artifact was independently downloaded and audited in [audit #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507); all audit steps passed. No successful postmarketOS boot on the physical GT-I9500 has been confirmed. No successful postmarketOS boot on the physical GT-I9500 has been confirmed.
@@ -609,7 +609,10 @@ The package builder disables ZIP64 and fails if the compressed rootfs payload
 or final ZIP reaches 4 GiB. Static tests check shell syntax and prohibit
 format/wipe/partition-table operations and RECOVERY writes.
 
-Status boundary: source and CI checks are not the same as testing the ZIP
+CI static/syntax validation of the installer passed in
+[#359](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48575567190).
+The full build/package job [#267](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48575698434)
+is still running. Source and CI checks are not the same as testing the ZIP
 inside the handset's exact TWRP build. No phone installation is authorized or
 performed by CI. Per-line red coloring is not guaranteed by the standard
 recovery ui_print protocol; failures are prominently marked !!! ERROR !!!
