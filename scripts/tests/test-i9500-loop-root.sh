@@ -106,20 +106,20 @@ printf 'pmos.rootfs=userdata\n' > "$WORK/cmdline"
 # Dynamic production-style discovery: sysfs PARTNAME=USERDATA must select DEVNAME,
 # independent of the eMMC enumeration number. Use a symlink to a real loop block
 # device as the synthetic /dev node; no phone device is accessed.
-printf 'MAJOR=7\\nMINOR=0\\nDEVNAME=userdata-test-node\\nDEVTYPE=partition\\nPARTN=4\\nPARTNAME=USERDATA\\n' > "$WORK/sys-class-block/mmcblk7p4/uevent"
+printf 'MAJOR=7\nMINOR=0\nDEVNAME=userdata-test-node\nDEVTYPE=partition\nPARTN=4\nPARTNAME=USERDATA\n' > "$WORK/sys-class-block/mmcblk7p4/uevent"
 ln -s "$OUTER_LOOP" "$WORK/fake-dev/userdata-test-node"
 seed_userdata "$WORK/rootfs.img" no
-env \\
-  PATH="$PATH" \\
-  PMOS_LOOPROOT_TEST_MODE=1 \\
-  PMOS_LOOPROOT_CMDLINE_FILE="$WORK/cmdline" \\
-  PMOS_LOOPROOT_SYS_CLASS_BLOCK_ROOT="$WORK/sys-class-block" \\
-  PMOS_LOOPROOT_DEV_ROOT="$WORK/fake-dev" \\
-  PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \\
-  PMOS_LOOPROOT_STATE_FILE="$WORK/state" \\
-  PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \\
-  PMOS_LOOPROOT_WAIT_SECONDS=0 \\
-  PMOS_BOOTLOG_TEST_DIR="$WORK/bootlog" \\
+env \
+  PATH="$PATH" \
+  PMOS_LOOPROOT_TEST_MODE=1 \
+  PMOS_LOOPROOT_CMDLINE_FILE="$WORK/cmdline" \
+  PMOS_LOOPROOT_SYS_CLASS_BLOCK_ROOT="$WORK/sys-class-block" \
+  PMOS_LOOPROOT_DEV_ROOT="$WORK/fake-dev" \
+  PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \
+  PMOS_LOOPROOT_STATE_FILE="$WORK/state" \
+  PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \
+  PMOS_LOOPROOT_WAIT_SECONDS=0 \
+  PMOS_BOOTLOG_TEST_DIR="$WORK/bootlog" \
   sh "$HOOK"
 read -r recorded_mount INNER_LOOP < "$WORK/state"
 [[ -b "$INNER_LOOP" ]]
@@ -131,18 +131,18 @@ echo "PASS: dynamic USERDATA discovery follows sysfs PARTNAME/DEVNAME, not mmcbl
 
 # Duplicate USERDATA metadata is ambiguous and must fail closed.
 mkdir -p "$WORK/sys-class-block/mmcblk8p4"
-printf 'DEVNAME=second-userdata\\nPARTNAME=USERDATA\\n' > "$WORK/sys-class-block/mmcblk8p4/uevent"
+printf 'DEVNAME=second-userdata\nPARTNAME=USERDATA\n' > "$WORK/sys-class-block/mmcblk8p4/uevent"
 status=0
-env \\
-  PMOS_LOOPROOT_TEST_MODE=1 \\
-  PMOS_LOOPROOT_CMDLINE_FILE="$WORK/cmdline" \\
-  PMOS_LOOPROOT_SYS_CLASS_BLOCK_ROOT="$WORK/sys-class-block" \\
-  PMOS_LOOPROOT_DEV_ROOT="$WORK/fake-dev" \\
-  PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \\
-  PMOS_LOOPROOT_STATE_FILE="$WORK/state" \\
-  PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \\
-  PMOS_LOOPROOT_WAIT_SECONDS=0 \\
-  PMOS_BOOTLOG_TEST_DIR="$WORK/bootlog" \\
+env \
+  PMOS_LOOPROOT_TEST_MODE=1 \
+  PMOS_LOOPROOT_CMDLINE_FILE="$WORK/cmdline" \
+  PMOS_LOOPROOT_SYS_CLASS_BLOCK_ROOT="$WORK/sys-class-block" \
+  PMOS_LOOPROOT_DEV_ROOT="$WORK/fake-dev" \
+  PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \
+  PMOS_LOOPROOT_STATE_FILE="$WORK/state" \
+  PMOS_LOOPROOT_ERROR_FILE="$WORK/error" \
+  PMOS_LOOPROOT_WAIT_SECONDS=0 \
+  PMOS_BOOTLOG_TEST_DIR="$WORK/bootlog" \
   sh "$HOOK" || status=$?
 [[ "$status" -eq 1 ]]
 grep -Fq "exactly one USERDATA block device" "$WORK/error"
