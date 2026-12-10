@@ -69,8 +69,70 @@ require_config CONFIG_RD_GZIP
 require_config CONFIG_RD_LZMA
 require_config CONFIG_VT
 require_config CONFIG_FB
+require_config CONFIG_INPUT_EVDEV
 require_config CONFIG_TOUCHSCREEN_SYNAPTICS_I2C_RMI
 require_config CONFIG_KEYBOARD_CYPRESS_TOUCH
+
+# Samsung's Exynos5410 sensor hub (SSP) exposes sensor data through Linux
+# input devices and requires its firmware to be available from built-in fw.
+for option in \
+  CONFIG_SENSORS_SYSFS \
+  CONFIG_SENSORS_SSP \
+  CONFIG_SENSORS_SSP_K330 \
+  CONFIG_SENSORS_SSP_AK8963C \
+  CONFIG_SENSORS_SSP_CM3323 \
+  CONFIG_SENSORS_SSP_MAX88920 \
+  CONFIG_SENSORS_SSP_BMP182 \
+  CONFIG_SENSORS_SSP_SHTC1 \
+  CONFIG_SENSORS_SSP_ATUC128L5HAR \
+  CONFIG_SENSORS_SSP_SENSORHUB \
+  CONFIG_FIRMWARE_IN_KERNEL; do
+  require_config "$option"
+done
+
+SENSOR_BOARD="arch/arm/mach-exynos/board-universal5410-sensor.c"
+SENSOR_MAKEFILE="arch/arm/mach-exynos/Makefile"
+SENSOR_HUB_DRIVER="drivers/sensorhub/ssp_dev.c"
+SENSOR_INPUT_DRIVER="drivers/sensorhub/ssp_input.c"
+SENSOR_FIRMWARE_DRIVER="drivers/sensorhub/ssp_firmware.c"
+for file in "$SENSOR_BOARD" "$SENSOR_MAKEFILE" "$SENSOR_HUB_DRIVER" \
+  "$SENSOR_INPUT_DRIVER" "$SENSOR_FIRMWARE_DRIVER" \
+  firmware/ssp.fw.ihex firmware/ssp_crashed.fw.ihex; do
+  [[ -s "$file" ]] || {
+    echo "ERROR: required GT-I9500 sensor-hub source/firmware is missing: $file"
+    exit 1
+  }
+done
+
+grep -Fq 'board-universal5410-sensor.o' "$SENSOR_MAKEFILE" || {
+  echo "ERROR: UNIVERSAL5410 sensor board source is not built"
+  exit 1
+}
+grep -Fq 'exynos5_universal5410_sensor_init();' arch/arm/mach-exynos/mach-universal5410.c || {
+  echo "ERROR: UNIVERSAL5410 machine init does not register sensor devices"
+  exit 1
+}
+for sensor in accelerometer_sensor gyro_sensor pressure_sensor light_sensor proximity_sensor; do
+  grep -Fq "\"$sensor\"" "$SENSOR_INPUT_DRIVER" || {
+    echo "ERROR: SSP Linux input device is missing: $sensor"
+    exit 1
+  }
+done
+grep -Fq '#define BL_FW_NAME "ssp.fw"' "$SENSOR_FIRMWARE_DRIVER" || {
+  echo "ERROR: SSP driver firmware name changed; review firmware packaging"
+  exit 1
+}
+grep -Fq 'fw-shipped-$(CONFIG_SENSORS_SSP) += ssp.fw' firmware/Makefile || {
+  echo "ERROR: SSP firmware is not declared for built-in firmware packaging"
+  exit 1
+}
+grep -Fq 'fw-shipped-$(CONFIG_SENSORS_SSP) += ssp_crashed.fw' firmware/Makefile || {
+  echo "ERROR: SSP crash-recovery firmware is not declared for built-in firmware packaging"
+  exit 1
+}
+echo "PASS: GT-I9500 SSP sensor hub, input devices and built-in firmware wiring."
+echo "NOTE: SSP exposes legacy Linux input/sysfs interfaces, not the standard IIO ABI."
+
 require_config CONFIG_LCD_MIPI_S6E8FA0
 require_config CONFIG_BCM4335
 
