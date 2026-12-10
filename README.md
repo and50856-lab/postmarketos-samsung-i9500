@@ -230,3 +230,21 @@ It temporarily enables the accelerometer if needed, reads synchronized frames an
 Do not describe the project as a usable/bootable Linux desktop until the actual handset demonstrates kernel handoff, initramfs execution, safe USERDATA/rootfs discovery, ext4 mount and switch_root, framebuffer/Xorg, touchscreen and pointer, stable Plasma X11, basic power/storage/thermal behavior and the claimed audio/network/sensor features.
 
 **Current release status: NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.**
+
+
+## CI follow-up checked on 2026-12-10
+
+The workflow runs associated with the full-image trigger commit
+`7a97c7bbcc346de329f921fffb9110baa9232013` were inspected: #254 full Plasma
+build, #258 pmbootstrap validation, #64 APKBUILD validation and #297 kernel
+source audit all completed successfully. The later collector/documentation
+commit `2ab75844369059972caa3d13abc5af71e1683026` triggered kernel source
+audit #309, which also passed its initramfs pruning/MR 5920, kernel source and
+defconfig, SSP EVDEV, Synaptics touchscreen and safe sensor parser steps.
+Collector check #3 passed its PowerShell parser/safety validation.
+
+#309 is a source audit, not a full Plasma image. The latest documented full
+Plasma artifact remains #254. Exact artifact audit #12 passed its full job,
+including rootfs/checksum inspection, initramfs inspection, dependency/hook
+provenance and disposable host loop-root tests. None of these CI results
+proves a physical boot.
