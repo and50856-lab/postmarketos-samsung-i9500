@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - experiment/boot-image-size-fit
+      - release/firstboot-clean-artifact
     paths:
       - "scripts/build-debug-initramfs.sh"
       - "kernel/config-postmarketos.fragment"
       - "scripts/build-android-boot-image.py"
       - "scripts/verify-gt-i9500-boot-handoff.py"
       - ".github/workflows/early-userspace.yml"
+      - "tests/test-diagnostic-xz-crc32.py"
 
 permissions:
   actions: read
@@ -75,6 +76,11 @@ jobs:
               apk add --no-cache apk-tools cpio xz file
               sh /workspace/scripts/build-debug-initramfs.sh /work/pmos-artifact/kernel /work/early-userspace-work /work/early-userspace-output
             '
+
+      - name: Independently verify XZ CRC32 stream header and payload
+        run: |
+          set -euo pipefail
+          python3 tests/test-diagnostic-xz-crc32.py "$RUNNER_TEMP/early-userspace-output/initramfs.cpio.xz"
 
       - name: Assemble and statically verify standalone Android diagnostic boot image
         run: |
