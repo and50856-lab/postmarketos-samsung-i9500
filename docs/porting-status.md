@@ -20,7 +20,7 @@ Samsung Galaxy S4 GT-I9500 (ja3gxx / universal5410, Exynos 5410), ARMv7
 - Kernel source audit [#330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160): **success**.
 - Previous full Plasma build [#254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323): success; exact artifact audit [#12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230) passed for #254 only.
 
-**Important distinction:** #257 is the latest full build and its exact uploaded artifact passed independent audit [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507). Audit #12 applies to #254 only. #261 is not a second full Plasma image.
+**Important distinction:** #257 is the latest full build. Its exact uploaded artifact passed independent audits [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507) and [#14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761); #14 also corrected the MR 5920 fstab-guard matcher. Audit #12 applies to #254 only. #261 is not a second full Plasma image.
 
 ### #257 build facts from its successful job log
 
@@ -199,6 +199,7 @@ and packaging checks, not target-initramfs runtime or physical boot proof.
 - [Kernel source audit #330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160): **success**.
 - [pmbootstrap validation #261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395): **success**; package/kernel/rootfs/initramfs validation, not a full Plasma image.
 - [Full Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213): **success**; latest full image, artifacts uploaded.
-- [Exact-artifact audit #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507): **success**; downloaded and inspected the exact #257 ZIP, all audit steps passed. Full findings: [audit report](plasma-artifact-audit-257-2026-12-10.md).
+- [Exact-artifact audit #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507): **success**; exact #257 ZIP checks passed.
+- [Corrected exact-artifact audit #14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761): **success**; repeated all checks and confirmed the non-empty-fstab guard skips the legacy boot-partition wait. Full findings: [audit report](plasma-artifact-audit-257-2026-12-10.md).
 
 The successful host test proves the discovery algorithm against synthetic sysfs and loop-backed filesystems only. It does not prove that the target initramfs runs the hook at the right stage, that the real kernel exposes the same metadata at that time, or that the phone boots. No handset partition was modified.
