@@ -19,12 +19,12 @@ jobs:
     steps:
       - name: Check out repository audit scripts and documentation
         uses: actions/checkout@v4
-      - name: Download the exact successful Plasma artifact #233
+      - name: Download the exact successful Plasma artifact #253
         uses: actions/download-artifact@v4
         with:
           name: gt-i9500-plasma-desktop-v2412-boot-assets
           path: ${{ runner.temp }}/plasma-artifact
-          run-id: 48359655980
+          run-id: 48505824246
           github-token: ${{ github.token }}
       - name: Install filesystem inspection tools
         run: |
@@ -212,7 +212,7 @@ jobs:
           cp "$A/BUILD-MANIFEST.txt" "$REPORT/"
           cp "$A/boot/boot-image-manifest.json" "$REPORT/"
           {
-            echo "Audit target: run 233 / artifact 16314353617"
+            echo "Audit target: run 253 / artifact 16384747747"
             echo "Repository branch: experiment/boot-image-size-fit"
             echo "All artifact SHA256SUMS entries passed."
             echo "Rootfs tar gzip integrity passed; package database inspected."
