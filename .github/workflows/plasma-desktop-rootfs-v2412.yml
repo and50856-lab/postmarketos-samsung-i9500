@@ -261,6 +261,9 @@ jobs:
           set -euo pipefail
           PMAPORTS_V2412_REV=6dbd3e3aa1e29b3ad11465eb713f17c082b3c998
           PMAPORTS_CHANNELS_REV=d9db1721a4bd6b515e71e60d46300698dc6bcb24
+          # channels.cfg maps v24.12 to Alpine 3.21-stable. Pin the exact
+          # Alpine aports mirror commit used for the kmod APKBUILD and files.
+          ALPINE_APORTS_COMMIT=72d3c0c786a88a31a62cecf20379a47242a4dbf3
           git clone --depth=1 --branch v24.12 https://gitlab.nura.eco/nura/pmaports.git "$RUNNER_TEMP/pmaports"
           test "$(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)" = "$PMAPORTS_V2412_REV"
           # Keep usr-merge (/lib -> /usr/lib), but do NOT enable bin-merge.
