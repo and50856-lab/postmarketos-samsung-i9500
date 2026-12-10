@@ -4050,8 +4050,9 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
   source at either exact build commit: line 204 in #54 is an init-file-list
   grep; line 204 in #57 is the CPIO-to-XZ pipeline. Neither performs CRC64.
   Therefore classify #54/#57 as untested, not as known-unbootable.
-- README.md on main is still the old December 3 snapshot. A short pointer to
-  this active branch and its current One UI 1.1 status is being added.
+- README.md on main now contains a short pointer to this active branch and
+  identifies the current One UI 1.1 firmware; the detailed live status remains
+  on this experiment branch.
 - Full Plasma build #253 remains in progress at the time of this note:
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505824246
   The source-level versioned-module-path fix is present in commit ce9698f;
