@@ -202,6 +202,7 @@ No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier e
 - [Boot-loop analysis](docs/boot-loop-analysis-2026-12-07.md)
 - [Boot image size investigation](docs/boot-image-size-fit.md) — historical experiments; current #254 numbers above take precedence.
 - [CI artifact inventory](docs/ci-artifact-inventory.md)
+- [Archived detailed handoff](docs/history/Readme-handoff-legacy-2026-12-10.txt) — preserved for historical investigation; its dated status snapshots are superseded.
 - [postmarketOS porting status](docs/porting-status.md) — update in progress; README is the current status source.
 
 ## 10. Release criteria
