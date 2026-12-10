@@ -376,3 +376,38 @@ comment-only false positives. Kernel audit #245 passed.
 The v24.12 Plasma build #227 and edge pmbootstrap validation #240 are the
 current runs. The earlier #225/#226 builds were cancelled/superseded during
 this correction; no new Plasma artifact is available yet.
+
+
+
+## Live handset audit update — 2026-12-10
+
+The following device facts were measured after booting the current community One UI 1.1 Android 9 Pie V5.1 port; they supersede earlier LineageOS-era observations where re-measured. Full command history and hashes are in [device-audit-oneui-2026-12-10.md](device-audit-oneui-2026-12-10.md).
+
+- Live BOOT by-name target: `/dev/block/mmcblk0p9`, 8,388,608 bytes.
+- Live RECOVERY by-name target: `/dev/block/mmcblk0p10`, 8,388,608 bytes.
+- Live USERDATA by-name target: `/dev/block/mmcblk0p21`, 9,604,956,160 bytes, start sector 12,009,472.
+- Whole eMMC: 30,773,344 sectors × 512 bytes.
+- USERDATA mounted ext4 rw at `/data`; `ro.crypto.state=unencrypted`; 6.6 GiB free by `df -h`. `/data/pmos-root.ext4` did not exist.
+- #254 rootfs image is 5,167,382,528 bytes (~4.81 GiB), nominally fitting the reported free space with ~1.8 GiB remaining. This is arithmetic, not a safe-staging guarantee.
+- Current kernel: Linux 3.4.113-gaa57b6327ea, build #27, ARMv7. Its release suffix matches the pinned source commit prefix aa57b6327ea; this does not prove identical binary/configuration.
+- ADB shell is uid 0; `su` executable is absent. `ro.crypto.state=unencrypted`; boot-lock/verified-boot properties are empty and must not be interpreted as unlocked.
+- microSD `/dev/block/mmcblk1p1`, FAT32/vfat, UUID `446A-A38F`, ~29.1 GiB. Final mount `/mnt/media_rw/446A-A38F` is confirmed read-only; 27 GiB free.
+
+### Current One UI backups — SHA256 verified
+
+The user explicitly approved writing these backup files to the removable SD. Each file was copied from its live block partition with `dd bs=4096`, synced, and its SHA256 matched the source block device exactly.
+
+| File | Source | Size | SHA256 |
+|---|---|---:|---|
+| `I9500_BACKUP/BOOT-OneUI.img` | `/dev/block/mmcblk0p9` | 8,388,608 | `5756be8f905cbcd23d404addbc03e5a373e245b96d07a9664ef8cb2cb6c563f8` |
+| `I9500_BACKUP/RECOVERY-OneUI.img` | `/dev/block/mmcblk0p10` | 8,388,608 | `5b369d727fac00848b0d500bfb9d912726dd3b304f1257c22a845ad32cce361d` |
+
+The old LineageOS-era `BOOT.img` was verified by hash `e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45` before deletion. The old `RECOVERY.img` hash matched the live RECOVERY partition; the copy was recreated under the OneUI-specific filename. Backup integrity is proven; restore mechanics are not. No restore was tested.
+
+No eMMC partition was written by these backup operations. Only files on the removable SD were created/deleted, and the SD was returned to read-only mode.
+
+### Status boundary
+
+These fresh measurements confirm current One UI partition geometry and available USERDATA space. They do not establish that #254 boots, that its initramfs successfully mounts the current USERDATA filesystem, or that the saved images can be restored through a tested recovery path. No physical postmarketOS boot has succeeded; no image is approved for flashing.
+
+The active project README and porting status contain the current build facts and engineering sequence. The latest known full Plasma image remains #254 in the documented record; newer branch Actions must be inspected before treating that as the latest available build. Package validation, source audits, diagnostic artifacts and exact-artifact audits must not be mislabeled as a newer full Plasma image.
