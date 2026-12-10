@@ -4,6 +4,7 @@ Last reviewed: **2026-12-10 (after live One UI audit)**
 Active branch: `experiment/boot-image-size-fit`  
 Canonical overview: [README](../README.md)  
 Fresh handset evidence: [One UI device audit](device-audit-oneui-2026-12-10.md)
+Boot handoff source review: [GT-I9500 boot handoff review](boot-handoff-review-2026-12-10.md)
 
 ## Target
 
@@ -119,6 +120,10 @@ The #254 rootfs image is 5,167,382,528 bytes (~4.81 GiB); compared to 6.6 GiB fr
 These are verified raw copies, not a tested restore procedure. No PC/Odin/TWRP restoration flow has yet been demonstrated.
 
 See [complete One UI audit and PowerShell/ADB command log](device-audit-oneui-2026-12-10.md) for all observations, paths, exact commands and caveats.
+
+## Boot handoff review — 2026-12-10
+
+The new [static boot handoff review](boot-handoff-review-2026-12-10.md) checked the exact #257 artifact against the pinned Exynos5410 kernel source and the saved One UI BOOT header. The source selects UNIVERSAL5410 machine type 9999 with ATAG offset 0x100; the candidate config enables the matching board support and XZ initrd decoder. Header geometry matches the saved One UI image. **This still does not prove the bootloader's actual r1/r2 values, ATAG contents, memory map, kernel/ramdisk load addresses at runtime, or acceptance of the candidate image.** The review adds a read-only ADB probe for current-kernel machine/memory diagnostics. No handset writes or boot test occurred.
 
 ## Latest One UI boot/ramdisk and USERDATA follow-up — 2026-12-10
 
