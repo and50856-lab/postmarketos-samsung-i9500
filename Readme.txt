@@ -4,7 +4,10 @@ Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
 CURRENT VERIFIED STATUS (updated 2026-12-10; section 80 is latest)
 - Active branch: experiment/boot-image-size-fit.
-- Latest branch commit: 7ce5b7f551ed8aadd554aea552642bef22d5d395.
+- Latest technical/code commit: 7ce5b7f551ed8aadd554aea552642bef22d5d395.
+- Documentation refresh commits: 4c0da4d (README) and fd2bde7 (handoff).
+- Kernel source audit #279 is currently in progress because the README update
+  triggered the audit workflow; it is documentation-triggered and produces no artifact.
 - Exact target: postmarketOS v24.12 / Alpine v3.21 / OpenRC, ARMv7 hard-float,
   with KDE Plasma Desktop X11 on Samsung Galaxy S4 GT-I9500 (ja3gxx).
   Not Plasma Mobile and not Nura UI-none.
