@@ -1,114 +1,113 @@
 # GT-I9500 device package
 
 Target: Samsung Galaxy S4 **GT-I9500** (ja3g/ja3gxx), Exynos 5410, ARMv7
-32-bit hard-float, 2 GiB RAM. This is not the Snapdragon GT-I9505.
+32-bit hard-float. This is not the Snapdragon GT-I9505.
 
-The active device package is
-`device/testing/device-samsung-i9500/APKBUILD`. It packages the deviceinfo,
-machine-info, fstab, and the opt-in USERDATA loop-root hooks. Its local
-package version is incremented through `pkgver` (currently 0.5-r0), following
-postmarketOS device-package packaging practice.
+The current package lives in `device/testing/device-samsung-i9500/`:
 
-## Device metadata and kernel
+- APKBUILD version: **0.5-r2**.
+- Runtime dependencies include `postmarketos-base`, `devicepkg-utils`,
+  `xrandr` and `xinput`.
+- Device metadata, machine-info, fstab and opt-in USERDATA loop-root hooks
+  are installed by the package.
+- The downstream kernel is exposed through the selectable
+  `device-samsung-i9500-kernel-downstream` subpackage.
 
-- `deviceinfo` uses the mandatory `deviceinfo_year=2013` field, ARMv7
-  architecture, the observed 2048-byte Android boot page size and legacy
-  kernel/ramdisk load offsets.
-- `deviceinfo_create_initfs_extra=false` keeps the root-discovery hook in the
-  single Android boot ramdisk.
-- The selected kernel source is pinned to
-  `david921518/exynos5410_android_kernel_samsung_exynos5410`,
-  commit `aa57b6327ea617be33c9f14007fa6acde2a53469`, Linux 3.4.113.
-- The kernel config fragment enables devtmpfs, procfs, sysfs, tmpfs, VT and
-  framebuffer console, VFAT, ext4, loop devices, and LZMA initramfs support.
-  The build checks these options in both the package and standalone kernel
-  workflows.
+## Current target and build
 
-## Root filesystem and initramfs
+The project target is postmarketOS v24.12 / Alpine v3.21 / OpenRC,
+ARMv7 hard-float, with **KDE Plasma Desktop X11**. It is not Plasma Mobile
+and not Nura UI-none.
 
-The device fstab contains a non-root tmpfs `/tmp` entry. This intentionally
-keeps the v24.12 initramfs from entering its empty-fstab fallback that waits
-for a separate `pmOS_boot` partition when the kernel/initramfs are loaded
-from Android BOOT.
+The latest full Plasma artifact is build [#254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323).
+Its exact contents passed [independent audit #12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230).
+The rootfs contains Plasma Desktop, Plasma Workspace X11, KWin, Xorg,
+`xrandr`, `xinput`, `startplasma-x11`, `kwin_x11`, Xorg fbdev and
+libinput drivers. This is static package/file evidence only.
 
-The USERDATA rootfs flow is opt-in only. The hook activates only when the
-kernel command line contains `pmos.rootfs=userdata`; otherwise it does not
-mount USERDATA or create a loop device. It uses the device-verified
-`/dev/mmcblk0p21` USERDATA partition, expects
-`/mnt/pmos-userdata/pmos-root.ext4`, checks the ext4 type and
-`pmOS_root` label, attaches it with `losetup`, and verifies that
-`blkid --label pmOS_root` resolves to that loop device.
+Separate successful checks:
+- [pmbootstrap validation #258](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909333);
+- [APKBUILD validation #64](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909477);
+- [kernel source audit #297](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909313).
 
-Before `switch_root`, the cleanup hook makes the mount tree private and uses
-util-linux `mount --move` to preserve the USERDATA mount below
-`/sysroot/.pmos-userdata`. The initramfs package is locally patched to
-depend explicitly on `losetup`, `mount`, and `umount`; the pruning audit
-requires their executables and the libmount/libuuid runtime libraries.
+## Kernel baseline
 
-Boot logging is best-effort. The hook scans only MMC devices whose sysfs
-`removable` flag is `1`, waits briefly for removable media enumeration on
-the first log event, and writes to a VFAT partition if one is available. It
-never selects a non-removable eMMC partition for logs. This logger can write
-to removable microSD even when loop-root activation is not requested.
+- Source repository:
+  https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410
+- Branch: `cm-14.1-phonas`
+- Pinned commit: `aa57b6327ea617be33c9f14007fa6acde2a53469`
+- Kernel release: Linux 3.4.113, Samsung downstream.
+- The source/configuration audit confirms board-specific Exynos5410,
+  framebuffer, Synaptics RMI touchscreen, Cypress touchkeys and Samsung
+  SSP sensor-hub paths. This does not prove that the kernel boots or that
+  the same binary is currently running under One UI.
 
-## Verified CI milestones
+## USERDATA rootfs and initramfs
 
-- Latest complete pmbootstrap validation #224 passed: ARMv7 kernel, Nura edge
-  UI-none rootfs, XZ initramfs, ext4 rootfs image, both legacy Android boot
-  images and static packaging checks. Artifact #16042493471; 6,363,136-byte
-  boot images with 2,025,472 bytes of BOOT-partition margin.
-- Kernel source audit #228 passed against the immutable Exynos5410 source
-  commit; it was audit-only and produced no new artifact.
-- USERDATA loop-root integration workflow #24 passed on the CI host with
-  nested ext4/loop devices, cleanup, failure paths and removable-only logging.
-  This is not a test on the handset's kernel.
-- Plasma X11 QEMU/Xvfb probe #17 passed with 479 ARMv7/OpenRC packages. This
-  does not validate the GT-I9500 framebuffer, PowerVR GPU or touchscreen.
-- Historical diagnostic image #24 passed static packaging checks but its
-  physical test caused a reboot loop. The current XZ diagnostic builder
-  filename mismatch is corrected in the audit commit; a fresh CI run is
-  required to validate the updated diagnostic bundle.
-- The 2026-12-03 TWRP audit summary records the p21 ext4 feature set; see
-  [the read-only device audit](../docs/device-audit.md). The raw terminal
-  transcript is not present in the current file set.
+The Android legacy boot image carries kernel and initramfs. The production
+#254 boot command line contains `pmos.rootfs=userdata`, enabling the
+device-specific pre-root hook. It expects USERDATA at
+`/dev/mmcblk0p21` and the root image at
+`/data/pmos-root.ext4`, mounted in initramfs before the image is attached
+as a loop device with ext4 label `pmOS_root`.
 
+The hook is opt-in; without the explicit command-line token it remains inert.
+The cleanup hook moves the USERDATA mount below `/sysroot` before
+`switch_root`. The exact #254 initramfs contains the required utilities,
+libraries and hook files. Both hook hashes match the APKBUILD source, and
+host-side integration tests cover normal and failure paths.
 
-See [the CI artifact inventory](../docs/ci-artifact-inventory.md) and
-[porting status](../docs/porting-status.md) for run links and artifact details.
+The fstab contains a non-comment `tmpfs /tmp` entry. The actual extracted
+initramfs includes the MR 5920 guard that calls `wait_boot_partition` only
+when fstab is effectively empty. The #12 JSON detector incorrectly reports
+the guard absent because it matches an older code spelling; see
+[porting status](../docs/porting-status.md).
 
-## Physical test status and safety
+**Important:** p21 and the 8 MiB BOOT size come from historical device
+observations made before the current One UI 1.1 state was re-audited. Verify
+the live partition map, filesystem, free space, encryption and BOOT geometry
+read-only before any physical test.
 
-BUILD #91 and diagnostic image #24 were physically attempted and both caused
-reboot loops; neither produced a confirmed successful postmarketOS userspace.
-The diagnostic image #24 did not mount USERDATA or invoke the production
-loop-root hook, so the USERDATA hook cannot explain both failures. BOOT p9 was
-restored after the attempts and its hash matched the original backup. The
-precise reboot-loop cause remains unknown.
+## Input, cursor and sensors
 
-No successful postmarketOS boot is confirmed. No CI workflow flashes or
-writes handset partitions. The USERDATA hook has only been exercised in host
-integration tests; it has not been run on the phone. Do not format, erase,
-or flash BOOT, RECOVERY, USERDATA, or any other partition without separate
-explicit authorization. Preserve the original backups, LineageOS and TWRP.
+The Synaptics source audit confirms a direct touchscreen ABI:
+`sec_touchscreen`, `INPUT_PROP_DIRECT`, `BTN_TOUCH`,
+`BTN_TOOL_FINGER`, `ABS_MT_POSITION_X/Y`, board range 1080×1920.
+The rootfs includes Xorg libinput and cursor assets. Live calibration,
+pointer/cursor behavior and touchkey operation remain untested.
 
-## Official references
+The SSP source audit confirms `accelerometer_sensor` emits calibrated
+`REL_X/Y/Z`; `REL_DIAL` and `REL_MISC` are timestamp words. The kernel
+config has no `CONFIG_IIO`, so automatic rotation is **not implemented**.
+A safe diagnostic reader is provided at
+`scripts/i9500-ssp-sensor-dump.py` and must only be run after a successful
+postmarketOS boot. Measure the actual axis transform before writing an X11
+rotation service.
 
-- [postmarketOS deviceinfo reference](https://wiki.postmarketos.org/wiki/Deviceinfo_reference)
-- [postmarketOS mkinitfs 2.0 and hook/compression notes](https://postmarketos.org/edge/2023/03/09/mkinitfs-2.0/)
-- [Alpine v3.21 ARMv7 util-linux package split](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/util-linux-misc)
-- [Alpine v3.21 ARMv7 losetup package](https://pkgs.alpinelinux.org/package/v3.21/main/armv7/losetup)
-- [util-linux mount manual](https://man7.org/linux/man-pages/man8/mount.8.html)
+`xrandr` and `xinput` are control utilities, not an auto-rotation daemon.
+The experimental Xorg fbdev configuration in
+`docs/xorg-i9500-fbdev-test.conf` is intentionally not installed until a
+successful minimal boot confirms `/dev/fb0` and a usable mode.
 
-## Latest diagnostics and unresolved boot loop — 2026-12-07
+## Physical test and recovery status
 
-Kernel source audit #229, USERDATA loop-root tests #37 and diagnostic image
-#54 all passed CI. Diagnostic artifact #16050064099 is static-only and has
-not been physically boot-tested. It records current dmesg and previous
-`/proc/last_kmsg` when available, with optional removable FAT32 microSD
-logging; it does not mount/write eMMC, USERDATA, BOOT or RECOVERY.
+The user reports current firmware as community One UI 1.1 Android 9 Pie V5.1
+with TWRP 3.1.1-0. Earlier device observations were collected on LineageOS
+16.0 and are not proof of current One UI storage or kernel state.
 
-Build #91's physical test used the USERDATA loop-root image. Diagnostic #24
-did not mount USERDATA and also reboot-looped, so the production loop-root
-hook cannot be the common cause. The actual bootloader ATAG/register handoff
-and early kernel output remain unobserved. See
-[the boot-loop analysis](../docs/boot-loop-analysis-2026-12-07.md).
+The saved BOOT backup beginning SHA-256 `e397a269...` is from the
+LineageOS-era installation and must not be used to restore One UI. No
+successful postmarketOS boot is confirmed. The current build and audit
+workflows do not flash or write phone partitions.
+
+**Do not flash, format, repartition, erase or write to any handset partition
+without separate explicit user approval and a verified One UI-matched
+recovery plan.**
+
+## References
+
+- [Current project README](../README.md)
+- [Current porting status](../docs/porting-status.md)
+- [Plasma input/sensor audit](../docs/plasma-input-sensor-audit-2026-12-10.md)
+- [Board bring-up audit](../docs/board-bringup-audit.md)
+- [CI artifact inventory](../docs/ci-artifact-inventory.md)
