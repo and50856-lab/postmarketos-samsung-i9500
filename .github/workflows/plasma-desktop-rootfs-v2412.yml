@@ -1149,7 +1149,7 @@ jobs:
           require_nonempty_file "$KERNEL_CONFIG"
           require_nonempty_file "$KERNEL_RELEASE"
           require_nonempty_file "$SYSTEM_MAP"
-          KERNEL_RELEASE_VALUE="$(tr -d '\\r\\n' < "$KERNEL_RELEASE")"
+          KERNEL_RELEASE_VALUE="$(tr -d '\r\n' < "$KERNEL_RELEASE")"
           if [ -z "$KERNEL_RELEASE_VALUE" ] || [[ "$KERNEL_RELEASE_VALUE" == */* ]]; then
             echo "ERROR: invalid kernel release value in $KERNEL_RELEASE: [$KERNEL_RELEASE_VALUE]"
             cat "$KERNEL_RELEASE"
@@ -1159,7 +1159,7 @@ jobs:
           if [ ! -d "$KERNEL_MODULES" ]; then
             echo "ERROR: versioned kernel modules directory is missing: $KERNEL_MODULES"
             echo "Kernel release: $KERNEL_RELEASE_VALUE"
-            find "$KERNEL_MODULES_ROOT" -maxdepth 2 -mindepth 1 -printf '%y %p\\n' 2>/dev/null | sort || true
+            find "$KERNEL_MODULES_ROOT" -maxdepth 2 -mindepth 1 -printf '%y %p\n' 2>/dev/null | sort || true
             exit 1
           fi
           echo "Using versioned kernel modules directory: $KERNEL_MODULES"
