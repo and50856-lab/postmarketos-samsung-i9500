@@ -221,10 +221,17 @@ OS
 # Use a plain XZ stream here (no optional BCJ filter) for the standalone diagnostic.
 (
   cd "$ROOT"
-  find . -print | LC_ALL=C sort | cpio -o -H newc 2>/dev/null | xz -9e -c
+  find . -print | LC_ALL=C sort | cpio -o -H newc 2>/dev/null | xz --check=crc32 -9e -c
 ) > "$OUTPUT_DIR/initramfs.cpio.xz"
 
 xz -t "$OUTPUT_DIR/initramfs.cpio.xz"
+# Linux 3.4 XZ Embedded supports CRC32 or no check, but not CRC64.
+# XZ stream flags are bytes 6-7; the Check ID is the second flags byte.
+XZ_CHECK_ID="$(od -An -tu1 -j7 -N1 "$OUTPUT_DIR/initramfs.cpio.xz" | tr -d '[:space:]')"
+test "$XZ_CHECK_ID" = "1" || {
+  echo "ERROR: diagnostic XZ Check ID is $XZ_CHECK_ID; expected CRC32 (1)" >&2
+  exit 1
+}
 xz -dc "$OUTPUT_DIR/initramfs.cpio.xz" | cpio -it 2>/dev/null > "$WORK_DIR/initramfs-file-list.txt"
 grep -E "(^|/)init$" "$WORK_DIR/initramfs-file-list.txt"
 grep -E "(^|/)bin/busybox.static$" "$WORK_DIR/initramfs-file-list.txt"
