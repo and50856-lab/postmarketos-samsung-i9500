@@ -5,6 +5,9 @@ import argparse, hashlib, shutil, subprocess, tempfile, zipfile
 from pathlib import Path
 
 LIMIT = 0xFFFFFFFF
+# Python's default ZIP64_LIMIT is 2 GiB. This archive uses ZIP_STORED and
+# every entry/archive is explicitly bounded below the classic 4 GiB limit.
+zipfile.ZIP64_LIMIT = LIMIT
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
