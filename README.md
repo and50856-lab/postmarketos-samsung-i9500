@@ -354,3 +354,40 @@ Plasma artifact remains #254. Exact artifact audit #12 passed its full job,
 including rootfs/checksum inspection, initramfs inspection, dependency/hook
 provenance and disposable host loop-root tests. None of these CI results
 proves a physical boot.
+
+
+## 12. One UI ueventd and dynamic USERDATA discovery — 2026-12-10
+
+The remaining One UI ramdisk files were inspected on the PC from the verified BOOT backup.
+
+### What the ramdisk actually says
+
+- `ueventd.rc` contains generic subsystem handling and device/sysfs permission rules. It has no explicit rule naming `USERDATA` or creating a by-name link.
+- `ueventd.universal5410.rc` contains permissions for board-specific devices, including the SSP sensor hub, serial devices and selected eMMC nodes. It also has no explicit USERDATA by-name rule.
+- `default.prop` reports `ro.zygote=zygote32`, `ro.secure=0`, `ro.debuggable=1`, `ro.adb.secure=0`, and `ro.build.selinux=1`. These are properties of this One UI boot image; they do not establish postmarketOS behavior.
+- The previously inspected `init.rc` starts `/sbin/ueventd` during `early-init`.
+
+### Important distinction: Android ueventd versus postmarketOS initramfs
+
+The absence of an explicit rule in the two ueventd files does not mean Android cannot create the by-name link. Android's block-device handler has built-in behavior: it reads `PARTNAME` from the kernel uevent and creates a platform-device `by-name` symlink. The Android 9-era AOSP implementation is visible in `system/core/init/devices.cpp`: `get_block_device_symlinks()` uses the platform parent path and partition name, then creates the symlink during the block-device add event. This matches the observed One UI path `/dev/block/platform/dw_mmc.0/by-name/USERDATA`. See [AOSP Android init/devices.cpp](https://android.googlesource.com/platform/system/core/%2B/e323976e747c28b78b5e1be565317f500e0f5c06/init/devices.cpp).
+
+That Android behavior must not be assumed in postmarketOS. The audited postmarketOS initramfs uses its own mdev/udev device-node setup; it is not Android ueventd and does not automatically promise Android's `/dev/block/platform/.../by-name` directory layout. The pmaports initramfs implementation documents mdev setup and optional udev coldplug separately; see [postmarketOS initramfs source](https://gitlab.com/postmarketOS/pmaports/-/blob/sdm625-msm8953/main/postmarketos-initramfs/init_functions.sh) and [the upstream mdev-to-udev transition](https://git.mrlokop.dev/MRLokop/pmaports/commit/7c98127746598ece9137646f0bc2ef3e178480d1).
+
+### Correct direction for the USERDATA hook
+
+The hook must discover the partition from sysfs, not rely on either a fixed p21 number or an Android-only symlink:
+1. Scan `/sys/class/block/*/uevent` for exactly one `PARTNAME=USERDATA`.
+2. Read that entry's `DEVNAME`.
+3. Resolve the device node as `/dev/$DEVNAME` and require it to be a block device.
+4. Fail closed if no matching partition appears, its device node is absent after the bounded wait, or more than one USERDATA match exists.
+5. Keep the existing test-only explicit-device override for synthetic integration fixtures, but never use a hard-coded production fallback.
+
+The live One UI probe already confirms `PARTNAME=USERDATA`, `DEVNAME=mmcblk0p21` and the current Android by-name target. The sysfs discovery design is therefore grounded in the kernel's own partition metadata and avoids dependence on Android's ueventd-generated links.
+
+**Implementation status:** the repository hook has not yet been changed by this documentation update. It still defaults to `/dev/mmcblk0p21`. The dynamic sysfs resolver and corresponding tests remain a code task, not a completed fix.
+
+### Other remaining verification
+
+- BOOT and RECOVERY backups are hash-verified, but no restore procedure has been exercised.
+- The PowerShell extraction/hash report for the One UI BOOT kernel and ramdisk payloads remains pending.
+- No USERDATA rootfs has been copied to the phone; no eMMC write, format, flash or postmarketOS boot test has occurred.
