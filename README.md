@@ -3,7 +3,7 @@
 ## Current state — 2026-12-10
 
 Active development branch: `experiment/boot-image-size-fit`  
-Latest technical/code commit: `7ce5b7f551ed8aadd554aea552642bef22d5d395`. Documentation refresh commits: `4c0da4d` (README) and `fd2bde7` (handoff).
+Latest technical commit before the current CI correction: `7ce5b7f551ed8aadd554aea552642bef22d5d395`. The versioned-module-path correction is commit `ce9698f`; documentation refreshes follow it.
 
 **Target:** postmarketOS v24.12 / Alpine v3.21 / OpenRC, ARMv7 hard-float, with a real **KDE Plasma Desktop session on X11** for Samsung Galaxy S4 GT-I9500 (ja3gxx, Exynos 5410). This is **not Plasma Mobile** and **not Nura UI-none**. The repository remains an experimental development workspace, not a flashable release.
 
@@ -11,6 +11,8 @@ The latest completed full Plasma boot-assets artifact is still build [#233](http
 
 ### Latest GitHub Actions results
 
+| [#253](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505824246) | Full KDE Plasma Desktop X11 build | In progress | Tests the corrected versioned kernel-module path. |
+| [#252](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505722232) | Full KDE Plasma Desktop X11 build | Cancelled | Superseded by #253 immediately after the follow-up correction to shell escaping; it did not reach the build steps. |
 | Run | Workflow | Result | What it means |
 | [#279](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48504817775) | Kernel source audit | **Success** | Documentation-triggered audit passed; no new kernel or Plasma artifact. |
 |---|---|---|---|
@@ -28,14 +30,14 @@ The latest completed full Plasma boot-assets artifact is still build [#233](http
 
 The old Go-cache permission failure seen in #244/#250 is no longer the immediate blocker: #251 successfully built the kernel and patched packages, and reached the final rootfs checks.
 
-The actual #251 failure is:
+The actual #251 failure was:
 
 ```
 ERROR: required non-empty file is missing:
 .../usr/lib/modules/modules.dep
 ```
 
-The workflow sets `KERNEL_MODULES="$ROOTFS/usr/lib/modules"` and then checks `$KERNEL_MODULES/modules.dep`. Linux modules are installed under the versioned directory, `/usr/lib/modules/3.4.113/`; the workflow's later archive check already expects `usr/lib/modules/3.4.113/modules.dep`. The directory listing at failure showed the `3.4.113` subdirectory. This is an identified inconsistency in the CI check, not proof that the module index is absent. The next build must point the module checks at the directory selected by the packaged `kernel.release`, then verify `modules.dep`, `fuse.ko`, its vermagic, and the modules-load service.
+The workflow originally set `KERNEL_MODULES="$ROOTFS/usr/lib/modules"` and incorrectly checked for `modules.dep` at that parent level. Linux modules are installed under the versioned directory, `/usr/lib/modules/3.4.113/`; the archive check already expected that versioned path. This was an inconsistency in the CI check, not evidence that the module index was absent. It is now corrected in commit `ce9698f`: the workflow reads and sanitizes the packaged `kernel.release`, validates the exact versioned module directory, checks `modules.dep`, `fuse.ko` and its vermagic there, and still exports the complete modules root. Build #253 is testing this correction.
 
 The failure-safe diagnostics were uploaded despite the failure: [artifact #16376904930](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48495477522/artifacts/16376904930), 7,163 bytes, SHA-256 `87e79faf8ace4a96aba68fc423ed567709d3f8771e85e9c7527467e95dacbbf5`. No full Plasma boot-assets artifact was uploaded by #251.
 
