@@ -964,6 +964,10 @@ jobs:
           # gzip archives, while this device experiment deliberately uses LZMA.
           echo "=== Rootfs and initramfs outputs ==="
           ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
+          # Keep generic kernel FUSE available without kio-fuse. Alpine v3.21
+          # explicitly excludes kio-fuse on armhf, so do not force-build it.
+          sudo install -D -m 0644 /dev/stdin "$ROOTFS/etc/modules-load.d/fuse.conf" <<<"fuse"
+          sudo grep -Fxq "fuse" "$ROOTFS/etc/modules-load.d/fuse.conf"
           # Alpine's OpenRC initramfs setup enables the modules service in the
           # boot runlevel. Do this after the complete APK transaction.
           # pmbootstrap creates the device rootfs as root. The Actions runner
@@ -1159,7 +1163,7 @@ jobs:
             ls -la "$ROOTFS/etc/init.d/modules" "$ROOTFS/etc/runlevels/boot" 2>/dev/null || true
             exit 1
           fi
-          echo "Verified single ARM XZ kernel compressor, XZ initramfs decompressor and OpenRC FUSE module loading."
+          echo "Verified single ARM XZ kernel compressor, XZ initramfs decompressor and generic OpenRC FUSE module autoload."
           echo "=== Exporting kernel image, config, System.map and modules ==="
           mkdir -p "$RUNNER_TEMP/pmos-initramfs-artifact/kernel"
           # The kernel package and its installed files are root-owned inside
