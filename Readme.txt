@@ -4,8 +4,9 @@ Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
 CURRENT VERIFIED STATUS (updated 2026-12-10; section 80 is latest)
 - Active branch: experiment/boot-image-size-fit.
-- Latest technical/code commit: 7ce5b7f551ed8aadd554aea552642bef22d5d395.
-- Documentation refresh commits: 4c0da4d (README) and fd2bde7 (handoff).
+- Latest technical audit commit: 7ce5b7f551ed8aadd554aea552642bef22d5d395.
+- Versioned kernel-module path correction: ce9698f. Documentation commits
+  update this handoff and README after the correction.
 - Kernel source audit #279 passed after the README update triggered it. It was
   documentation-triggered and produced no kernel, Plasma or boot-assets artifact.
 - Exact target: postmarketOS v24.12 / Alpine v3.21 / OpenRC, ARMv7 hard-float,
@@ -3984,3 +3985,24 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
   complete artifact independently; add swrast/GL checks and userspace sensor
   orientation integration. No physical flashing or partition writes.
 
+
+
+## 81. 2026-12-10 — Corrected versioned kernel-module validation; Plasma rebuild #253
+
+- Plasma build #251 exposed a CI path bug: the workflow looked for
+  /usr/lib/modules/modules.dep, while the kernel package installs the index
+  under /usr/lib/modules/<kernel.release>/modules.dep.
+- Workflow correction commit ce9698f now reads kernel.release, strips only
+  CR/LF, rejects an empty or path-containing release value, and validates
+  the exact versioned directory. It checks modules.dep and fuse.ko within
+  that directory, verifies the FUSE module vermagic, and preserves the
+  complete /usr/lib/modules tree when exporting the kernel artifact.
+- An initial run #252 was superseded and cancelled before its build steps
+  when the shell escaping was corrected in ce9698f. It is not a failed
+  kernel/rootfs build.
+- Full KDE Plasma Desktop X11 rebuild #253 is in progress:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505824246
+  It is the first run using the final corrected shell quoting. Its result
+  must be inspected before claiming the modules check is fixed.
+- No new Plasma artifact is available yet. The latest completed Plasma
+  artifact remains #233. No phone partition has been modified or flashed.
