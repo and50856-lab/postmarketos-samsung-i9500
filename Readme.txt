@@ -106,6 +106,18 @@ HARDWARE / UI STATUS
   cursor, touch calibration, GPU/GLX/EGL, audio, Wi-Fi, Bluetooth,
   suspend/resume or rotation.
 
+
+LATEST CI FOLLOW-UP CHECKED 2026-12-10
+- #309 kernel source audit passed on commit 2ab75844369059972caa3d13abc5af71e1683026.
+  It tested initramfs pruning/MR 5920, pinned kernel version/defconfig,
+  SSP EVDEV ABI, Synaptics touchscreen ABI and safe sensor parser.
+  This is NOT a full image build.
+- Collector check #3 passed PowerShell parser/safety validation only.
+- #254 remains latest documented full Plasma image; #258 is pmbootstrap
+  validation, #64 APKBUILD validation, #297 kernel source audit.
+- Exact artifact audit #12 passed all checksum/rootfs/initramfs/hook and
+  disposable host loop-root test steps. No physical boot is proven.
+
 SAFETY / NEXT STEPS
 1. Inspect latest branch commits and Actions runs after #254; determine whether
    a newer full Plasma image exists. Distinguish it from audits and diagnostics.
