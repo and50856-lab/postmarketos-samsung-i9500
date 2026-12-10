@@ -30,6 +30,7 @@ The latest complete Plasma artifact is build **[#254](https://github.com/and5085
 | [#12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230) | Independent audit of exact #254 artifact | **Success** | Checksums, rootfs contents, ext4 filesystem, boot-image payloads, initramfs dependencies and USERDATA loop-root host tests. |
 | [#258](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909333) | pmbootstrap package validation | **Success** | Device/kernel package metadata and dependency resolution pass through pmbootstrap. This is not a second full image build. |
 | [#64](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909477) | Device/kernel APKBUILD validation | **Success** | APKBUILD source/package validation. |
+| [Collector check #3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758) | Read-only device audit collector test | **Success** | PowerShell parser and safety checks; USERDATA is resolved from the live by-name symlink instead of assuming historical p21. |
 | [#297](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909313) | Kernel source audit | **Success** | Pinned kernel source/configuration checks, including the device-specific input/sensor work. |
 | [#291](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512378158) | Synaptics touchscreen source audit | **Success** | Direct-touch input ABI and GT-I9500 board coordinate ranges. |
 | [#290](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512300754) | SSP accelerometer source audit | **Success** | Exact legacy EVDEV event names/codes and timestamp handling. |
@@ -160,7 +161,7 @@ No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier e
 1. **No flashing, formatting, repartitioning, erasing or raw partition writes without explicit user approval.**
 2. Preserve the current One UI installation and TWRP.
 3. Never use the LineageOS-era BOOT backup as a One UI rollback.
-4. Perform the next handset inspection read-only: kernel release, partition map, USERDATA filesystem/free space/encryption, current BOOT backup and available recovery path.
+4. Perform the next handset inspection read-only with `scripts/collect-device-info.ps1`: kernel release, partition map, live BOOT/RECOVERY/USERDATA by-name targets and sizes, USERDATA filesystem/free space/encryption, current BOOT state and available recovery path.
 5. Do not assume a microSD card is inserted or available.
 6. Do not call a CI artifact bootable just because its checksums, header, filesystem and package audits pass.
 7. Do not install the experimental Xorg fbdev config or enable screen rotation until the corresponding hardware properties have been measured.
@@ -185,7 +186,7 @@ No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier e
 | `scripts/build-rootfs-ext4-image.sh` | Rootfs ext4 image generation. |
 | `scripts/build-android-boot-image.py` | Android legacy boot-image assembly/inspection. |
 | `device/testing/device-samsung-i9500/prune-initramfs.py` | Prunes initramfs while checking retained ELF dependencies. |
-| `scripts/i9500-ssp-sensor-dump.py` | Safe SSP accelerometer diagnostic reader. |
+| `scripts/collect-device-info.ps1` | Read-only ADB collector for the current One UI handset; resolves USERDATA dynamically by its by-name symlink. |\n| `scripts/i9500-ssp-sensor-dump.py` | Safe SSP accelerometer diagnostic reader. |
 | `scripts/audit-i9500-ssp-evdev.sh` | SSP EVDEV source ABI audit. |
 | `scripts/audit-i9500-touchscreen.sh` | Synaptics direct-touch source ABI audit. |
 | `scripts/tests/test-i9500-loop-root.sh` | Host-side USERDATA loop-root integration tests. |
