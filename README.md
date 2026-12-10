@@ -391,3 +391,53 @@ The live One UI probe already confirms `PARTNAME=USERDATA`, `DEVNAME=mmcblk0p21`
 - BOOT and RECOVERY backups are hash-verified, but no restore procedure has been exercised.
 - The PowerShell extraction/hash report for the One UI BOOT kernel and ramdisk payloads remains pending.
 - No USERDATA rootfs has been copied to the phone; no eMMC write, format, flash or postmarketOS boot test has occurred.
+
+
+## 12. One UI BOOT payload extraction — 2026-12-10
+
+The saved `BOOT-OneUI.img` was parsed on Windows PowerShell using the Android legacy boot header fields. The extracted component ranges were checked against the file length, and the whole-image SHA256 matches the previously verified backup.
+
+| Field | Measured value |
+|---|---:|
+| Image size | 8,388,608 bytes |
+| Header magic | `ANDROID!` |
+| Page size | 2,048 bytes |
+| Kernel size | 4,391,624 bytes |
+| Kernel load address | `0x10008000` |
+| Kernel offset | 2,048 |
+| Ramdisk size | 1,710,177 bytes |
+| Ramdisk load address | `0x11000000` |
+| Ramdisk offset | 4,395,008 |
+| Second-stage size | 0 |
+| Tags address | `0x10000100` |
+
+Payload and image SHA256:
+- Complete One UI BOOT: `5756be8f905cbcd23d404addbc03e5a373e245b96d07a9664ef8cb2cb6c563f8`
+- Kernel payload: `dbc57f7a83fb6fed94abaab07a7874796f2714b8c22cef1ba0ebcd2f60eb2679`
+- Ramdisk payload: `3eb2e8914453ee5cc52a2a5a088b4328f59719afe18b1c397329049edb448f07`
+
+The boot header command line is `buildvariant=userdebug androidboot.selinux=permissive`; the extra command line field was empty in the parser output.
+
+The ramdisk was extracted on the PC to `OneUI-ramdisk.img` by copying exactly 1,710,177 bytes from offset 4,395,008. Its SHA256 matches the ramdisk payload hash above. Its first bytes are:
+
+```text
+1F 8B 08 00 00 00 00 00 02 FF B4 7D 0B 58 53 57 B6 FF 4E C8 8B 10 20 40 30 A8 A0 87 A0 10 15 31
+```
+
+The `1F 8B 08` signature identifies a GZIP stream (DEFLATE, GZIP wrapper). This identifies the outer compression format only. The archive has **not yet been decompressed or inspected in this step**; its CPIO contents, file list, init scripts and fstab must be examined before drawing further conclusions.
+
+### Comparison with build #254
+
+| Field | One UI BOOT | pmOS #254 |
+|---|---:|---:|
+| Page size | 2,048 | 2,048 |
+| Kernel size | 4,391,624 | 4,140,664 |
+| Kernel load address | `0x10008000` | `0x10008000` |
+| Ramdisk size | 1,710,177 | 2,832,764 |
+| Ramdisk load address | `0x11000000` | `0x11000000` |
+
+The matching page size and load addresses are useful compatibility observations, not proof of bootloader handoff or kernel binary compatibility. The kernel hashes differ. The One UI ramdisk is GZIP-compressed; #254's initramfs is XZ-compressed. The differing compression formats do not by themselves establish whether the target bootloader/kernel path accepts both.
+
+The first attempt to calculate component hashes failed because this Windows PowerShell/.NET version lacks `Convert.ToHexString`; a compatibility implementation using `BitConverter` then succeeded. An intermediate attempt failed because the earlier session's `$b` variable was null. The final successful run re-read the BOOT file and independently calculated both payload hashes.
+
+**Next read-only step:** decompress the GZIP ramdisk on the PC, identify its archive format (expected to be checked, not assumed), list and extract its contents, then inspect `init.rc`, `fstab.universal5410`, `ueventd.rc`, `ueventd.universal5410.rc` and imported device init files. No handset partition was written, no restore was attempted, and no postmarketOS boot was performed.
