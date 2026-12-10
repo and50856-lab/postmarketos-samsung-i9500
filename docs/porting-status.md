@@ -20,7 +20,7 @@ Samsung Galaxy S4 GT-I9500 (ja3gxx / universal5410, Exynos 5410), ARMv7
 - Kernel source audit [#330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160): **success**.
 - Previous full Plasma build [#254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323): success; exact artifact audit [#12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230) passed for #254 only.
 
-**Important distinction:** #257 is newer than #254 and is now the latest full build. The independent artifact audit #12 inspected #254, not #257. #257's own workflow checks passed (including rootfs, Android boot packaging and static initramfs flow), but its uploaded artifact ZIP still needs a separate audit. #261 is not a second full Plasma image.
+**Important distinction:** #257 is the latest full build and its exact uploaded artifact passed independent audit [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507). Audit #12 applies to #254 only. #261 is not a second full Plasma image.
 
 ### #257 build facts from its successful job log
 
@@ -182,12 +182,11 @@ and packaging checks, not target-initramfs runtime or physical boot proof.
 
 ## Next work
 
-1. Independently download and inspect the exact #257 artifact ZIP and compare its contents/hashes against the build manifest; #257's build workflow passed, but audit #12 covers #254 only.
-2. Verify the USERDATA hook content and required tools in #257's exact initramfs, then cross-check sysfs readiness and hook stage against upstream v24.12 source. #257 passed a static flow-order check; host tests do not prove physical runtime.
-3. Complete bootloader handoff review against the current One UI BOOT/ramdisk facts.
-4. Design and verify a One UI-matched restore procedure before any controlled boot discussion.
-5. Only after these gates and explicit user approval, consider a staged first boot. No flashing currently authorized.
-6. After a successful minimal boot, test framebuffer, Xorg, touch/cursor, Plasma, GPU, audio, network, sensors and power individually.
+1. Verify read-only on the live One UI handset that USERDATA's sysfs uevent actually exposes `PARTNAME=USERDATA` and a usable `DEVNAME`; synthetic host tests do not prove the phone's kernel metadata.
+2. Complete bootloader handoff review against the current One UI BOOT/ramdisk facts; static size fit is not compatibility.
+3. Design and verify a One UI-matched restore procedure before any controlled boot discussion.
+4. Only after these gates and explicit user approval, consider a staged first boot. No flashing currently authorized.
+5. After a successful minimal boot, test framebuffer, Xorg, touch/cursor, Plasma, GPU, audio, network, sensors and power individually.
 
 **Status: NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.**
 
@@ -199,6 +198,7 @@ and packaging checks, not target-initramfs runtime or physical boot proof.
 - [Device/kernel APKBUILD validation #67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316): **success**. APKBUILD syntax and Alpine v3.21 source SHA-512 checks passed after refreshing the pmos-root-loop hook checksum.
 - [Kernel source audit #330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160): **success**.
 - [pmbootstrap validation #261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395): **success**; package/kernel/rootfs/initramfs validation, not a full Plasma image.
-- [Full Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213): **success**; latest full image, artifacts uploaded. Separate exact-artifact audit is pending.
+- [Full Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213): **success**; latest full image, artifacts uploaded.
+- [Exact-artifact audit #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507): **success**; downloaded and inspected the exact #257 ZIP, all audit steps passed. Full findings: [audit report](plasma-artifact-audit-257-2026-12-10.md).
 
 The successful host test proves the discovery algorithm against synthetic sysfs and loop-backed filesystems only. It does not prove that the target initramfs runs the hook at the right stage, that the real kernel exposes the same metadata at that time, or that the phone boots. No handset partition was modified.
