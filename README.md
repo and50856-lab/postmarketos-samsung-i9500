@@ -13,7 +13,6 @@ The latest completed full Plasma boot-assets artifact is still build [#233](http
 
 | [#253](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505824246) | Full KDE Plasma Desktop X11 build | In progress | Tests the corrected versioned kernel-module path. |
 | [#252](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505722232) | Full KDE Plasma Desktop X11 build | Cancelled | Superseded by #253 immediately after the follow-up correction to shell escaping; it did not reach the build steps. |
-| Run | Workflow | Result | What it means |
 | [#279](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48504817775) | Kernel source audit | **Success** | Documentation-triggered audit passed; no new kernel or Plasma artifact. |
 |---|---|---|---|
 | [#278](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48496156535) | Kernel source audit | **Success** | Sensor hub, input drivers, firmware, Bluetooth board wiring and kernel configuration source checks passed. |
