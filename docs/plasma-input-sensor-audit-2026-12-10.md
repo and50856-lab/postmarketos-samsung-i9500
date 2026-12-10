@@ -49,13 +49,30 @@ interface. Therefore the package being installed is not enough: with this
 kernel config, no IIO sensor backend is established, and automatic rotation
 must be treated as not implemented.
 
-The current kernel-source audit identifies SSP input/sysfs sensor interfaces
-(accelerometer, gyroscope, pressure, light and proximity). A next implementation
-must be based on the exact pinned Linux 3.4.113 source and its real event/sysfs
-ABI. Do not transplant modern upstream SSP-IIO code blindly into this old
-vendor kernel. First inspect the pinned source's accelerometer reporting,
-event codes, axis orientation, enable/poll-delay controls and firmware
-requirements. Then choose and test one of these paths:
+The pinned Linux 3.4.113 source has now been inspected directly:
+
+- `drivers/sensorhub/ssp_input.c` registers an input device named
+  `accelerometer_sensor` with `EV_REL` codes `REL_X`, `REL_Y`, `REL_Z`.
+- `report_acc_data()` emits calibrated acceleration values on those three
+  relative axes. `REL_DIAL` and `REL_MISC` carry the high and low words of
+  the timestamp; they are not extra sensor axes.
+- The driver applies `convert_acc_data()` and subtracts SSP calibration
+  offsets before reporting. The board file selects a K330 mounting-position
+  constant (`K330_TOP_UPPER_LEFT` in the normal UNIVERSAL5410 path).
+- `drivers/sensorhub/ssp_sysfs.c` exposes accelerometer and orientation poll
+  delay attributes. The exact event name and event codes are checked by
+  `scripts/audit-i9500-ssp-evdev.sh` in the kernel-source CI audit.
+
+This is a usable starting point for a userspace evdev reader, but it is not
+yet a standard IIO ABI. A reader must identify the device by its exact name,
+read complete synchronized event frames, discard the timestamp codes, and
+use a validated screen-mount transform. The board's symbolic mounting
+position alone is not enough to guess the final X/Y signs for this display.
+
+Do not transplant modern upstream SSP-IIO code blindly into this old vendor
+kernel. A next implementation must be based on the exact pinned Linux 3.4.113
+source and the handset's actual sensor values. Then choose and test one of
+these paths:
 
 1. Port/adapt an IIO accelerometer driver compatible with this 3.4.113 tree,
    if the old kernel's IIO APIs and SSP data path make that safe; or
