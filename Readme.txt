@@ -164,3 +164,31 @@ LATEST ONE UI RAMDISK UEVENTD REVIEW — 2026-12-10
 - The hook has NOT yet been changed; it still defaults to `/dev/mmcblk0p21`.
 - BOOT/RECOVERY backups are verified, restore method not tested; PowerShell payload SHA256 report still pending.
 - No rootfs staged, no eMMC write/flash/format, no postmarketOS boot test.
+
+
+LATEST ONE UI BOOT PAYLOAD CHECK — 2026-12-10
+- Parsed saved BOOT-OneUI.img on PC. Android legacy header magic ANDROID!,
+  page size 2048; kernel size 4,391,624 at offset 2048, load address
+  0x10008000; ramdisk size 1,710,177 at offset 4,395,008, load address
+  0x11000000; second-stage size 0; tags address 0x10000100.
+- Header cmdline: buildvariant=userdebug androidboot.selinux=permissive.
+- Full BOOT SHA256:
+  5756be8f905cbcd23d404addbc03e5a373e245b96d07a9664ef8cb2cb6c563f8
+- Kernel payload SHA256:
+  dbc57f7a83fb6fed94abaab07a7874796f2714b8c22cef1ba0ebcd2f60eb2679
+- Ramdisk payload SHA256:
+  3eb2e8914453ee5cc52a2a5a088b4328f59719afe18b1c397329049edb448f07
+- Extracted OneUI-ramdisk.img size 1,710,177; its SHA256 matches the
+  ramdisk payload range. First bytes:
+  1F 8B 08 00 00 00 00 00 02 FF B4 7D 0B 58 53 57 B6 FF 4E C8 8B 10 20 40 30 A8 A0 87 A0 10 15 31
+- 1F 8B 08 identifies GZIP/DEFLATE wrapper. Inner archive contents have NOT
+  yet been decompressed/listed/inspected.
+- Compared with #254: both page size 2048, kernel address 0x10008000,
+  ramdisk address 0x11000000. One UI kernel 4,391,624 bytes; #254 kernel
+  4,140,664. One UI ramdisk 1,710,177 bytes GZIP; #254 initramfs
+  2,832,764 bytes XZ. Matching addresses are observations, not proof of
+  boot compatibility.
+- Next: decompress GZIP on PC, identify/list archive, inspect init.rc,
+  fstab.universal5410, ueventd configs and imported init scripts.
+- PC-only read/extract. No phone partition write, restore, rootfs staging or
+  postmarketOS boot test.
