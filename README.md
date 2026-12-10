@@ -2,19 +2,24 @@
 
 ## Current state — 2026-12-10
 
-Active development branch: `experiment/boot-image-size-fit`  
-Latest technical commit before the current CI correction: `7ce5b7f551ed8aadd554aea552642bef22d5d395`. The versioned-module-path correction is commit `ce9698f`; documentation refreshes follow it.
+Active development branch: `experiment/boot-image-size-fit`. The versioned kernel-module-path correction is commit `ce9698f`; current documentation follows that correction.
+
+**Current handset firmware:** community One UI 1.1 Android 9 Pie V5.1 port for GT-I9500 (ja3gxx), as reported by the user. Earlier kernel/runtime and storage observations were collected while LineageOS 16.0 was installed and must not be treated as measurements of the current One UI system. The phone's current kernel release and current `/data` state have not yet been re-audited.
+
+**Recovery warning:** the saved BOOT p9 image with SHA-256 `e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45` is a LineageOS-era backup. It is not a verified One UI recovery image. Do not use it as a rollback for the current ROM; obtain and verify a matching One UI boot backup before any future physical test.
 
 **Target:** postmarketOS v24.12 / Alpine v3.21 / OpenRC, ARMv7 hard-float, with a real **KDE Plasma Desktop session on X11** for Samsung Galaxy S4 GT-I9500 (ja3gxx, Exynos 5410). This is **not Plasma Mobile** and **not Nura UI-none**. The repository remains an experimental development workspace, not a flashable release.
 
-The latest completed full Plasma boot-assets artifact is still build [#233](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48359655980). Newer work has improved boot configuration and desktop checks, but the latest full Plasma build (#251) failed before exporting a replacement artifact. Do not treat #233 or any validation-only artifact as ready to flash.
+The latest completed full Plasma boot-assets artifact is still build [#233](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48359655980). Full Plasma build #253 is currently testing the corrected versioned module-path validation; no replacement artifact is available until that run completes. Do not treat #233 or any validation-only artifact as ready to flash.
 
 ### Latest GitHub Actions results
 
-| [#253](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505824246) | Full KDE Plasma Desktop X11 build | In progress | Tests the corrected versioned kernel-module path. |
-| [#252](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505722232) | Full KDE Plasma Desktop X11 build | Cancelled | Superseded by #253 immediately after the follow-up correction to shell escaping; it did not reach the build steps. |
-| [#279](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48504817775) | Kernel source audit | **Success** | Documentation-triggered audit passed; no new kernel or Plasma artifact. |
+| Run | Workflow | Result | Notes |
 |---|---|---|---|
+| [#253](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505824246) | Full KDE Plasma Desktop X11 build | In progress | Tests the corrected versioned kernel-module path. |
+| [#252](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505722232) | Full KDE Plasma Desktop X11 build | Cancelled | Superseded after the shell-escaping correction; it did not reach build steps. |
+| [#280](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48506019133) | Kernel source audit | **Success** | Documentation-triggered audit; no kernel, Plasma or boot-assets artifact. |
+| [#279](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48504817775) | Kernel source audit | **Success** | Earlier documentation-triggered audit; no new artifact. |
 | [#278](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48496156535) | Kernel source audit | **Success** | Sensor hub, input drivers, firmware, Bluetooth board wiring and kernel configuration source checks passed. |
 | [#277](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48496047856) | Kernel source audit | Failure | Audit regex did not accept whitespace in the SSP firmware define. |
 | [#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48495947355) | Kernel source audit | Failure | First attempt at the new sensor-hub audit; its source matching was too strict. |
@@ -25,7 +30,7 @@ The latest completed full Plasma boot-assets artifact is still build [#233](http
 | [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378668399) | Kernel source audit | Success | MR 5920 regression tests passed. |
 | [#254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378367707) | pmbootstrap validation | Failure | Real generated initramfs contained the exact upstream MR 5920 guard; that run then failed an outdated boot-command-line check. The production command line was corrected afterward. |
 
-#### Current blocker in Plasma build #251
+#### Resolved CI check defect from Plasma build #251
 
 The old Go-cache permission failure seen in #244/#250 is no longer the immediate blocker: #251 successfully built the kernel and patched packages, and reached the final rootfs checks.
 
@@ -36,7 +41,7 @@ ERROR: required non-empty file is missing:
 .../usr/lib/modules/modules.dep
 ```
 
-The workflow originally set `KERNEL_MODULES="$ROOTFS/usr/lib/modules"` and incorrectly checked for `modules.dep` at that parent level. Linux modules are installed under the versioned directory, `/usr/lib/modules/3.4.113/`; the archive check already expected that versioned path. This was an inconsistency in the CI check, not evidence that the module index was absent. It is now corrected in commit `ce9698f`: the workflow reads and sanitizes the packaged `kernel.release`, validates the exact versioned module directory, checks `modules.dep`, `fuse.ko` and its vermagic there, and still exports the complete modules root. Build #253 is testing this correction.
+The workflow originally set `KERNEL_MODULES="$ROOTFS/usr/lib/modules"` and incorrectly checked for `modules.dep` at that parent level. Linux modules are installed under the versioned directory, `/usr/lib/modules/3.4.113/`; the archive check already expected that versioned path. This was an inconsistency in the CI check, not evidence that the module index was absent. It is now corrected in commit `ce9698f`: the workflow reads and sanitizes the packaged `kernel.release`, validates the exact versioned module directory, checks `modules.dep`, `fuse.ko` and its vermagic there, and still exports the complete modules root. Build #253 is testing this correction. The source-level workflow fix is present; the successful runtime of this CI validation remains pending.
 
 The failure-safe diagnostics were uploaded despite the failure: [artifact #16376904930](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48495477522/artifacts/16376904930), 7,163 bytes, SHA-256 `87e79faf8ace4a96aba68fc423ed567709d3f8771e85e9c7527467e95dacbbf5`. No full Plasma boot-assets artifact was uploaded by #251.
 
@@ -90,11 +95,11 @@ The Plasma rootfs check also requires Xorg's `xf86-input-libinput`. The experime
 
 ### Next steps
 
-1. Correct the versioned kernel-module path in the Plasma workflow and rerun the full KDE Plasma Desktop X11 build.
-2. Require and inspect the actual versioned `modules.dep`, FUSE module, vermagic and boot-time module loading.
-3. Produce a new full Plasma artifact, then independently inspect its rootfs, initramfs, kernel, boot image, USERDATA hooks, command line, checksums and 8 MiB BOOT fit.
-4. Add explicit Mesa software-renderer checks and validate the Xorg/Plasma session, pointer/cursor, touchscreen and sensor userspace integration.
-5. Only after all static checks pass, prepare a separate recovery plan and discuss a controlled physical boot test. No flashing is authorized by the current project status.
+1. Wait for full Plasma build #253 and inspect every step, especially the versioned `modules.dep`, FUSE module, vermagic and module-loading checks.
+2. If #253 completes successfully, download and independently inspect the new artifact: rootfs, initramfs, kernel, boot image, USERDATA hooks, command line, checksums and 8 MiB BOOT fit.
+3. Add explicit Mesa software-renderer checks and validate the Xorg/Plasma session, pointer/cursor, touchscreen and sensor userspace integration.
+4. Re-audit the phone read-only under the current One UI 1.1 firmware: running kernel (`uname -r` and `/proc/version`), partition map, `/data` mount/filesystem/free space, encryption state and whether the old rootfs image still exists. Do not assume the 2026-12-03 LineageOS-era measurements still apply.
+5. Only after all static checks pass, prepare a recovery plan that matches One UI 1.1 and discuss a controlled physical boot test. No flashing is authorized by the current project status.
 
 The dated sections below preserve earlier build and audit history. Where an older section says a run is current or a fix is pending, this 2026-12-10 status takes precedence.
 
@@ -197,7 +202,7 @@ targeting Node.js 20 being forced to Node.js 24, plus dependency deprecation
 warnings (`punycode`, `url.parse()`). They did not fail any step and are
 separate maintenance items, not image-integrity failures.
 
-### Early-boot root and boot-partition audit #7 — configuration blockers found
+### Historical early-boot root and boot-partition audit #7 — pre-MR 5920 behavior
 
 The exact `boot/initramfs` from artifact #233 was decompressed and extracted
 in [remote audit #7](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48369648175)
@@ -247,14 +252,7 @@ The v24.12 initramfs also uses `kpartx` in `mount_subpartitions()`, so
 `kpartx` and device-mapper support must remain present even though the
 rootfs itself is a plain ext4 image.
 
-No fix to the root/boot configuration has been applied yet. The upstream
-postmarketOS fix for this exact single-rootfs/no-separate-boot case is
-[MR 5920 / commit 755132f651](https://gitlab.com/postmarketOS/pmaports/-/commit/755132f651):
-the legacy fallback should wait for a separate boot partition only when
-`/etc/fstab` is effectively empty, not merely when it lacks a `/boot`
-entry. This is the source-based candidate to backport to the pinned v24.12
-initramfs package after verifying the exact patch against that package's
-source revision.
+This paragraph records the state of artifact #233 before the MR 5920 backport. It is historical, not the current source state. The pinned initramfs source now contains the MR 5920 empty-fstab guard; regression tests passed in audit #269, and the generated initramfs inspected in validation #254 contained the guard. Run #254 later failed an outdated command-line assertion, while #257 corrected that assertion but built the Nura edge UI-none profile. The final Plasma artifact still needs its own complete post-build inspection.
 
 ### Intermediate audit runs #5 and #6 — failed due to audit-script defects
 
@@ -328,9 +326,10 @@ was accessed or modified.
 - No BOOT, RECOVERY or USERDATA partition was written, formatted or flashed
   during these build and audit steps.
 - The phone's previously measured USERDATA free space was approximately
-  6.6 GiB at the time of the read-only Android report. The 5.17 GB rootfs
-  image leaves a comparatively small margin; recheck free space immediately
-  before any future deployment planning.
+  6.3 GiB in a read-only report collected on 2026-12-03 while LineageOS was
+  installed. The ROM was later changed to One UI 1.1; current free space,
+  filesystem state, encryption state and presence of `/data/pmos-root.ext4`
+  are unknown and must be rechecked read-only before any deployment planning.
 - The postmarketOS image has **not** been successfully booted on the GT-I9500.
   Earlier experimental boot images caused boot loops; restoring the original
   BOOT image restored Android. A successful CI build, clean ext4 check and
@@ -340,7 +339,7 @@ was accessed or modified.
   flashable release**. Do not flash the current artifact. Any future physical
   write requires a separate explicit decision and recovery plan.
 
-## Latest CI and boot-loop audit — 2026-12-07
+## Historical CI and boot-loop audit snapshot — 2026-12-07 (superseded)
 
 
 
@@ -416,7 +415,7 @@ is confirmed. The exact reboot-loop cause remains unknown.
 
 **This repository is a development workspace, not a flashable release.**
 Do not flash either image. No phone partition was written during this audit.
-Preserve the original BOOT/RECOVERY backups, LineageOS and TWRP.
+Preserve TWRP and the current One UI installation. The saved BOOT backup is from the earlier LineageOS setup and is not a verified One UI recovery image.
 
 See [the 2026-12-07 source and artifact audit](docs/audit-2026-12-07.md),
 [device audit](docs/device-audit.md), and
@@ -530,7 +529,7 @@ Plasma v24.12 run #194 also built the older Autotools kmod 33-r3, kio-fuse, patc
 - Commit 0291398 changes the Go source guard to count the FileLister statement independent of Go indentation. A local test with tab-indented Go source confirms the sed insertion adds both cleanup FileLister entries.
 - Run #149 was the validation target at the time; subsequent work is recorded in the later run entries above.
 
-## Current status — 2026-12-07
+## Historical status snapshot — 2026-12-07 (superseded by the 2026-12-10 status above)
 
 - Latest complete system build: [pmbootstrap validation #218](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47777993951) — **SUCCESS**. Its artifact is `gt-i9500-postmarketos-boot-assets` (74,889,608 bytes; ZIP SHA-256 `bf37eb787d4809f2c642cfb97f51cccd7f8e56cfddf7642f4411c5631be007c5`).
 - Run #218 built the ARMv7 Linux 3.4.113 kernel, no-OpenSSL kmod, Nura edge UI-none rootfs, XZ initramfs, both legacy Android boot images and a 1 GiB ext4 rootfs image. It is **not** the KDE Plasma Desktop build.
@@ -571,12 +570,12 @@ The checklists below preserve the chronology of earlier work. Any wording such a
 - [x] BUILD #91 test image was written to BOOT p9 for one controlled test.
 - [x] The attempt resulted in a reboot loop; no successful postmarketOS boot occurred.
 - [x] Original BOOT p9 was restored from the microSD backup and SHA-256 verified against the original.
-- [x] Restore original BOOT p9 from the verified microSD backup after diagnostic #24; the live partition SHA-256 matches the original image. The restore command was executed. The latest reboot into LineageOS after this #24 restore is still awaiting confirmation; an earlier restore after BUILD #91 did boot LineageOS.
+- [x] Restore original BOOT p9 from the verified microSD backup after diagnostic #24; the live partition SHA-256 matched the saved LineageOS-era image. This historical restoration is not a verified recovery procedure for the current One UI 1.1 installation.
 - [x] Correct the loop-root hook's fail-open error handling and add a fail-closed cleanup path.
 - [x] Run real loop-device/ext4 integration tests and exact pinned-kernel compatibility check in CI (workflow run #16 passed); see sections 39 and 45 of [Readme.txt](Readme.txt).
 - [x] Build and independently audit diagnostic Android boot image #24 (5,423,104 bytes; fits 8 MiB BOOT and uses the exact kernel from successful pmbootstrap run #106). Its physical attempt caused a Samsung-logo reboot loop; no diagnostic shell appeared. See sections 44 and 46 of [Readme.txt](Readme.txt).
 - [x] Complete pmbootstrap validation run #106: device package, ARMv7 kernel, genuine rootfs and mkinitfs initramfs all built successfully.
-- [x] Restore original BOOT p9 after diagnostic image #24; the full live partition SHA-256 matched the original backup. The user is rebooting; confirmation of the latest LineageOS start is pending.
+- [x] Restore original BOOT p9 after diagnostic image #24; the full live partition SHA-256 matched the historical LineageOS-era backup. This predates the later One UI 1.1 installation.
 - [x] Add best-effort early-initramfs logging to /pmOS-boot-log.txt on the FAT32 microSD. The host integration test mounts a real loop-backed FAT32 filesystem, writes and reads the log successfully (workflow #24).
 - [x] Re-run pmbootstrap validation after correcting the stale SHA-512 checksum for the pinned VFAT kernel config fragment; run #120 completed successfully.
 - [x] Build standalone diagnostic image #28 from the run #120 kernel and initramfs, with persistent early-userspace logging to removable FAT32 microSD; CI packaging and static checks passed. Physical boot remains untested.
@@ -586,7 +585,7 @@ The checklists below preserve the chronology of earlier work. Any wording such a
 
 ### Still outstanding
 
-- [x] Verify the device-package fstab fix in the successful full pmbootstrap run #106 rootfs artifact; the installed fstab contains the non-empty tmpfs `/tmp` entry and avoids the separate `pmOS_boot` fallback.
+- [x] Run #106 confirmed a non-empty tmpfs `/tmp` entry in its rootfs. That result alone did not prove that the v24.12 initramfs would skip the `pmOS_boot` fallback. The MR 5920 empty-fstab guard is a separate required fix; see audit #269 and validation #254.
 - [ ] Confirm the live bootloader command line and ATAG/DT handoff from the actual phone.
 - [x] Read-only audit of the eMMC partition map and USERDATA p21 completed. A rootfs image file is prepared on `/data`; actual boot-time mount and loop-root discovery remain unverified.
 - [x] Generate and statically validate Android legacy boot-image geometry using the supplied GT-I9500 boot header values; runtime bootloader acceptance remains unverified.
@@ -614,7 +613,7 @@ The current best match is [david921518/exynos5410_android_kernel_samsung_exynos5
 
 `arch/arm/configs/lineageos_ja3gxx_defconfig`
 
-The phone reported `3.4.113-gaa57b6327ea`. The source Makefile reports Linux 3.4.113 and the commit begins with the same hash-like suffix. This is a strong source match, not yet proof of byte-for-byte binary provenance.
+The earlier phone audit, performed while LineageOS 16.0 was installed, reported `3.4.113-gaa57b6327ea`. The source Makefile reports Linux 3.4.113 and the pinned commit begins with the same hash-like suffix. This is a strong match for that historical LineageOS-era observation, not proof of the kernel currently running under One UI 1.1 and not proof of byte-for-byte binary provenance.
 
 The experimental kernel APKBUILD merges `kernel/config-postmarketos.fragment`, builds ARM `zImage` and modules with the pinned Linaro GCC 5.5 toolchain, and installs the kernel package into the pmbootstrap rootfs. CI checks the resolved configuration and required kernel files. A successful compile does not prove that the kernel boots on the handset.
 
@@ -633,9 +632,9 @@ The supplied images use the legacy Android boot header, 2048-byte pages, kernel 
 
 ## Safety
 
-**Do not flash anything from this repository yet.** BUILD #91 and diagnostic image #24 were physically attempted and both caused reboot loops; neither reached a successful postmarketOS userspace. BOOT p9 was restored after each attempt, and the latest restored partition matched the original backup SHA-256. The latest reboot into LineageOS after the #24 restore is still awaiting confirmation. Newer diagnostic images #34/#36 are static packaging checks only and have not been physically tested. No further phone partition writes are authorized. Preserve BOOT/RECOVERY backups, LineageOS, TWRP and USERDATA until a new physical test is separately and explicitly approved.
+**Do not flash anything from this repository yet.** BUILD #91 and diagnostic image #24 were physically attempted and both caused reboot loops; neither reached a successful postmarketOS userspace. The old BOOT p9 backup was made under LineageOS and is not a verified One UI 1.1 recovery image. Diagnostic images #54 and #57 passed static packaging checks only; neither has been physically boot-tested. The current One UI kernel and current USERDATA state have not been re-audited. No further phone partition writes are authorized. Preserve the current One UI installation and TWRP; before any future test, obtain and verify a One UI-matching BOOT/recovery path.
 
-All current development is performed on CI and the PC. Preserve the phone's existing LineageOS and TWRP installation and original backups until a tested, non-destructive recovery path exists.
+All current development is performed on CI and the PC. The previous LineageOS-era BOOT/RECOVERY backups are historical references, not proof of a safe rollback to the current ROM.
 
 ## Continuation / device audit notes
 
