@@ -4,7 +4,7 @@
 **Active branch:** `release/firstboot-clean-artifact`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-> **NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.** The latest full KDE Plasma Desktop X11 build is #257 and completed successfully. Its exact uploaded artifact was independently downloaded and audited in [audit #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507); all audit steps passed. No successful postmarketOS boot on the physical GT-I9500 has been confirmed. No successful postmarketOS boot on the physical GT-I9500 has been confirmed.
+> **NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.** Full KDE Plasma Desktop X11 build and TWRP installer [#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314) completed successfully. Installer read-back was then optimized to use 4 KiB blocks; replacement build [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013) is queued. No successful postmarketOS boot on the physical GT-I9500 has been confirmed.
 
 ## 1. Project target
 
@@ -20,12 +20,15 @@ This is the Exynos GT-I9500, not the Snapdragon GT-I9505.
 
 ## 2. Latest known CI milestones
 
-The latest completed full KDE Plasma Desktop X11 image is
-**[#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213)**, on commit
-`2dbd8ec825c5da5297dc7bb9ce9c097c45f0b89a`. Its build workflow completed
-successfully and uploaded the full boot-assets artifact. **#254 remains the
-previous full image whose exact artifact was independently inspected by
-audit #12; do not confuse that older audit with an audit of #257.**
+The latest completed full KDE Plasma Desktop X11 image plus TWRP installer is
+**[#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314)**, on commit
+`41dd3f198374d4ed0734f92bd9fab40f6e36db71`. It completed all 29 job steps
+and uploaded clean-deployment, TWRP-installer and diagnostic artifacts. A
+small installer read-back performance correction is being rebuilt in
+[#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013);
+#268 remains a successful CI build but its ZIP should be superseded by #269.
+The previous independent artifact audits #12/#13 apply to earlier images,
+not to #268.
 
 | Run | Purpose | Recorded result |
 |---|---|---|
@@ -46,11 +49,87 @@ audit #12; do not confuse that older audit with an audit of #257.**
 | [#280](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48506019133) | Kernel/SSP/Bluetooth source audit | Success |
 | [Collector check #3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758) | PowerShell read-only collector test | Success; parser/safety validation only |
 
-### Latest full build #257 — current branch head
+### Build #268 — exact artifact and TWRP package audit
 
-[Full KDE Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) completed successfully on commit
-`2dbd8ec825c5da5297dc7bb9ce9c097c45f0b89a`. All 47 job steps completed
-successfully. This is a full postmarketOS v24.12 / Alpine v3.21 / OpenRC /
+Artifacts uploaded by the successful run:
+
+- Clean deployment artifact: ID `16420304481`, size **1,257,575,513 bytes**;
+  GitHub artifact ZIP digest:
+  `1a8448cce35c6c2c273e8d972d7458a987aa9c5155e61028a47f80315bcf5ab4`.
+- TWRP installer artifact: ID `16421868109`, size **1,318,534,021 bytes**;
+  GitHub artifact ZIP digest:
+  `306edfcd9845ed05b3ebb28c044b483bd743e685189e2072f580a6247d06928e`.
+  The artifact contains the inner installer
+  `install-gt-i9500-plasma-desktop.zip` (**1,334,972,950 bytes**).
+- Diagnostic artifact: ID `16420514243`, size **125,229 bytes**;
+  digest `264c1860d83d1aa3489560c964776e5863b665b51e95549925ef64b7bca77b52).
+  This small archive was downloaded and unpacked during the audit; its SHA-256
+  matched the GitHub artifact digest.
+
+Build and image facts from the completed job:
+
+- Android legacy boot image v0: **6,977,536 bytes** against the observed
+  **8,388,608-byte** BOOT partition; static remaining margin **1,411,072 bytes**.
+- Kernel release **3.4.113**, kernel payload **4,140,408 bytes**,
+  SHA-256 `cc8ef0e31241c5bf24bc0d5c3ec59d16ac113c16efdcc16d237b6edc0d23a8c2`.
+- XZ initramfs payload **2,833,928 bytes**, SHA-256
+  `48203c0c2c85e1f7737c30fbdd674599a3047d074829a921c8e26057a128fdd0`.
+- Complete boot image SHA-256
+  `7f826e57dd798167ecab54048ed0accdfc304e91c64346cba330284ccd6fb2e1`.
+- Rootfs ext4: **5,167,382,528 bytes**, label `pmOS_root`,
+  SHA-256 `2d28298552331698b5d41deb7c549055d4ba0180f485370f987acbb33365f125`.
+  Host-side ext4 validation completed successfully; this is not a handset test.
+- The rootfs install selected `postmarketos-ui-plasma-desktop`,
+  `plasma-desktop`, X11 and related desktop packages. The initramfs and
+  mkinitfs packages built successfully.
+- The installer builder reports: classic ZIP, ZIP64 disabled; inner ZIP
+  **1,334,972,950 bytes**; gzip rootfs payload **1,327,981,865 bytes**;
+  source boot/rootfs checksums match the deployment manifest. Python
+  `archive.testzip()` passed, and the archive contains exactly six expected
+  entries: `boot.img`, `pmos-root.ext4.gz`, `SHA256SUMS`,
+  `FIRST-BOOT.txt`, `BUILD-MANIFEST.txt` and
+  `META-INF/com/google/android/update-binary`.
+- Static installer checks passed: POSIX shell syntax, Python builder syntax,
+  writes limited to BOOT, no RECOVERY/partition-table/format/wipe operation,
+  classic ZIP only. These are static and build-time checks, not a TWRP runtime
+  test.
+
+Important installer behavior and limits:
+
+- Writes `boot.img` only to BOOT p9 and stores the rootfs file at
+  `/data/pmos-root.ext4` on USERDATA p21.
+- Saves the original BOOT at
+  `/data/pmos-installer-backup/BOOT-before-pmos.img`; verifies BOOT
+  read-back and attempts rollback if the write/read-back fails.
+- Does not format or wipe USERDATA, does not touch RECOVERY p10 or microSD,
+  and refuses to overwrite an existing rootfs or existing BOOT backup.
+- Error reporting uses TWRP `ui_print` with a prominent `!!! ERROR !!!`
+  marker and reason. The standard updater protocol does not guarantee
+  per-line red text.
+- The archive was **not** independently downloaded in this audit because the
+  large artifact download was rejected by the connector. Its builder log and
+  GitHub artifact metadata were inspected; the small diagnostic artifact was
+  independently downloaded and digest-verified.
+- The target's first-login account is `user` with temporary password
+  `147147`; change it immediately. This is not a graphical first-boot wizard.
+- No successful boot on the actual GT-I9500 is confirmed. The package remains
+  experimental and is **not approved for installation**. The exact TWRP
+  3.1.1-0 runtime command availability and sideload/install behavior remain
+  to be tested safely before authorizing installation.
+
+### Replacement build #269
+
+Commit `53ecea3eb5a09a142a63ac3b97d24dc499d4530f` changes BOOT read-back
+from byte-at-a-time `dd bs=1` to 4096-byte reads and checks the exact
+read-back length before hashing. Build #269 is queued; do not use the #268
+installer if #269 completes and uploads a replacement.
+
+### Full KDE Plasma Desktop X11 + TWRP installer build #268
+
+[Full KDE Plasma Desktop X11 + TWRP Recovery ZIP build #268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314) completed successfully on commit
+`41dd3f198374d4ed0734f92bd9fab40f6e36db71`. All 29 job steps completed
+successfully, including ARMv7 kernel, rootfs, initramfs and Recovery ZIP
+packaging. This is a full postmarketOS v24.12 / Alpine v3.21 / OpenRC /
 ARMv7 hard-float Plasma Desktop X11 build, not merely a checksum or package
 validation run.
 
@@ -93,7 +172,7 @@ artifact-audit workflow**. Its build workflow's own packaging, hashes,
 rootfs and boot-flow checks passed, but do not describe this as independent
 artifact audit #12 (that audit was for #254).
 
-### Related pmbootstrap validation #261
+### Previous standalone full build #257 — historical baseline\n\nThe following measurements describe the earlier #257 image and are retained for comparison; they are not measurements of #268.\n\n### Related pmbootstrap validation #261
 
 [pmbootstrap validation #261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) also completed successfully on the
 same commit. It independently rebuilt/validated the device and kernel
