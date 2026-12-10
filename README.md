@@ -428,8 +428,8 @@ audit #309, which also passed its initramfs pruning/MR 5920, kernel source and
 defconfig, SSP EVDEV, Synaptics touchscreen and safe sensor parser steps.
 Collector check #3 passed its PowerShell parser/safety validation.
 
-#309 is a source audit, not a full Plasma image. The latest documented full
-Plasma artifact remains #254. Exact artifact audit #12 passed its full job,
+#309 is a source audit, not a full Plasma image. The latest full Plasma
+artifact is #257. Exact artifact audit #12 passed its full job for #254,
 including rootfs/checksum inspection, initramfs inspection, dependency/hook
 provenance and disposable host loop-root tests. None of these CI results
 proves a physical boot.
