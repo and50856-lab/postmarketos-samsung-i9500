@@ -19,12 +19,12 @@ jobs:
     steps:
       - name: Check out repository audit scripts and documentation
         uses: actions/checkout@v4
-      - name: Download the exact successful Plasma artifact #254
+      - name: Download the exact successful Plasma artifact #257
         uses: actions/download-artifact@v4
         with:
           name: gt-i9500-plasma-desktop-v2412-boot-assets
           path: ${{ runner.temp }}/plasma-artifact
-          run-id: 48512909323
+          run-id: 48539845213
           github-token: ${{ github.token }}
       - name: Install filesystem inspection tools
         run: |
@@ -225,9 +225,9 @@ jobs:
           cp "$A/BUILD-MANIFEST.txt" "$REPORT/"
           cp "$A/boot/boot-image-manifest.json" "$REPORT/"
           {
-            echo "Audit target: run 254 / artifact 16390420710"
+            echo "Audit target: run 257 / artifact 16404641697"
             echo "Repository branch: experiment/boot-image-size-fit"
-            echo "All artifact SHA256SUMS entries passed."
+            echo "All artifact SHA256SUMS entries passed for run 257 / artifact 16404641697."
             echo "Rootfs tar gzip integrity passed; package database inspected."
             echo "ext4 e2fsck result is recorded in e2fsck.txt."
             echo "Boot image static header and size checks passed."
@@ -440,7 +440,7 @@ jobs:
               raise SystemExit("Required initramfs shared libraries missing: " + ", ".join(missing_libs))
 
           hooks = {
-              "hooks-extra/00-i9500-userdata-loop-root.sh": "bad3ed9644f2acbec7a4bd5bb23b1452bbe3ce138fc09206a86b168ff5926cfee8e096a6ba62853dcad988d0435cd41634ecc41a8737dfd3e07aeb75763e4cb9",
+              "hooks-extra/00-i9500-userdata-loop-root.sh": "5f402c505783cdf9915902fc5d57c988bb5e8181ecb37be4db1b8c33c3583b5a76992560a94e0336ecb410d92456b942be1b4c2797a308ae09687a3c3f9d081e",
               "hooks-cleanup/99-i9500-userdata-loop-root.sh": "ee2ce4d9e399540fc2fc5cafb805667410699fdbb6dd88a5dd8b5e2816fe8831057babaacfcefba631ae2be2dca7eaf7cb0ac8aa8a566bb9123eda894c6d152f",
           }
           hook_hashes = {}
