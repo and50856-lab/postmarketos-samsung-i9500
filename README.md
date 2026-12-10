@@ -1,90 +1,102 @@
 # postmarketOS on Samsung Galaxy S4 (GT-I9500)
 
-## Current state — 2026-12-09 (latest complete Plasma artifact #233; follow-up CI running)
+## Current state — 2026-12-10
 
-The active branch is `experiment/boot-image-size-fit`. The latest complete
-**KDE Plasma Desktop X11** boot-assets build remains
-[GitHub Actions #233](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48359655980)
-(run ID `48359655980`, job ID `148502369319`). Its artifact is
-`gt-i9500-plasma-desktop-v2412-boot-assets` (artifact ID
-`16314353617`, approximately 2.51 GB). No later complete replacement
-artifact has been produced yet.
+Active development branch: `experiment/boot-image-size-fit`  
+Latest branch commit: `7ce5b7f551ed8aadd554aea552642bef22d5d395`.
 
-### December 9 rebuild failures and verified follow-up
+**Target:** postmarketOS v24.12 / Alpine v3.21 / OpenRC, ARMv7 hard-float, with a real **KDE Plasma Desktop session on X11** for Samsung Galaxy S4 GT-I9500 (ja3gxx, Exynos 5410). This is **not Plasma Mobile** and **not Nura UI-none**. The repository remains an experimental development workspace, not a flashable release.
 
-The #233 artifact remains **not safe to flash**. Two follow-up jobs on commit
-`728723260d` failed for separate reasons:
+The latest completed full Plasma boot-assets artifact is still build [#233](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48359655980). Newer work has improved boot configuration and desktop checks, but the latest full Plasma build (#251) failed before exporting a replacement artifact. Do not treat #233 or any validation-only artifact as ready to flash.
 
-- [Plasma build #244](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48373897897)
-  completed the GT-I9500 kernel package build, then failed while building
-  `postmarketos-mkinitfs 2.6.1-r1`. Go could not read an existing entry under
-  `/home/pmos/.cache/go-build` (`permission denied`). The failure-safe
-  diagnostic bundle is [artifact 16322331905](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48373897897/artifacts/16322331905).
-  It contains the pmbootstrap initialization log and separate kernel/mkinitfs
-  build logs; it contains no replacement boot image.
-- [pmbootstrap validation #253](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48373897873)
-  stopped in the initramfs pruning stage because the generated
-  `init_2nd.sh` did not match the exact pre-MR 5920 source block. The old
-  patcher correctly refused to apply a fuzzy edit. The next real build (#254)
-  confirmed that the pinned initramfs source already contained the exact
-  upstream MR 5920 guard; the new handler recognizes it without rewriting.
+### Latest GitHub Actions results
 
-Follow-up changes on `experiment/boot-image-size-fit`:
+| Run | Workflow | Result | What it means |
+|---|---|---|---|
+| [#278](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48496156535) | Kernel source audit | **Success** | Sensor hub, input drivers, firmware, Bluetooth board wiring and kernel configuration source checks passed. |
+| [#277](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48496047856) | Kernel source audit | Failure | Audit regex did not accept whitespace in the SSP firmware define. |
+| [#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48495947355) | Kernel source audit | Failure | First attempt at the new sensor-hub audit; its source matching was too strict. |
+| [#251](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48495477522) | Full KDE Plasma Desktop X11 build | Failure | Kernel, kmod, kio-fuse, patched initramfs and Plasma service packages built. Plasma/X11 package and binary checks passed. A later kernel-module validation used the wrong directory for `modules.dep`. |
+| [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48379127064) | pmbootstrap validation | Success | Genuine kernel/rootfs/initramfs/boot-image validation, but the profile is **Nura edge UI-none**, not Plasma. |
+| [#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48380449470) | Kernel source audit | Success | Earlier source audit; superseded by the expanded sensor audit #278. |
+| [#273](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48379546620) | Kernel source audit | Success | Expanded GT-I9500 Bluetooth and merged kernel-config audit. |
+| [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378668399) | Kernel source audit | Success | MR 5920 regression tests passed. |
+| [#254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378367707) | pmbootstrap validation | Failure | Real generated initramfs contained the exact upstream MR 5920 guard; that run then failed an outdated boot-command-line check. The production command line was corrected afterward. |
 
-- The MR 5920 handler now recognizes the exact upstream empty-fstab guard when
-  that fix is already present in the pinned initramfs source. It still refuses
-  unknown variants and prints the actual fallback context on mismatch.
-- [Kernel source audit #269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378668399)
-  passed the new MR 5920 regression tests: the pre-MR block is patched once,
-  the upstream-patched block is left unchanged, active fstab entries skip the
-  legacy boot wait, and empty/comment-only fstab retains the legacy fallback.
-- [Kernel source audit #273](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48379546620)
-  passed the expanded Bluetooth and merged-config audit. It verifies both the
-  UNIVERSAL5410 Bluetooth lock helper and BCM4335 rfkill/UART low-power driver,
-  their Makefile object wiring, platform-device registration, Bluetooth
-  defconfig options, and the postmarketOS fragment's devtmpfs/framebuffer
-  console/early-filesystem settings. The kernel package APKBUILD checks both
-  board source files and the shared header.
-- The final Plasma artifact check accepts either the exact upstream MR 5920
-  empty-fstab guard or the exact local backport. It still rejects the old
-  \`/boot\`-presence test and requires the legacy fallback calls to be unique.
-- [pmbootstrap validation #254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48378367707)
-  confirmed the upstream MR 5920 guard in the actual generated
-  `init_2nd.sh` and created a 6,361,088-byte Android boot image. It then
-  failed the independent handoff check because that older workflow revision
-  still passed `buildvariant=userdebug` without `pmos.rootfs=userdata`.
-  The production command line and manifest were corrected in commit
-  `29f36a1b97`.
-- The Plasma workflow now normalizes ownership and permissions of the
-  disposable ARMv7 Go build/module caches before the rootfs package
-  transaction, then tests cache writability as the `pmos` build user.
-- The pmbootstrap validation workflow now passes
-  `buildvariant=userdebug pmos.rootfs=userdata` to the production boot-image
-  builder, matching the independent verifier's required command line. Its
-  build manifest no longer incorrectly describes production loop-root as
-  disabled.
-- The kernel source audit now also checks the postmarketOS config fragment:
-  devtmpfs, devtmpfs mount, VT/framebuffer consoles and the early-boot
-  filesystem options are explicitly enabled there, even though several are
-  disabled in the vendor defconfig. [Audits #271 and #272](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48379234508)
-  completed successfully.
+#### Current blocker in Plasma build #251
 
-Current follow-up CI:
-- [Plasma build #250](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48380261522)
-  is rebuilding the full KDE Plasma Desktop X11 rootfs with the Go-cache fix,
-  expanded Bluetooth source checks, dual-form MR 5920 verifier, and an actual
-  ordered-position check for the early-boot transition sequence. Runs #248
-  and #249 were superseded before their kernel builds completed.
-- [pmbootstrap validation #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48379127064)
-  is running with the corrected production command line and the MR 5920
-  regression test enabled before package builds.
+The old Go-cache permission failure seen in #244/#250 is no longer the immediate blocker: #251 successfully built the kernel and patched packages, and reached the final rootfs checks.
 
-The static audits do not prove Bluetooth operation on the handset, a
-successful physical boot, or a working Plasma session. No device partitions
-have been written. The next complete artifact must pass the independent
-artifact audit before any flashing is considered.
+The actual #251 failure is:
 
-## What build #233 produced
+```
+ERROR: required non-empty file is missing:
+.../usr/lib/modules/modules.dep
+```
+
+The workflow sets `KERNEL_MODULES="$ROOTFS/usr/lib/modules"` and then checks `$KERNEL_MODULES/modules.dep`. Linux modules are installed under the versioned directory, `/usr/lib/modules/3.4.113/`; the workflow's later archive check already expects `usr/lib/modules/3.4.113/modules.dep`. The directory listing at failure showed the `3.4.113` subdirectory. This is an identified inconsistency in the CI check, not proof that the module index is absent. The next build must point the module checks at the directory selected by the packaged `kernel.release`, then verify `modules.dep`, `fuse.ko`, its vermagic, and the modules-load service.
+
+The failure-safe diagnostics were uploaded despite the failure: [artifact #16376904930](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48495477522/artifacts/16376904930), 7,163 bytes, SHA-256 `87e79faf8ace4a96aba68fc423ed567709d3f8771e85e9c7527467e95dacbbf5`. No full Plasma boot-assets artifact was uploaded by #251.
+
+### KDE Plasma Desktop X11 — what is actually checked
+
+Build #251 reached and passed the explicit checks for these installed packages:
+
+- `postmarketos-ui-plasma-desktop-openrc`
+- `plasma-desktop`
+- `plasma-workspace-x11`
+- `kwin`
+- `xorg-server`
+- `xf86-video-fbdev`
+- `xf86-input-libinput`
+
+It also found the Plasma desktop metadata, executable `kwin_x11` and `plasmashell`, Xorg server, and Xorg fbdev driver. This is materially different from a UI-none rootfs. It proves the expected desktop packages and files were present in that build's staged rootfs; it does **not** prove that Xorg or a Plasma session starts on the phone.
+
+The Alpine v3.21 package index confirms ARMv7 builds of [plasma-desktop](https://pkgs.alpinelinux.org/package/v3.21/community/armv7/plasma-desktop), [plasma-workspace-x11](https://pkgs.alpinelinux.org/package/v3.21/community/armv7/plasma-workspace-x11) (provides `startplasma-x11`), and [xf86-input-libinput](https://pkgs.alpinelinux.org/package/v3.21/community/armv7/xf86-input-libinput). The [Mesa DRI package contents](https://pkgs.alpinelinux.org/contents?arch=armv7&branch=v3.21&name=mesa-dri-gallium&repo=main) include `swrast_dri.so` for ARMv7, but the current Plasma workflow does not yet require that file or prove a working OpenGL renderer. That remains an explicit graphics task.
+
+### Touchscreen, cursor and sensors
+
+The kernel source audit #278 passed checks for:
+
+- `CONFIG_INPUT_EVDEV=y`
+- Synaptics RMI touchscreen: `CONFIG_TOUCHSCREEN_SYNAPTICS_I2C_RMI=y`
+- Cypress touchkeys: `CONFIG_KEYBOARD_CYPRESS_TOUCH=y`
+- Samsung SSP sensor hub and its K330, AK8963C, CM3323, MAX88920, BMP182, SHTC1 and ATUC128L5HAR sensor support.
+- Sensor board registration, SSP input driver, firmware files and built-in firmware wiring.
+- Five SSP Linux input-device groups: accelerometer, gyroscope, pressure, light and proximity.
+
+The Plasma rootfs check also requires Xorg's `xf86-input-libinput`. The experimental [Xorg fbdev/libinput configuration](docs/xorg-i9500-fbdev-test.conf) describes the intended framebuffer and `/dev/input/event*` path. Plasma depends on Xcursor libraries, so the desktop cursor stack is represented in the package set.
+
+**Runtime status:** touchscreen coordinates/calibration, pointer movement and cursor visibility, touchkeys, sensor values, automatic rotation and desktop orientation handling have not been tested on the handset. The SSP driver exposes legacy Linux input/sysfs interfaces, not standard IIO; a userspace orientation service still needs to be selected and validated.
+
+### Graphics and display constraints
+
+- The pinned vendor kernel has `CONFIG_PVR_SGX=y` for the PowerVR SGX544MP3.
+- The audited defconfig has `CONFIG_DRM` disabled. Standard DRM/KMS-based Wayland is therefore not the current target.
+- The chosen path is **Xorg + fbdev + Plasma X11**.
+- Hardware acceleration through the legacy PowerVR stack is not established. Mesa software rendering is the fallback candidate, but `swrast_dri.so`, `glxinfo -B`/renderer output and an actual KWin X11 session still need explicit checks.
+- Display, refresh mode, touch calibration, cursor, GPU rendering and performance must be tested on the actual phone before claiming a working desktop.
+
+### Boot and device safety
+
+- USERDATA loop-root is opt-in through `pmos.rootfs=userdata`; the intended image file is `/data/pmos-root.ext4`.
+- The upstream MR 5920 empty-fstab guard is recognized in the pinned initramfs source, and its regression tests pass.
+- The #257 validation run is not a Plasma artifact and cannot replace #233.
+- The #233 Plasma artifact has independent checksum, ext4 and embedded boot-payload audits, but those static checks do not cure its old root/boot-flow configuration.
+- No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier experimental images caused boot loops; restoring the original BOOT image restored Android.
+- No current CI run has written, formatted or flashed a phone partition. Do not flash any artifact from this repository.
+
+### Next steps
+
+1. Correct the versioned kernel-module path in the Plasma workflow and rerun the full KDE Plasma Desktop X11 build.
+2. Require and inspect the actual versioned `modules.dep`, FUSE module, vermagic and boot-time module loading.
+3. Produce a new full Plasma artifact, then independently inspect its rootfs, initramfs, kernel, boot image, USERDATA hooks, command line, checksums and 8 MiB BOOT fit.
+4. Add explicit Mesa software-renderer checks and validate the Xorg/Plasma session, pointer/cursor, touchscreen and sensor userspace integration.
+5. Only after all static checks pass, prepare a separate recovery plan and discuss a controlled physical boot test. No flashing is authorized by the current project status.
+
+The dated sections below preserve earlier build and audit history. Where an older section says a run is current or a fix is pending, this 2026-12-10 status takes precedence.
+
+## Historical full Plasma artifact #233 (still the latest completed Plasma artifact)
 
 - Full postmarketOS v24.12 / Alpine v3.21 / OpenRC rootfs for the
   **KDE Plasma Desktop X11** target, with Plasma, KWin, Xorg and fbdev
