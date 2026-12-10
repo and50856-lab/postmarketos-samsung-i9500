@@ -1,7 +1,8 @@
 #!/bin/sh
 # GT-I9500 USERDATA-backed postmarketOS rootfs bootstrap.
 # This hook is opt-in: the kernel command line must contain
-# pmos.rootfs=userdata. Defaults are specific to the verified GT-I9500 map.
+# pmos.rootfs=userdata. USERDATA is discovered from sysfs; no partition
+# number or Android-specific by-name path is assumed.
 set -u
 
 cmdline_file=${PMOS_LOOPROOT_CMDLINE_FILE:-/proc/cmdline}
