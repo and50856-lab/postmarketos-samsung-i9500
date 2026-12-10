@@ -79,7 +79,7 @@ The USERDATA loop-root hook hashes match the APKBUILD source. Host integration t
 
 The shipped fstab contains an active `tmpfs /tmp` entry. The actual extracted `init_2nd.sh` includes the MR 5920 non-empty-fstab guard; `wait_boot_partition` is skipped when fstab has an active entry. Audit #12's JSON field `initramfs_has_fstab_boot_guard=false` is a false negative caused by a narrow old-pattern matcher; the extracted script was inspected directly. Runtime boot behavior remains untested.
 
-**Important current code assumption:** the production hook expects USERDATA at `/dev/mmcblk0p21` and image `/data/pmos-root.ext4`. The live p21 mapping has now been rechecked under One UI, but the hard-coded path should still be reviewed for dynamic by-name resolution before any physical test.
+**Important current code assumption (still a blocker):** the production USERDATA hook in the current branch still defaults to `/dev/mmcblk0p21`; the live One UI by-name link currently resolves to that same partition, and its sysfs uevent reports `PARTNAME=USERDATA`. This confirms today's mapping, not that the same path or Android by-name symlink will exist in postmarketOS initramfs. The hook has **not yet been converted** to dynamic USERDATA discovery. The Android ramdisk starts `ueventd`, but its complete `ueventd.rc` rules and the exact v24.12 postmarketOS initramfs device-node creation path still need source-level comparison.
 
 ## 4. Current One UI handset audit — 2026-12-10
 
@@ -224,6 +224,112 @@ It temporarily enables the accelerometer if needed, reads synchronized frames an
 - [Boot-loop analysis](docs/boot-loop-analysis-2026-12-07.md)
 - [Boot image size investigation](docs/boot-image-size-fit.md)
 - [Archived historical README](docs/history/README-legacy-2026-12-10.md)
+
+## 11. Detailed chronology — current One UI verification (2026-12-10)
+
+This section records the sequence of checks performed on the physical GT-I9500 and the subsequent PC-side One UI BOOT/ramdisk inspection. It distinguishes measured facts from assumptions and unfinished checks.
+
+### Stage A — establish which Android system is actually running
+
+The phone was checked while booted into the community **One UI 1.1 Android 9 Pie V5.1** port, rather than relying on older LineageOS-era notes. The read-only ADB collector and individual `getprop`, `uname`, `/proc/version`, `id` and `/proc/cmdline` probes established:
+
+- physical model/device `GT-I9500 / ja3gxx`, hardware `universal5410`, bootloader `I9500XXUHPK1`;
+- Android 9, security patch `2019-05-01`, ARMv7 / `armeabi-v7a`;
+- J7 2017-derived system fingerprint, while the physical board remains GT-I9500;
+- running kernel `3.4.113-gaa57b6327ea`, build #27, with the release suffix matching the prefix of the project's pinned kernel source commit;
+- ADB shell already runs as root; the `su` executable is absent;
+- `ro.crypto.state=unencrypted`; boot-lock/verified-boot properties are empty and therefore do not establish unlock state.
+
+The raw kernel command line included a unique serial token. It is intentionally omitted from all project documentation. The collector was checked to redact serial fields; manually pasted logs must still be reviewed before sharing.
+
+### Stage B — verify live eMMC identity and partition geometry
+
+The by-name links were resolved on the running phone, then the resulting block devices were measured with `blockdev --getsize64` and sysfs:
+
+- BOOT → `/dev/block/mmcblk0p9`, 8,388,608 bytes;
+- RECOVERY → `/dev/block/mmcblk0p10`, 8,388,608 bytes;
+- USERDATA → `/dev/block/mmcblk0p21`, 9,604,956,160 bytes;
+- whole eMMC → 30,773,344 sectors of 512 bytes;
+- USERDATA start sector → 12,009,472.
+
+The collector was updated to resolve BOOT, RECOVERY and USERDATA through the live by-name links instead of embedding a historical p-number. Its optional ext4 metadata probe first resolves USERDATA and refuses to inspect a guessed partition if that link cannot be resolved. PowerShell parser/safety check #3 passed. That CI check validates the collector source; it does not connect to the phone.
+
+A further read-only sysfs check returned:
+```text
+MAJOR=259
+MINOR=13
+DEVNAME=mmcblk0p21
+DEVTYPE=partition
+PARTN=21
+PARTNAME=USERDATA
+```
+The current Android link was also observed as:
+```text
+/dev/block/platform/dw_mmc.0/by-name/USERDATA -> /dev/block/mmcblk0p21
+```
+This independently confirms the live partition's kernel-reported name and current mapping. It does not show how a separate postmarketOS initramfs will create or resolve a named link.
+
+### Stage C — check USERDATA filesystem, encryption state and available space
+
+Read-only mount and filesystem probes showed USERDATA mounted as ext4 at `/data`, read-write under Android. The reported free space was approximately 6.6 GiB; `/data/pmos-root.ext4` did not exist. The #254 rootfs image is 5,167,382,528 bytes, so it fits the reported free-space figure arithmetically with about 1.8 GiB remaining. This is not a guarantee of safe staging, reserve space, growth, Android coexistence or successful boot. No rootfs was copied to USERDATA.
+
+### Stage D — identify removable SD and make current-firmware backups
+
+The physical microSD was identified as `/dev/block/mmcblk1p1`, vfat/FAT32, UUID `446A-A38F`. The actual block-device mount was verified through `/proc/mounts`; the final mount was returned to read-only mode.
+
+After explicit user approval, the current BOOT and RECOVERY partitions were copied to the removable SD using `dd` with `bs=4096`, followed by `sync`. SHA256 was computed for both the live source partition and the resulting file; each pair matched exactly:
+
+- `BOOT-OneUI.img`: 8,388,608 bytes, SHA256 `5756be8f905cbcd23d404addbc03e5a373e245b96d07a9664ef8cb2cb6c563f8`;
+- `RECOVERY-OneUI.img`: 8,388,608 bytes, SHA256 `5b369d727fac00848b0d500bfb9d912726dd3b304f1257c22a845ad32cce361d`.
+
+The older `BOOT.img` was identified by its known LineageOS-era hash before it was deleted from the backup folder; it was not retained as a One UI restore image. The old RECOVERY copy matched the current recovery contents and was replaced by the clearly named One UI copy. These operations created/removed files on the SD card only. They did not write to the source eMMC partitions. The SD was synced, remounted read-only, and its final mount state and backup directory were checked.
+
+Backup integrity is established. A tested restore method is not: no raw image has been restored, and no TWRP/Odin recovery workflow has yet been proven.
+
+### Stage E — compare the running One UI kernel with the project's source baseline
+
+The live kernel reports Linux 3.4.113 and release suffix `gaa57b6327ea`. The pinned source is `david921518/exynos5410_android_kernel_samsung_exynos5410`, branch `cm-14.1-phonas`, commit `aa57b6327ea617be33c9f14007fa6acde2a53469`. The matching short hash strongly suggests a common source baseline. It does not prove identical build configuration, compiler, patches, binary, bootloader handoff or compatibility of the postmarketOS kernel.
+
+### Stage F — inspect the saved One UI BOOT image and unpack its ramdisk on the PC
+
+The One UI BOOT backup was pulled from the SD card to the Windows project directory for offline inspection. The ramdisk CPIO was extracted into `OneUI-ramdisk-inspect`; the PowerShell loop attempted these seven files:
+
+- `fstab.universal5410`
+- `init.rc`
+- `init.target.rc`
+- `init.universal5410.rc`
+- `ueventd.rc`
+- `ueventd.universal5410.rc`
+- `default.prop`
+
+The supplied console transcript currently shows the contents of the first four files. The other three were included in the extraction request, but their contents have not yet been reviewed from the transcript available to this audit.
+
+The visible `fstab.universal5410` contains Android entries for SYSTEM, USERDATA, CACHE and EFS through `/dev/block/platform/dw_mmc.0/by-name/...`. USERDATA is ext4 and includes Android fs_mgr flags `wait,encryptable=footer,length=-16384`. BOOT and RECOVERY are also named through the same Android by-name directory. The `encryptable=footer` entry is an Android fstab declaration; the live property observed separately is `ro.crypto.state=unencrypted`.
+
+The visible `init.rc` imports `/init.${ro.hardware}.rc`, and its `early-init` action starts `ueventd`. It declares the service as `/sbin/ueventd`. This demonstrates that Android's init starts its device-event daemon. It does not, by itself, reveal the exact rules that create the by-name links; those are in the ueventd configuration and must be inspected separately.
+
+The visible `init.universal5410.rc` creates a few explicit device symlinks (including `/dev/mbin0` and `/dev/block/param`), but the supplied portion does not show an explicit USERDATA by-name symlink declaration. Do not infer from this partial view whether the link is created by ueventd rules, another init action or another component.
+
+### Stage G — implications for the postmarketOS USERDATA hook
+
+The current project hook `pmos-root-loop.sh` still defaults to the literal `/dev/mmcblk0p21`. It waits for that block node, mounts it as ext4, checks that the rootfs image is a regular non-symlink file with ext4 type and label `pmOS_root`, attaches it using `losetup`, and confirms that postmarketOS label discovery resolves to the loop device. The cleanup hook makes the mount tree private and moves the USERDATA mount under `/sysroot` before `switch_root`.
+
+Host integration tests cover the hook's success and failure paths. They do not prove that the hard-coded block path is robust across initramfs enumeration on the handset. The fresh Android evidence confirms only that the current One UI mapping is p21 and that the partition reports `PARTNAME=USERDATA`. A dynamic resolver must be designed against the exact v24.12 postmarketOS initramfs device-event implementation and the target kernel's sysfs/devtmpfs behavior; simply copying the Android path is not justified.
+
+### Stage H — boot-header parsing still pending final verification
+
+An earlier read-only header dump produced plausible Android legacy v0 values: kernel size 4,391,624 bytes at `0x10008000`, ramdisk size 1,710,177 bytes at `0x11000000`, page size 2,048 bytes, second-stage size zero, tags address `0x10000100`. The first shell parsing attempt used a toybox `tr` invocation that failed and left derived variables empty; its later arithmetic/hash output is invalid and must not be used.
+
+A separate PowerShell parser was prepared to read the pulled `BOOT-OneUI.img` directly, calculate kernel and ramdisk offsets from the legacy header, and compute independent SHA256 hashes for both payload ranges. Its final output has not yet been supplied in the current audit. Therefore the values above remain preliminary until that PC-side parse is reviewed.
+
+### Current boundary after this sequence
+
+- Current One UI identity, live partition mapping, USERDATA filesystem/free-space report and backup hashes are documented.
+- The Android ramdisk confirms use of by-name paths and starts ueventd; the actual ueventd rules and postmarketOS v24.12 discovery mechanism still need comparison.
+- The One UI BOOT payload hash/offset verification and a tested One UI restore procedure remain outstanding.
+- No rootfs image was staged on USERDATA.
+- No BOOT, RECOVERY or USERDATA eMMC partition was flashed, formatted, erased or otherwise written during these checks.
+- No successful postmarketOS boot has occurred, and no image is authorized for flashing.
 
 ## Release criteria
 
