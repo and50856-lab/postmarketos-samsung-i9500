@@ -7,6 +7,7 @@ on:
       - "scripts/audit-kernel.sh"
       - "scripts/audit-i9500-ssp-evdev.sh"
       - "scripts/audit-i9500-touchscreen.sh"
+      - "scripts/i9500-ssp-sensor-dump.py"
       - "device/testing/linux-postmarketos-samsung-i9500/APKBUILD"
       - "device/testing/device-samsung-i9500/**"
       - "device/testing/device-samsung-i9500/prune-initramfs.py"
@@ -51,3 +52,6 @@ jobs:
 
       - name: Audit exact Synaptics touchscreen input ABI
         run: bash scripts/audit-i9500-touchscreen.sh kernel-src
+
+      - name: Test safe SSP sensor diagnostic event parser
+        run: python3 scripts/i9500-ssp-sensor-dump.py --self-test
