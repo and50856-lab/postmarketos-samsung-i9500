@@ -220,7 +220,7 @@ The user explicitly approved creating the following files in `I9500_BACKUP`. Bot
 
 The old `BOOT.img` was confirmed as the LineageOS-era backup by SHA256 `e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45`; it was deleted. The old `RECOVERY.img` hash matched the current recovery partition exactly; it was replaced by the clearly named `RECOVERY-OneUI.img`. The backup files are verified copies, but a full restore procedure has not been tested or packaged. Do not treat their existence alone as a proven rollback method.
 
-Full command outputs and command history are recorded in [the One UI device audit](docs/device-audit-oneui-2026-12-10.md).
+The [One UI device audit](docs/device-audit-oneui-2026-12-10.md) now also records the live CPU implementer/architecture/part/revision, sanitized kernel command line (including framebuffer and Samsung reserved-log arguments), kernel release, `/proc/iomem`, `/proc/meminfo`, framebuffer sysfs values, and the `last_kmsg` recovery-context caveat. The unusual literal `virtual_size=1088,72` is preserved as an unresolved driver observation, not misreported as the panel resolution. Full command outputs and command history are recorded in that audit.
 
 ## 5. Display, touch, cursor and sensors
 
