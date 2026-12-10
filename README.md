@@ -19,7 +19,7 @@ The latest completed full Plasma boot-assets artifact is build [#253](https://gi
 | [#253](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505824246) | Full KDE Plasma Desktop X11 build | **Success** | Latest full Plasma artifact; static-only, not boot-tested. |
 | [#11](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48509103783) | Independent Plasma artifact audit | **Success** | Downloaded exact #253 artifact; checksums, ext4, boot payload and USERDATA hook tests passed. |
 | [Input/sensor audit](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48511685928) | Plasma X11 input/cursor/sensor audit | **Success** | 11 required packages and 9 runtime files found; no IIO backend in the merged kernel config. |
-| [SSP source audit](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512106184) | Kernel source audit | In progress | Adds exact SSP accelerometer EV_REL event ABI checks against pinned Linux 3.4.113 source. |
+| [SSP source audit](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512163164) | Kernel source audit | **Success** | Exact SSP accelerometer EV_REL event ABI, timestamp fields, calibration and board-position checks passed against pinned Linux 3.4.113 source. |
 | [#280](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48506019133) | Kernel source audit | **Success** | Sensor hub, board registration, firmware and Bluetooth source checks passed. |
 
 #### Resolved CI check defect from Plasma build #251
@@ -108,8 +108,8 @@ untested.
 
 ### Next steps
 
-1. Complete and inspect the new pinned-source SSP EVDEV audit, then design a
-   small userspace X11 rotation service using the verified event format.
+1. Design a small userspace X11 rotation service using the now-audited SSP
+   EVDEV event format; validate the actual axis transform before enabling it.
 2. Keep the custom fbdev Xorg config uninstalled until a safe minimal boot
    confirms `/dev/fb0` and its display mode.
 3. Re-audit the phone read-only under current One UI 1.1: kernel release,
