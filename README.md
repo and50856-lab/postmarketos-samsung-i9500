@@ -596,9 +596,9 @@ on GT-I9500. The deployment is packaged as a classic ZIP (ZIP64 disabled)
 with a gzip-compressed rootfs stream for compatibility with older recovery
 unzip implementations.
 
-The installer verifies GT-I9500 identity and BOOT/USERDATA sysfs partition
-labels, the 8 MiB BOOT size, checksums, Android boot header and ext4 pmOS_root
-label. It places the rootfs at /data/pmos-root.ext4, saves a rollback copy of
+The installer verifies GT-I9500 identity, the BOOT by-name link resolving to
+mmcblk0p9, USERDATA sysfs PARTNAME resolving to mmcblk0p21, the 8 MiB BOOT
+size, checksums, Android boot header and ext4 pmOS_root label. It places the rootfs at /data/pmos-root.ext4, saves a rollback copy of
 the current BOOT, writes only BOOT, then reads it back and verifies SHA-256.
 It attempts BOOT restoration if writing or read-back verification fails.
 

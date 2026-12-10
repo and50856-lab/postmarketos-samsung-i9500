@@ -8,6 +8,7 @@ FAILED=0
 LOG_FILE=/tmp/pmos-twrp-install.log
 DATA_LOG=/data/pmos-twrp-install.log
 BOOT_PARTITION=/dev/block/mmcblk0p9
+BOOT_BY_NAME=/dev/block/platform/dw_mmc.0/by-name/BOOT
 USERDATA_PARTITION=/dev/block/mmcblk0p21
 BOOT_SIZE_EXPECTED=8388608
 ROOTFS_MIN_FREE_KB=5500000
@@ -87,7 +88,7 @@ ui_print "TWRP Recovery ZIP — no USERDATA format / no RECOVERY write"
 write_log "Installer started; recovery API=$API_VERSION"
 [ -n "$ZIPFILE" ] || fail "Recovery did not provide the installer ZIP path."
 [ -f "$ZIPFILE" ] || fail "Installer ZIP is not accessible."
-for tool in getprop grep awk dd blockdev mount df wc head od tr sha256sum blkid gzip sync mkdir mv chmod rm tail; do
+for tool in getprop grep awk dd blockdev mount df wc head od tr sha256sum blkid gzip sync mkdir mv chmod rm tail readlink; do
   command -v "$tool" >/dev/null 2>&1 || fail "Required recovery command is missing: $tool"
 done
 if ! command -v unzip >/dev/null 2>&1 && ! command -v busybox >/dev/null 2>&1; then
@@ -108,9 +109,10 @@ ui_print "Device identity accepted: $IDENTITY"
 step "2/7 — Verify exact partition mapping"
 [ -b "$BOOT_PARTITION" ] || fail "BOOT block device is missing: $BOOT_PARTITION"
 [ -b "$USERDATA_PARTITION" ] || fail "USERDATA block device is missing: $USERDATA_PARTITION"
-[ -r /sys/class/block/mmcblk0p9/uevent ] || fail "BOOT sysfs metadata is missing."
+[ -e "$BOOT_BY_NAME" ] || fail "BOOT by-name link is missing: $BOOT_BY_NAME"
+BOOT_RESOLVED=$(readlink -f "$BOOT_BY_NAME" 2>/dev/null) || fail "Cannot resolve the BOOT by-name link."
+[ "$BOOT_RESOLVED" = "$BOOT_PARTITION" ] || fail "BOOT by-name link resolves to $BOOT_RESOLVED instead of $BOOT_PARTITION."
 [ -r /sys/class/block/mmcblk0p21/uevent ] || fail "USERDATA sysfs metadata is missing."
-grep -Fxq "PARTNAME=BOOT" /sys/class/block/mmcblk0p9/uevent || fail "mmcblk0p9 is not identified as BOOT by sysfs."
 grep -Fxq "PARTNAME=USERDATA" /sys/class/block/mmcblk0p21/uevent || fail "mmcblk0p21 is not identified as USERDATA by sysfs."
 BOOT_SIZE=$(blockdev --getsize64 "$BOOT_PARTITION") || fail "Cannot read BOOT partition size."
 [ "$BOOT_SIZE" = "$BOOT_SIZE_EXPECTED" ] || fail "Unexpected BOOT size: $BOOT_SIZE bytes; expected $BOOT_SIZE_EXPECTED."
@@ -121,11 +123,11 @@ step "3/7 — Mount and check USERDATA without formatting"
 if ! grep -q '[[:space:]]/data[[:space:]]' /proc/mounts; then
   mount /data 2>/dev/null || mount -t ext4 "$USERDATA_PARTITION" /data 2>/dev/null || fail "Could not mount USERDATA at /data."
 fi
-DATA_MOUNT=$(awk '$2=="/data" {print $1 ":" $3}' /proc/mounts | tail -n 1)
-case "$DATA_MOUNT" in
-  *mmcblk0p21:ext4|*USERDATA:ext4) ;;
-  *) fail "/data is not mounted from the expected USERDATA ext4 partition (found: $DATA_MOUNT)." ;;
-esac
+DATA_SOURCE=$(awk '$2=="/data" {print $1}' /proc/mounts | tail -n 1)
+DATA_FSTYPE=$(awk '$2=="/data" {print $3}' /proc/mounts | tail -n 1)
+DATA_SOURCE_RESOLVED=$(readlink -f "$DATA_SOURCE" 2>/dev/null) || fail "Cannot resolve the /data mount source."
+[ "$DATA_FSTYPE" = "ext4" ] || fail "/data is not ext4 (detected: $DATA_FSTYPE)."
+[ "$DATA_SOURCE_RESOLVED" = "$USERDATA_PARTITION" ] || fail "/data is not mounted from USERDATA p21 (resolved source: $DATA_SOURCE_RESOLVED)."
 AVAILABLE_KB=$(df -Pk /data | awk 'END {print $4}')
 case "$AVAILABLE_KB" in ''|*[!0-9]*) fail "Could not determine free USERDATA space." ;; esac
 [ "$AVAILABLE_KB" -ge "$ROOTFS_MIN_FREE_KB" ] || fail "Not enough free USERDATA space: $AVAILABLE_KB KB available; at least $ROOTFS_MIN_FREE_KB KB required."

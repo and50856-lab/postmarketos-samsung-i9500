@@ -11,7 +11,7 @@ subprocess.run([sys.executable, "-m", "py_compile", str(builder)], check=True)
 required = [
     "BOOT_PARTITION=/dev/block/mmcblk0p9",
     "USERDATA_PARTITION=/dev/block/mmcblk0p21",
-    "PARTNAME=BOOT", "PARTNAME=USERDATA",
+    "BOOT_BY_NAME=/dev/block/platform/dw_mmc.0/by-name/BOOT", "PARTNAME=USERDATA",
     "INSTALLATION SUCCESSFUL", "!!! ERROR !!!", "printf 'log ",
     "blockdev --getsize64", "ROOTFS_FINAL=/data/pmos-root.ext4",
     "BOOT-before-pmos.img", "restore_boot",

@@ -18,7 +18,8 @@ Target: Samsung Galaxy S4 **GT-I9500 / i9500 / ja3gxx** only.
 - Does not install or replace TWRP.
 - Does not overwrite an existing /data/pmos-root.ext4.
 
-The installer checks device properties, sysfs partition labels, BOOT size,
+The installer checks device properties, the BOOT by-name link resolving to
+mmcblk0p9, USERDATA sysfs PARTNAME resolving to mmcblk0p21, BOOT size,
 USERDATA free space, Android boot-image magic, SHA-256 hashes and the ext4
 pmOS_root label. It reads BOOT back after writing and verifies its checksum.
 If BOOT writing or read-back verification fails, it attempts to restore the
