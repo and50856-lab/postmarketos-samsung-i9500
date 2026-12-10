@@ -8,7 +8,8 @@ Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
 | Workflow / run | Result | What it proves |
 |---|---|---|
-| [Full KDE Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | **Success** | Latest complete v24.12 / Alpine v3.21 / OpenRC ARMv7 Plasma rootfs, kernel, initramfs and Android legacy boot image packaging. Build workflow's own static checks passed; separate artifact audit pending. |
+| [Full KDE Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | **Success** | Latest complete v24.12 / Alpine v3.21 / OpenRC ARMv7 Plasma rootfs, kernel, initramfs and Android legacy boot image packaging. Build workflow checks and independent exact-artifact audit #13 passed; physical boot remains untested. |
+| [Independent exact-artifact audit #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507) | **Success** | Downloaded exact #257 ZIP; SHA256SUMS, rootfs package database, ext4/e2fsck, boot payloads, initramfs tools/hooks and host USERDATA tests passed. [Full report](plasma-artifact-audit-257-2026-12-10.md). |
 | [pmbootstrap validation #261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | **Success** | Separate device/kernel package validation, rootfs install, mkinitfs and boot-assets export; not another full Plasma image. |
 | [USERDATA loop-root integration #43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031) | **Success** | Host loop-backed dynamic sysfs USERDATA discovery, missing/duplicate metadata rejection, root label lookup, cleanup and removable FAT32 log tests. |
 | [Device/kernel APKBUILD validation #67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316) | **Success** | APKBUILD syntax and Alpine v3.21 source checksums, including updated USERDATA hook SHA-512. |
@@ -119,8 +120,9 @@ NOT BOOT-TESTED and NOT FOR FLASHING.**
   hooks-cleanup -> switch_root`; production cmdline enables
   `pmos.rootfs=userdata`.
 - **Artifact audit boundary:** these facts come from #257's own successful
-  build job and manifest/log checks. The separate download-and-inspect audit
-  is still pending. Earlier audit #12 inspected #254 only.
+  build job and manifest/log checks. Independent exact-artifact audit #13
+  downloaded and inspected #257; audit #12 applies to #254 only. See the
+  full [#257 audit report](plasma-artifact-audit-257-2026-12-10.md).
 
 The #261 validation artifact is ID `16404455053` (77,337,782 bytes).
 It is a separate, narrower pmbootstrap validation artifact and must not be
@@ -469,7 +471,7 @@ No eMMC partition was written by these backup operations. Only files on the remo
 
 These fresh measurements confirm current One UI partition geometry and available USERDATA space. They do not establish that #254 boots, that its initramfs successfully mounts the current USERDATA filesystem, or that the saved images can be restored through a tested recovery path. No physical postmarketOS boot has succeeded; no image is approved for flashing.
 
-The active project README and porting status contain the current build facts and engineering sequence. The latest full Plasma image is #257. The previous exact-artifact audit #12 applies to #254 only; #257 still needs its own download-and-inspect audit. Package validation, source audits, diagnostic artifacts and exact-artifact audits must not be mislabeled as a newer full Plasma image.
+The active project README and porting status contain the current build facts and engineering sequence. The latest full Plasma image is #257; exact-artifact audit #13 passed for #257 and audit #12 applies to #254. Package validation and source audits must not be mislabeled as newer full Plasma images.
 
 
 ### Follow-up source audit #309 — 2026-12-10
