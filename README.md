@@ -75,11 +75,11 @@ Audit #12 parsed the Android header, checked the image length and page alignment
 
 The exact generated initramfs includes `losetup`, `blkid`, `kpartx`, `switch_root`, `udevd`, `modprobe`, `mount`, `umount` and the needed runtime libraries. The kernel config includes loop, device mapper, ext4, MMC/MMC block, devtmpfs, initramfs and XZ support.
 
-The USERDATA loop-root hook hashes match the APKBUILD source. Host integration tests cover opt-in behavior, loop-root discovery, cleanup, missing/invalid image, wrong label, symlink rejection, losetup failure and removable-media logging. These tests use host fixtures and do not access the handset.
+The USERDATA loop-root hook is opt-in through `pmos.rootfs=userdata`. In production it discovers USERDATA by scanning `/sys/class/block/*/uevent` for exactly one `PARTNAME=USERDATA`, reads its `DEVNAME`, and requires the corresponding `/dev/<DEVNAME>` block node. It has no hard-coded `mmcblk0p21` fallback and fails closed on missing, ambiguous, malformed or unavailable discovery. The explicit `PMOS_LOOPROOT_USERDATA_DEV` override is accepted only in test mode for synthetic fixtures. Host integration tests cover dynamic PARTNAME/DEVNAME discovery, duplicate-name rejection, opt-in behavior, cleanup, missing/invalid image, wrong label, symlink rejection, losetup failure and removable-media logging. These tests use host fixtures and do not access the handset.
 
 The shipped fstab contains an active `tmpfs /tmp` entry. The actual extracted `init_2nd.sh` includes the MR 5920 non-empty-fstab guard; `wait_boot_partition` is skipped when fstab has an active entry. Audit #12's JSON field `initramfs_has_fstab_boot_guard=false` is a false negative caused by a narrow old-pattern matcher; the extracted script was inspected directly. Runtime boot behavior remains untested.
 
-**Important current code assumption (still a blocker):** the production USERDATA hook in the current branch still defaults to `/dev/mmcblk0p21`; the live One UI by-name link currently resolves to that same partition, and its sysfs uevent reports `PARTNAME=USERDATA`. This confirms today's mapping, not that the same path or Android by-name symlink will exist in postmarketOS initramfs. The hook has **not yet been converted** to dynamic USERDATA discovery. The Android ramdisk starts `ueventd`, but its complete `ueventd.rc` rules and the exact v24.12 postmarketOS initramfs device-node creation path still need source-level comparison.
+**Discovery boundary:** the live One UI mapping currently resolves to `/dev/block/mmcblk0p21`, and its sysfs uevent reports `PARTNAME=USERDATA`. This confirms today's mapping, not a permanent device number or an Android by-name symlink in postmarketOS. The hook now uses the kernel's sysfs partition metadata rather than assuming Android's link layout. This is statically and host-fixture tested; it still requires validation against the exact generated postmarketOS initramfs and a physical boot.
 
 ## 4. Current One UI handset audit — 2026-12-10
 
@@ -441,3 +441,39 @@ The matching page size and load addresses are useful compatibility observations,
 The first attempt to calculate component hashes failed because this Windows PowerShell/.NET version lacks `Convert.ToHexString`; a compatibility implementation using `BitConverter` then succeeded. An intermediate attempt failed because the earlier session's `$b` variable was null. The final successful run re-read the BOOT file and independently calculated both payload hashes.
 
 **Next read-only step:** decompress the GZIP ramdisk on the PC, identify its archive format (expected to be checked, not assumed), list and extract its contents, then inspect `init.rc`, `fstab.universal5410`, `ueventd.rc`, `ueventd.universal5410.rc` and imported device init files. No handset partition was written, no restore was attempted, and no postmarketOS boot was performed.
+
+
+## 13. One UI ramdisk init/fstab inspection and USERDATA hook update — 2026-12-10
+
+The verified One UI BOOT ramdisk was decompressed on the PC with 7-Zip. The GZIP stream expanded to 3,239,840 bytes and yielded the following files in the inspection directory: `default.prop`, `fstab.universal5410`, `init.rc`, `init.target.rc`, `init.universal5410.rc`, `ueventd.rc`, and `ueventd.universal5410.rc`. This is an observed extracted file list, not a claim that every imported init file is present in this ramdisk.
+
+### One UI fstab observations
+
+- SYSTEM: `/dev/block/platform/dw_mmc.0/by-name/SYSTEM` mounted at `/system`, ext4, read-only.
+- USERDATA: `/dev/block/platform/dw_mmc.0/by-name/USERDATA` mounted at `/data`, ext4, with `wait,encryptable=footer,length=-16384`.
+- CACHE and EFS use the same platform by-name directory.
+- BOOT and RECOVERY are declared as `emmc` entries with `recoveryonly`.
+- Removable SD is matched through the `dw_mmc.2` host path; ZRAM and USB storage entries are also present.
+- The `encryptable=footer` fstab flag does not contradict the live `ro.crypto.state=unencrypted` observation; it is a capability/configuration flag, not proof that this USERDATA volume is currently encrypted.
+
+### Init order established from the extracted files
+
+- `init.rc` runs `start ueventd` under `on early-init` (line 39).
+- `init.rc`'s `on late-init` triggers `early-fs`, `fs`, `post-fs`, then `late-fs`, `post-fs-data`, and later boot stages.
+- `init.universal5410.rc` handles `on fs` by running `mount_all /fstab.universal5410` and `swapon_all /fstab.universal5410` (lines 114–116).
+- The shown `ueventd.rc` and `ueventd.universal5410.rc` contain generic and board-specific device permissions, but no explicit USERDATA by-name symlink rule. The shown board init file has fixed symlinks for other board nodes (including mmcblk0p13 and mmcblk0p8), not USERDATA.
+- Therefore the files establish that ueventd is started before the fs-stage mount_all action. They do not, by themselves, prove the exact creation mechanism/timing of the by-name link; Android init's built-in block-device handling is a separate mechanism and must not be confused with postmarketOS mdev/udev.
+
+### Production USERDATA hook change
+
+The production hook now:
+1. Scans `/sys/class/block/*/uevent` for an exact `PARTNAME=USERDATA`.
+2. Reads `DEVNAME` from that same uevent file and rejects empty or unsafe path values.
+3. Resolves only `/dev/$DEVNAME` and requires it to be a block device.
+4. Requires exactly one matching USERDATA partition; missing, duplicate, malformed or unavailable candidates fail closed after the bounded wait.
+5. Allows `PMOS_LOOPROOT_USERDATA_DEV` only in explicit test mode, so the synthetic host integration test can inject a block fixture without introducing a production fallback.
+
+The integration test adds a positive discovery case using a synthetic sysfs uevent with an intentionally non-mmсblk device name and a negative duplicate-PARTNAME case. Existing loop-root, ext4, cleanup and boot-log tests remain in place. These are host-side tests; they do not prove target initramfs runtime behavior or a physical boot.
+
+**Safety:** no phone command was run for this code change. No rootfs was staged, and no handset partition was flashed, formatted, erased or written.
+
