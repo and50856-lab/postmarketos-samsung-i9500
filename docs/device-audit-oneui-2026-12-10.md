@@ -220,3 +220,55 @@ These write commands wrote only new files to the removable SD card; they did not
 3. Audit bootloader handoff assumptions, Android legacy header, kernel configuration and rootfs discovery.
 4. Design and verify a One UI-matched restore procedure using the saved images before discussing a boot test.
 5. Keep all remaining handset probes read-only until a separately approved test plan exists.
+
+
+## Additional PowerShell command transcript from the backup session
+
+These are the additional commands the user actually ran or was asked to run while checking the SD card, verifying the old files, and confirming the final state. The outputs are described above; serial-bearing kernel command-line output is intentionally not reproduced.
+
+```powershell
+# Verify the current RECOVERY by-name target and capacity
+adb shell 'REC=$(readlink -f /dev/block/platform/dw_mmc.0/by-name/RECOVERY); echo "RECOVERY=$REC"; blockdev --getsize64 "$REC"'
+
+# Inspect the backup directory and list its regular files
+adb shell ls -lah /mnt/media_rw/446A-A38F/I9500_BACKUP
+adb shell 'for f in /mnt/media_rw/446A-A38F/I9500_BACKUP/*; do [ -f "$f" ] && ls -lh "$f"; done'
+
+# Verify the old Lineage-era backups before deleting them
+adb shell sha256sum /mnt/media_rw/446A-A38F/I9500_BACKUP/BOOT.img
+adb shell sha256sum /mnt/media_rw/446A-A38F/I9500_BACKUP/RECOVERY.img
+
+# Confirm SD is writable after the explicitly approved backup operation
+adb shell mount -o remount,rw /mnt/media_rw/446A-A38F
+adb shell cat /proc/mounts
+adb shell cat /proc/mounts | findstr 446A-A38F
+
+# Delete only the two files whose hashes were checked against known values
+adb shell rm /mnt/media_rw/446A-A38F/I9500_BACKUP/BOOT.img
+adb shell rm /mnt/media_rw/446A-A38F/I9500_BACKUP/RECOVERY.img
+adb shell ls -lah /mnt/media_rw/446A-A38F/I9500_BACKUP
+
+# Confirm BOOT size, copy the current One UI BOOT and verify source vs copy
+adb shell blockdev --getsize64 /dev/block/mmcblk0p9
+adb shell dd if=/dev/block/mmcblk0p9 of=/mnt/media_rw/446A-A38F/I9500_BACKUP/BOOT-OneUI.img bs=4096
+adb shell sync
+adb shell ls -lh /mnt/media_rw/446A-A38F/I9500_BACKUP/BOOT-OneUI.img
+adb shell sha256sum /dev/block/mmcblk0p9
+adb shell sha256sum /mnt/media_rw/446A-A38F/I9500_BACKUP/BOOT-OneUI.img
+
+# Copy current RECOVERY and verify source vs copy
+adb shell dd if=/dev/block/mmcblk0p10 of=/mnt/media_rw/446A-A38F/I9500_BACKUP/RECOVERY-OneUI.img bs=4096
+adb shell sync
+adb shell ls -lh /mnt/media_rw/446A-A38F/I9500_BACKUP/
+adb shell sha256sum /dev/block/mmcblk0p10
+adb shell sha256sum /mnt/media_rw/446A-A38F/I9500_BACKUP/RECOVERY-OneUI.img
+
+# Return SD to read-only and verify mount, file list and free space
+adb shell sync
+adb shell mount -o remount,ro /mnt/media_rw/446A-A38F
+adb shell cat /proc/mounts | findstr 446A-A38F
+adb shell ls -lah /mnt/media_rw/446A-A38F/I9500_BACKUP
+adb shell df -h /mnt/media_rw/446A-A38F
+```
+
+The PowerShell prompt line `^C` was an interrupted/aborted shell input and is not a device command or a state change. A command that only printed the RECOVERY size was repeated before the copy; it was read-only.
