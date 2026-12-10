@@ -90,7 +90,7 @@ ui_print "TWRP Recovery ZIP — no USERDATA format / no RECOVERY write"
 write_log "Installer started; recovery API=$API_VERSION"
 [ -n "$ZIPFILE" ] || fail "Recovery did not provide the installer ZIP path."
 [ -f "$ZIPFILE" ] || fail "Installer ZIP is not accessible."
-for tool in getprop grep awk dd blockdev mount df wc head od tr sha256sum blkid gzip sync mkdir mv chmod rm tail readlink; do
+for tool in getprop grep awk dd blockdev mount df wc head od tr sha256sum gzip sync mkdir mv chmod rm tail readlink; do
   command -v "$tool" >/dev/null 2>&1 || fail "Required recovery command is missing: $tool"
 done
 if ! command -v unzip >/dev/null 2>&1 && ! command -v busybox >/dev/null 2>&1; then
@@ -185,9 +185,11 @@ ROOTFS_SIZE=$(wc -c < "$ROOTFS_TEMP" | tr -d ' ')
 [ "$ROOTFS_SIZE" -gt 0 ] || fail "Decompressed rootfs image is empty."
 ROOTFS_ACTUAL=$(hash_file "$ROOTFS_TEMP")
 [ "$ROOTFS_ACTUAL" = "$ROOTFS_EXPECTED" ] || fail "Rootfs SHA-256 mismatch after decompression."
-ROOTFS_TYPE=$(blkid -p -s TYPE -o value "$ROOTFS_TEMP" 2>/dev/null || true)
-ROOTFS_LABEL=$(blkid -p -s LABEL -o value "$ROOTFS_TEMP" 2>/dev/null || true)
-[ "$ROOTFS_TYPE" = "ext4" ] || fail "Rootfs image is not ext4 (detected: $ROOTFS_TYPE)."
+# Read the ext-family superblock directly instead of relying on recovery
+# blkid option support (BusyBox/TWRP versions differ).
+ROOTFS_MAGIC=$(od -An -tx1 -j1080 -N2 "$ROOTFS_TEMP" | tr -d ' \n')
+[ "$ROOTFS_MAGIC" = "53ef" ] || fail "Rootfs image has no ext superblock magic (detected: $ROOTFS_MAGIC)."
+ROOTFS_LABEL=$(dd if="$ROOTFS_TEMP" bs=1 skip=1144 count=16 2>/dev/null | tr -d '\000')
 [ "$ROOTFS_LABEL" = "pmOS_root" ] || fail "Rootfs label mismatch (detected: $ROOTFS_LABEL)."
 chmod 0644 "$ROOTFS_TEMP"
 mv "$ROOTFS_TEMP" "$ROOTFS_FINAL"
