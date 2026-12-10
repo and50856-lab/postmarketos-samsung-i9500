@@ -116,81 +116,6 @@ postmarketOS boot on the physical GT-I9500 is confirmed. No rootfs has been
 staged on the handset; no eMMC partition has been written, flashed or
 formatted. The images remain experimental and are not approved for flashing.
 
-## Latest build #257 — measurements from the successful workflow
-
-### Latest full build #257 — current branch head
-
-[Full KDE Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) completed successfully on commit
-`2dbd8ec825c5da5297dc7bb9ce9c097c45f0b89a`. All 47 job steps completed
-successfully. This is a full postmarketOS v24.12 / Alpine v3.21 / OpenRC /
-ARMv7 hard-float Plasma Desktop X11 build, not merely a checksum or package
-validation run.
-
-Artifacts:
-- Main boot-assets archive: artifact `16404641697`,
-  `gt-i9500-plasma-desktop-v2412-boot-assets`, 2,508,107,250 bytes.
-  GitHub ZIP SHA-256: `c6f205512255721eda4f22e3f3b8b5faedb864880d7630685c750f8d841145d3`.
-- Diagnostics archive: artifact `16405001178`,
-  `gt-i9500-plasma-build-diagnostics`, 31,365 bytes.
-  GitHub ZIP SHA-256: `7a3c163e2add46822f88aaea56f58f7b6e2a0ac9e448c74dea08983c005ebcc8`.
-
-Build-log measurements and workflow checks:
-- Android legacy boot image v0: **6,979,584 bytes**; page size 2,048;
-  kernel 4,142,640 bytes; XZ initramfs 2,833,928 bytes.
-- Static margin against the observed 8,388,608-byte BOOT partition:
-  **1,409,024 bytes**. Size fit is not bootloader compatibility.
-- Kernel SHA-256:
-  `35a63dbd5ba49ad3a8083d63387955f9370515b9dbb2a8bdd11a2362fda6b0f0`.
-- Initramfs SHA-256:
-  `48203c0c2c85e1f7737c30fbdd674599a3047d074829a921c8e26057a128fdd0`.
-- Boot image SHA-256:
-  `1200319d73ea430944c6b8c2ee003b53db707c1b89c09a2aeb447ab70f483cf5`.
-- Rootfs ext4 image: **5,167,382,528 bytes**, label `pmOS_root`;
-  SHA-256 `49cc132dc6035cf5a8bca661f582647b6904abf635fd0e83796aaa64f017abd3`.
-  Host read-only e2fsck passed; image was not deployed.
-- The workflow confirmed KDE Plasma Desktop X11 metadata, KWin, plasmashell,
-  Xorg and fbdev driver in the installed target rootfs; retained ARM ELF
-  dependency closure passed.
-- Final initramfs flow check passed:
-  `hooks-extra -> wait_root_partition -> mount_root_partition ->
-  hooks-cleanup -> switch_root`; production boot command line opts into
-  `pmos.rootfs=userdata`. This is build-time/static flow validation, not
-  runtime execution on the handset.
-- USERDATA hook source with sysfs `PARTNAME=USERDATA` / `DEVNAME`
-  discovery is included in this build's device package/initramfs path;
-  host integration tests are tracked separately in #43.
-
-The #257 artifact has **not yet received a separate download-and-inspect
-artifact-audit workflow**. Its build workflow's own packaging, hashes,
-rootfs and boot-flow checks passed, but do not describe this as independent
-artifact audit #12 (that audit was for #254).
-
-### Related pmbootstrap validation #261
-
-[pmbootstrap validation #261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) also completed successfully on the
-same commit. It independently rebuilt/validated the device and kernel
-packages and produced artifact `16404455053`
-(`gt-i9500-postmarketos-boot-assets`, 77,337,782 bytes). It is a separate
-validation workflow, **not a second full KDE Plasma Desktop image**. Its
-rootfs/package selection is narrower than #257.
-
-### Other hook/source checks on this change
-
-- [USERDATA loop-root integration #43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031): success — host loop-device
-  tests for sysfs discovery, missing/duplicate metadata, label lookup,
-  cleanup and FAT32 diagnostic logging.
-- [Device/kernel APKBUILD validation #67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316): success — APKBUILD
-  syntax and Alpine v3.21 source checksums, including the refreshed hook
-  SHA-512.
-- [Kernel source audit #330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160): success — pinned source and
-  input/sensor regression checks.
-
-**Boundary:** #257 and #261 are successful CI builds. No successful
-postmarketOS boot on the physical GT-I9500 is confirmed. No rootfs has been
-staged on the handset; no eMMC partition has been written, flashed or
-formatted. The images remain experimental and are not approved for flashing.
-
-
 ## 3. Build #254 — previous audited artifact (historical baseline)
 
 Artifact ID: `16390420710`. The independent audit checked the downloaded artifact itself.
@@ -627,7 +552,7 @@ The production hook now:
 4. Requires exactly one matching USERDATA partition; missing, duplicate, malformed or unavailable candidates fail closed after the bounded wait.
 5. Allows `PMOS_LOOPROOT_USERDATA_DEV` only in explicit test mode, so the synthetic host integration test can inject a block fixture without introducing a production fallback.
 
-The integration test adds positive discovery using a synthetic sysfs uevent with an intentionally non-mmcblk device name, plus duplicate and missing-PARTNAME failure cases. Existing loop-root, ext4, cleanup and boot-log tests remain in place. Workflow #43 passed these host-side tests; APKBUILD validation #67 and kernel source audit #330 also passed. The hook SHA-512 in APKBUILD was refreshed and validated. The pmbootstrap package validation #261 and full KDE Plasma Desktop X11 build #257 were still running at this README update. These checks do not prove target initramfs runtime behavior or a physical boot.
+The integration test adds positive discovery using a synthetic sysfs uevent with an intentionally non-mmcblk device name, plus duplicate and missing-PARTNAME failure cases. Existing loop-root, ext4, cleanup and boot-log tests remain in place. Workflow #43 passed these host-side tests; APKBUILD validation #67 and kernel source audit #330 also passed. The hook SHA-512 in APKBUILD was refreshed and validated. The pmbootstrap package validation #261 and full KDE Plasma Desktop X11 build #257 subsequently completed successfully; current artifact facts are recorded in section 2 above. These checks do not prove target initramfs runtime behavior or a physical boot.
 
 **Safety:** no phone command was run for this code change. No rootfs was staged, and no handset partition was flashed, formatted, erased or written.
 
