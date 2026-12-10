@@ -46,6 +46,20 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-pmbootstrap-
 
+      # The Actions cache restores files as the runner user, while Go runs as
+      # pmos (UID 1000) inside pmbootstrap's ARMv7 buildroot. Do not reuse a
+      # cross-identity GOCACHE: stale 0600 entries can remain unreadable even
+      # after pmbootstrap changes the cache directory owner.
+      - name: Drop restored ARMv7 Go cache before pmbootstrap initialization
+        run: |
+          set -euo pipefail
+          GO_CACHE="$RUNNER_TEMP/pmb-work/cache_go"
+          if [ -e "$GO_CACHE" ]; then
+            sudo rm -rf -- "$GO_CACHE"
+          fi
+          test ! -e "$GO_CACHE"
+          echo "PASS: no restored Go cache entries will be reused"
+
       - name: Install host dependencies
         run: |
           sudo apt-get update
@@ -1484,3 +1498,16 @@ jobs:
           path: ${{ runner.temp }}/pmos-initramfs-artifact/
           if-no-files-found: error
           retention-days: 30
+
+      # Do not save Go's pmos-owned cache through actions/cache: the next
+      # runner restores it under a different UID and can make entries unreadable.
+      - name: Discard per-run ARMv7 Go cache before Actions cache save
+        if: always()
+        run: |
+          set -euo pipefail
+          GO_CACHE="$RUNNER_TEMP/pmb-work/cache_go"
+          if [ -e "$GO_CACHE" ]; then
+            sudo rm -rf -- "$GO_CACHE"
+          fi
+          test ! -e "$GO_CACHE"
+          echo "PASS: per-run Go cache discarded"
