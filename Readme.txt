@@ -181,8 +181,9 @@ LATEST ONE UI BOOT/RAMDISK AND USERDATA HOOK AUDIT — 2026-12-10
   removable FAT32 boot-log tests using host loop devices.
 - APKBUILD SHA-512 for the modified hook was refreshed; APKBUILD validation
   #67 passed. Kernel source audit #330 passed.
-- pmbootstrap validation #261 and full Plasma build #257 were still running
-  at this handoff update. #254 remains the latest completed full image.
+- pmbootstrap validation #261 and full Plasma build #257 subsequently
+  completed successfully. #257 is the latest full image; #254 remains the
+  previous image with a separate exact-artifact audit (#12).
 - These are PC/source/host CI checks. No rootfs staged; no eMMC write, flash,
   format or restore; no postmarketOS boot test. Backup restore mechanics remain
   untested.
