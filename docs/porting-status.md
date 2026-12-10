@@ -89,6 +89,33 @@ These are verified raw copies, not a tested restore procedure. No PC/Odin/TWRP r
 
 See [complete One UI audit and PowerShell/ADB command log](device-audit-oneui-2026-12-10.md) for all observations, paths, exact commands and caveats.
 
+## Latest One UI boot/ramdisk follow-up — 2026-12-10
+
+The additional sysfs probe confirms the live USERDATA partition reports
+`PARTNAME=USERDATA` and the Android by-name link currently resolves to
+`/dev/block/mmcblk0p21`. The production loop-root hook still uses that
+literal device path. This must not be mistaken for proof that Android's
+by-name link is present in the postmarketOS initramfs.
+
+The supplied One UI ramdisk files show that Android fstab uses
+`/dev/block/platform/dw_mmc.0/by-name/USERDATA`, with ext4 and
+`encryptable=footer,length=-16384`; Android init starts `ueventd` during
+early-init. The visible device init file creates some explicit symlinks, but
+the actual `ueventd.rc` rules and the postmarketOS v24.12 initramfs device
+discovery path have not yet been compared. The current Android property
+`ro.crypto.state=unencrypted` remains the live encryption observation.
+
+The BOOT ramdisk extraction was performed on the PC from the saved backup.
+Only the supplied contents of `fstab.universal5410`, `init.rc`,
+`init.target.rc` and `init.universal5410.rc` have been reviewed so far;
+the extracted `ueventd.rc`, `ueventd.universal5410.rc` and
+`default.prop` still need review. The preliminary Android boot-header
+values have not yet been independently confirmed by the PowerShell payload
+hash parser.
+
+See [the detailed chronology in README](../README.md#11-detailed-chronology--current-one-ui-verification-2026-12-10)
+and the [expanded One UI audit](device-audit-oneui-2026-12-10.md).
+
 ## Kernel and device source status
 
 - Source: `david921518/exynos5410_android_kernel_samsung_exynos5410`, branch `cm-14.1-phonas`, pinned commit `aa57b6327ea617be33c9f14007fa6acde2a53469`.
