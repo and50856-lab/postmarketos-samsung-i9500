@@ -235,7 +235,7 @@ env \
 mkdir -p "$WORK/bootlog-mount"
 mount -t vfat "$BOOTLOG_LOOP" "$WORK/bootlog-mount"
 grep -Fq "Event: INITRAMFS_HOOK_ENTERED" "$WORK/bootlog-mount/pmOS-boot-log.txt"
-grep -Fq "Event: FATAL: USERDATA block device did not appear" "$WORK/bootlog-mount/pmOS-boot-log.txt"
+grep -Fq "Event: FATAL: USERDATA test override is not a block device" "$WORK/bootlog-mount/pmOS-boot-log.txt"
 umount "$WORK/bootlog-mount"
 echo "PASS: real FAT32 microSD-style filesystem receives and retains boot log"
 
