@@ -3,7 +3,7 @@
 ## Current state — 2026-12-10
 
 Active development branch: `experiment/boot-image-size-fit`  
-Latest branch commit: `7ce5b7f551ed8aadd554aea552642bef22d5d395`.
+Latest technical/code commit: `7ce5b7f551ed8aadd554aea552642bef22d5d395`. Documentation refresh commits: `4c0da4d` (README) and `fd2bde7` (handoff).
 
 **Target:** postmarketOS v24.12 / Alpine v3.21 / OpenRC, ARMv7 hard-float, with a real **KDE Plasma Desktop session on X11** for Samsung Galaxy S4 GT-I9500 (ja3gxx, Exynos 5410). This is **not Plasma Mobile** and **not Nura UI-none**. The repository remains an experimental development workspace, not a flashable release.
 
@@ -12,6 +12,7 @@ The latest completed full Plasma boot-assets artifact is still build [#233](http
 ### Latest GitHub Actions results
 
 | Run | Workflow | Result | What it means |
+| [#279](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48504817775) | Kernel source audit | In progress | Triggered by the README documentation commit; no new kernel or Plasma artifact. |
 |---|---|---|---|
 | [#278](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48496156535) | Kernel source audit | **Success** | Sensor hub, input drivers, firmware, Bluetooth board wiring and kernel configuration source checks passed. |
 | [#277](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48496047856) | Kernel source audit | Failure | Audit regex did not accept whitespace in the SSP firmware define. |
