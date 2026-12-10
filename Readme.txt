@@ -138,3 +138,17 @@ prove handset bootability. Preserve One UI and TWRP.
 
 For exact command history, values and caveats, see
 docs/device-audit-oneui-2026-12-10.md.
+
+
+LATEST ONE UI RAMDISK FOLLOW-UP — 2026-12-10
+- Additional read-only sysfs probe reports PARTNAME=USERDATA, DEVNAME=mmcblk0p21.
+- Current Android by-name USERDATA resolves to /dev/block/mmcblk0p21.
+- Extracted One UI ramdisk fstab uses /dev/block/platform/dw_mmc.0/by-name/USERDATA, ext4, encryptable=footer,length=-16384.
+- init.rc starts /sbin/ueventd during early-init. This does not yet prove how Android creates by-name links or that postmarketOS initramfs creates them.
+- Visible init.universal5410.rc creates some explicit symlinks, but the supplied transcript does not show USERDATA by-name creation.
+- ueventd.rc, ueventd.universal5410.rc and default.prop still need review from the extracted ramdisk.
+- Production pmos-root-loop.sh still defaults to /dev/mmcblk0p21. Dynamic initramfs discovery is pending; do not assume Android by-name paths exist in postmarketOS.
+- Preliminary BOOT header values from the failed toybox parsing attempt are not final. The PowerShell payload offset/SHA256 report is still pending.
+- Full chronology and interpretation: README.md, section 11.
+- Expanded device evidence and command transcript: docs/device-audit-oneui-2026-12-10.md.
+- No eMMC partitions were written, no rootfs was staged, no restore was attempted, and no postmarketOS boot test occurred.
