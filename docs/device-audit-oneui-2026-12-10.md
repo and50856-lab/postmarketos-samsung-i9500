@@ -381,3 +381,59 @@ The safer device-specific resolver is to inspect `/sys/class/block/*/uevent`, se
 - Restore method: not tested.
 - PowerShell BOOT payload hashes: pending.
 - No phone partitions were written and no boot test occurred.
+
+
+## One UI BOOT payload and GZIP ramdisk verification — 2026-12-10
+
+### PowerShell Android boot-header parse
+
+The saved `BOOT-OneUI.img` was re-read from disk on Windows PowerShell. The header magic was `ANDROID!`; the calculated component ranges were within the 8,388,608-byte file.
+
+| Field | Measured value |
+|---|---:|
+| Image size | 8,388,608 bytes |
+| Page size | 2,048 bytes |
+| Kernel size | 4,391,624 bytes |
+| Kernel address | `0x10008000` |
+| Kernel offset | 2,048 |
+| Ramdisk size | 1,710,177 bytes |
+| Ramdisk address | `0x11000000` |
+| Ramdisk offset | 4,395,008 |
+| Second-stage size | 0 |
+| Tags address | `0x10000100` |
+| Header command line | `buildvariant=userdebug androidboot.selinux=permissive` |
+| Extra command line | empty in parser output |
+
+SHA256 values from the successful final PowerShell run:
+- Full BOOT image: `5756be8f905cbcd23d404addbc03e5a373e245b96d07a9664ef8cb2cb6c563f8`
+- Kernel payload: `dbc57f7a83fb6fed94abaab07a7874796f2714b8c22cef1ba0ebcd2f60eb2679`
+- Ramdisk payload: `3eb2e8914453ee5cc52a2a5a088b4328f59719afe18b1c397329049edb448f07`
+
+The full-image hash matches the previously verified One UI BOOT backup. The ramdisk was extracted to `OneUI-ramdisk.img` by copying exactly 1,710,177 bytes from offset 4,395,008. The extracted file hash matches the hash of the corresponding BOOT payload range.
+
+### Compression identification
+
+The first 32 extracted bytes were:
+
+```text
+1F 8B 08 00 00 00 00 00 02 FF B4 7D 0B 58 53 57 B6 FF 4E C8 8B 10 20 40 30 A8 A0 87 A0 10 15 31
+```
+
+The leading `1F 8B 08` is the GZIP signature with DEFLATE compression. This proves the outer ramdisk compression wrapper, but not yet the inner archive format or its contents. Decompression, archive listing and file extraction are the next PC-only steps.
+
+### Comparison to the #254 boot payload
+
+- Both images report page size 2,048.
+- Both kernel load addresses are `0x10008000`.
+- Both ramdisk load addresses are `0x11000000`.
+- One UI kernel payload is 4,391,624 bytes; #254 kernel payload is 4,140,664 bytes.
+- One UI ramdisk payload is 1,710,177 bytes; #254 XZ initramfs payload is 2,832,764 bytes.
+- Kernel hashes differ, as expected for distinct images; no binary identity is claimed.
+- Matching addresses/page size are observations only. They do not prove the bootloader's handoff requirements, kernel compatibility, or physical bootability.
+- GZIP on One UI versus XZ on #254 is a compression difference; acceptance by the complete boot chain must be established from source/configuration and, eventually, a controlled runtime test.
+
+The initial hash function failed because the installed PowerShell/.NET lacks `[Convert]::ToHexString()`. A second attempt used a null `$b` variable. The final script reloaded the file and used `BitConverter`, producing the successful values above.
+
+**Safety:** all parsing and extraction occurred on the PC against the saved backup. No handset partition was written, no restore was attempted, no rootfs was staged, and no postmarketOS boot test occurred.
+
+**Next inspection:** decompress the GZIP stream, determine/list the archive contents, then inspect `init.rc`, `fstab.universal5410`, `ueventd.rc`, `ueventd.universal5410.rc` and imported board init scripts. Do not infer file contents from the compression signature alone.
