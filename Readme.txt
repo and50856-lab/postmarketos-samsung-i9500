@@ -38,7 +38,10 @@ LATEST FULL IMAGE — BUILD #257 (2026-12-10)
   production pmos.rootfs=userdata command line.
 - Exact #257 artifact audit #13 passed (all 9 audit steps):
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507
-  Report: docs/plasma-artifact-audit-257-2026-12-10.md
+- Corrected full audit #14 also passed; MR 5920 fstab guard parser now
+  confirms SKIPPED_BY_NONEMPTY_FSTAB_GUARD:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761
+- Full findings: docs/plasma-artifact-audit-257-2026-12-10.md
   Audit #12 applies to #254 only.
 
 RELATED VALIDATION — NOT ANOTHER FULL PLASMA BUILD
