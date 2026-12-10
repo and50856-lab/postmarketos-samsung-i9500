@@ -28,23 +28,26 @@ jobs:
       - name: Check out GT-I9500 port
         uses: actions/checkout@v4
 
-      - name: Download latest successful kernel artifact from this branch
+      - name: Download the exact kernel from full Plasma build #257
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/pmbootstrap-validation.yml/runs?status=success&per_page=50" --jq ".workflow_runs | map(select(.head_branch == \"$GITHUB_REF_NAME\")) | .[0].id // empty")"
-          test -n "$run_id"
-          echo "Using successful GT-I9500 pmbootstrap run: $run_id"
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-postmarketos-boot-assets --dir "$RUNNER_TEMP/pmos-artifact"
+          # Do not silently substitute a later pmbootstrap rebuild: #261 produced
+          # a different zImage. The diagnostic image must use #257's exact kernel.
+          run_id="48539845213"
+          expected_kernel_sha="35a63dbd5ba49ad3a8083d63387955f9370515b9dbb2a8bdd11a2362fda6b0f0"
+          echo "Using exact full Plasma build #257 artifact: $run_id"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-plasma-desktop-v2412-boot-assets --dir "$RUNNER_TEMP/pmos-artifact"
           test -s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz"
           test -s "$RUNNER_TEMP/pmos-artifact/kernel/kernel.config"
           test -s "$RUNNER_TEMP/pmos-artifact/kernel/kernel.release"
           test -d "$RUNNER_TEMP/pmos-artifact/kernel/modules/3.4.113"
           kernel_sha="$(sha256sum "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz" | awk '{print $1}')"
+          test "$kernel_sha" = "$expected_kernel_sha"
           kernel_size="$(stat -c %s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz")"
-          printf 'pmbootstrap_run_id=%s\nkernel_sha256=%s\nkernel_bytes=%s\n' "$run_id" "$kernel_sha" "$kernel_size" > "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt"
-          echo "Source kernel: $kernel_size bytes, SHA-256 $kernel_sha"
+          printf 'source_full_plasma_run_id=%s\nsource_build_commit=2dbd8ec825c5da5297dc7bb9ce9c097c45f0b89a\nkernel_sha256=%s\nkernel_bytes=%s\n' "$run_id" "$kernel_sha" "$kernel_size" > "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt"
+          echo "Verified #257 kernel: $kernel_size bytes, SHA-256 $kernel_sha"
 
       - name: Fetch Alpine 3.23 signing keys from pinned aports revision
         env:
