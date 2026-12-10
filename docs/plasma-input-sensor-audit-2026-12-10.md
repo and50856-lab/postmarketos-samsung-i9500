@@ -63,6 +63,19 @@ The pinned Linux 3.4.113 source has now been inspected directly:
   delay attributes. The exact event name and event codes are checked by
   `scripts/audit-i9500-ssp-evdev.sh` in the kernel-source CI audit.
 
+Pinned upstream source references:
+- [SSP input event implementation](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/drivers/sensorhub/ssp_input.c)
+- [SSP sysfs controls](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/drivers/sensorhub/ssp_sysfs.c)
+- [GT-I9500 sensor board and K330 position](https://github.com/david921518/exynos5410_android_kernel_samsung_exynos5410/blob/aa57b6327ea617be33c9f14007fa6acde2a53469/arch/arm/mach-exynos/board-universal5410-sensor.c)
+
+For X11, installing `iio-sensor-proxy` alone does not rotate the panel. It
+only publishes IIO sensor data over D-Bus. KDE's documented automatic
+orientation path is primarily associated with its Wayland integration; for
+this X11 target, the practical fallback is a dedicated session service that
+reads the SSP evdev stream and changes the output through XRandR. That service
+still needs a verified axis transform and debounce logic before it can be
+enabled. Do not add an untested rotation daemon to the production image.
+
 This is a usable starting point for a userspace evdev reader, but it is not
 yet a standard IIO ABI. A reader must identify the device by its exact name,
 read complete synchronized event frames, discard the timestamp codes, and
