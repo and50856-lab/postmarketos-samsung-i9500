@@ -8,15 +8,20 @@ Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
 | Workflow / run | Result | What it proves |
 |---|---|---|
-| [Full KDE Plasma Desktop X11 build #254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323) | **Success** | Complete postmarketOS v24.12 / Alpine v3.21 / OpenRC ARMv7 rootfs, kernel, initramfs and Android legacy boot image packaging. |
-| [Independent exact-artifact audit #12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230) | **Success** | Downloaded exact #254 artifact; checked checksums, Plasma/X11 packages and files, ext4, boot payload, initramfs dependencies/hooks and USERDATA loop-root host tests. |
-| [pmbootstrap package validation #258](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909333) | **Success** | Separate package/dependency validation for the same change; not a second full image build. |
-| [Device/kernel APKBUILD validation #64](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909477) | **Success** | Device and kernel APKBUILD checks. |
-| [Kernel source audit #297](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909313) | **Success** | Pinned kernel source/configuration and input/sensor source checks. |
+| [Full KDE Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | **Success** | Latest complete v24.12 / Alpine v3.21 / OpenRC ARMv7 Plasma rootfs, kernel, initramfs and Android legacy boot image packaging. Build workflow's own static checks passed; separate artifact audit pending. |
+| [pmbootstrap validation #261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | **Success** | Separate device/kernel package validation, rootfs install, mkinitfs and boot-assets export; not another full Plasma image. |
+| [USERDATA loop-root integration #43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031) | **Success** | Host loop-backed dynamic sysfs USERDATA discovery, missing/duplicate metadata rejection, root label lookup, cleanup and removable FAT32 log tests. |
+| [Device/kernel APKBUILD validation #67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316) | **Success** | APKBUILD syntax and Alpine v3.21 source checksums, including updated USERDATA hook SHA-512. |
+| [Kernel source audit #330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160) | **Success** | Pinned kernel/source and input/sensor regression checks. |
+| [Previous full Plasma build #254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323) | **Success** | Previous complete image; superseded as latest build by #257. |
+| [Independent exact-artifact audit #12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230) | **Success** | Exact #254 artifact only; this audit does not cover #257. |
+| [Earlier pmbootstrap validation #258](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909333) | **Success** | Previous package/dependency validation; not a full image. |
+| [Earlier APKBUILD validation #64](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909477) | **Success** | Previous device/kernel APKBUILD checks. |
+| [Earlier kernel source audit #297](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909313) | **Success** | Previous kernel source/configuration checks. |
 | [Synaptics touchscreen source audit #291](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512378158) | **Success** | Direct-touch input ABI and board coordinate ranges. |
 | [SSP accelerometer EVDEV source audit #290](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512300754) | **Success** | Exact accelerometer event name, axes and timestamp-code interpretation. |
-| [Plasma input/cursor/sensor artifact audit #1](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48511685928) | **Success** | Static input/cursor/sensor package/file audit of earlier full Plasma artifact #253. |
 | [Kernel/board source audit #280](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48506019133) | **Success** | Samsung SSP sensor hub, board registration, firmware/source and Bluetooth source checks. |
+| [Collector check #3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758) | **Success** | PowerShell parser/safety validation only; does not connect to phone. |
 
 ### #254 artifact measurements
 
@@ -77,19 +82,54 @@ hash-verified, but the restore procedure is not tested.
 **All current artifacts remain packaging/static-validation outputs:
 NOT BOOT-TESTED and NOT FOR FLASHING.**
 
-## Newer branch checks after full image #254 — 2026-12-10
+## Latest follow-up checks — USERDATA hook and full Plasma #257
 
 | Workflow | Run | Result | What it proves |
 |---|---|---|---|
-| [USERDATA loop-root integration](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031) | #43 | **Success** | Host loop-backed integration: dynamic sysfs discovery, ambiguous/missing USERDATA rejection, root label lookup, cleanup and removable FAT32 boot logging. |
-| [Device/kernel APKBUILD validation](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316) | #67 | **Success** | APKBUILD syntax and Alpine v3.21 source checksums; includes the refreshed SHA-512 for pmos-root-loop.sh. |
+| [Full KDE Plasma Desktop X11 build](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | #257 | **Success** | Full ARMv7 Plasma rootfs/kernel/initramfs and Android legacy boot-image packaging; see measurements below. |
+| [pmbootstrap package validation](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | #261 | **Success** | Separate device/kernel package validation, rootfs installation, mkinitfs and boot-assets export; not another full Plasma image. |
+| [USERDATA loop-root integration](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031) | #43 | **Success** | Host loop-backed dynamic sysfs discovery, missing/duplicate metadata rejection, root label lookup, cleanup and removable FAT32 boot logging. |
+| [Device/kernel APKBUILD validation](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316) | #67 | **Success** | APKBUILD syntax and Alpine v3.21 source checksums, including refreshed SHA-512 for pmos-root-loop.sh. |
 | [Kernel source audit](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160) | #330 | **Success** | Pinned kernel/source and input/sensor regression checks. |
-| [pmbootstrap package validation](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | #261 | In progress at update | Device/kernel package and dependency validation; not a full image. |
-| [Full KDE Plasma Desktop X11 build](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | #257 | In progress at update | New full ARMv7 rootfs/kernel/initramfs build; no artifact is claimed until it completes and is audited. |
+
+### #257 full Plasma artifact measurements from the successful job log
+
+- Commit: `2dbd8ec825c5da5297dc7bb9ce9c097c45f0b89a`.
+- Main artifact ID `16404641697`, 2,508,107,250 bytes; GitHub ZIP SHA-256
+  `c6f205512255721eda4f22e3f3b8b5faedb864880d7630685c750f8d841145d3`.
+- Diagnostics artifact ID `16405001178`, 31,365 bytes; ZIP SHA-256
+  `7a3c163e2add46822f88aaea56f58f7b6e2a0ac9e448c74dea08983c005ebcc8`.
+- Rootfs ext4: 5,167,382,528 bytes, label `pmOS_root`; SHA-256
+  `49cc132dc6035cf5a8bca661f582647b6904abf635fd0e83796aaa64f017abd3`.
+  Host read-only e2fsck passed; image not deployed.
+- Android legacy boot image v0: 6,979,584 bytes; page size 2,048;
+  kernel 4,142,640 bytes; XZ initramfs 2,833,928 bytes.
+- Static margin against the observed 8,388,608-byte BOOT partition:
+  1,409,024 bytes. This is size arithmetic, not bootloader compatibility.
+- Boot image SHA-256:
+  `1200319d73ea430944c6b8c2ee003b53db707c1b89c09a2aeb447ab70f483cf5`.
+- Kernel SHA-256:
+  `35a63dbd5ba49ad3a8083d63387955f9370515b9dbb2a8bdd11a2362fda6b0f0`.
+- Initramfs SHA-256:
+  `48203c0c2c85e1f7737c30fbdd674599a3047d074829a921c8e26057a128fdd0`.
+- Build workflow confirmed KDE Plasma Desktop X11 metadata, KWin, plasmashell,
+  Xorg and fbdev driver; retained ARM ELF dependency closure passed.
+- Static early-boot flow check passed:
+  `hooks-extra -> wait_root_partition -> mount_root_partition ->
+  hooks-cleanup -> switch_root`; production cmdline enables
+  `pmos.rootfs=userdata`.
+- **Artifact audit boundary:** these facts come from #257's own successful
+  build job and manifest/log checks. The separate download-and-inspect audit
+  is still pending. Earlier audit #12 inspected #254 only.
+
+The #261 validation artifact is ID `16404455053` (77,337,782 bytes).
+It is a separate, narrower pmbootstrap validation artifact and must not be
+mistaken for the #257 full Plasma image.
 
 The host integration tests do not execute the target initramfs or access the
-handset. The hook's production discovery now uses sysfs `PARTNAME` and
-`DEVNAME`, not a fixed `mmcblk0p21` path or Android-only by-name symlink.
+handset. The production hook discovers USERDATA through sysfs
+`PARTNAME`/`DEVNAME`, not a fixed `mmcblk0p21` path or Android-only
+by-name symlink.
 
 ## Current pmbootstrap validation
 
@@ -429,7 +469,7 @@ No eMMC partition was written by these backup operations. Only files on the remo
 
 These fresh measurements confirm current One UI partition geometry and available USERDATA space. They do not establish that #254 boots, that its initramfs successfully mounts the current USERDATA filesystem, or that the saved images can be restored through a tested recovery path. No physical postmarketOS boot has succeeded; no image is approved for flashing.
 
-The active project README and porting status contain the current build facts and engineering sequence. The latest known full Plasma image remains #254 in the documented record; newer branch Actions must be inspected before treating that as the latest available build. Package validation, source audits, diagnostic artifacts and exact-artifact audits must not be mislabeled as a newer full Plasma image.
+The active project README and porting status contain the current build facts and engineering sequence. The latest full Plasma image is #257. The previous exact-artifact audit #12 applies to #254 only; #257 still needs its own download-and-inspect audit. Package validation, source audits, diagnostic artifacts and exact-artifact audits must not be mislabeled as a newer full Plasma image.
 
 
 ### Follow-up source audit #309 — 2026-12-10
