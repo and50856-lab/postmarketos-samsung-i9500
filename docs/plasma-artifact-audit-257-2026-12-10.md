@@ -138,7 +138,17 @@ All tests in the audit job passed:
 
 These tests use disposable host loop devices and synthetic sysfs fixtures. They do **not** prove that the live GT-I9500 kernel exports the expected `PARTNAME=USERDATA` attribute. That exact read-only handset observation is still required before treating discovery as physically confirmed.
 
-## 6. Remaining blockers — not proven by this audit
+## 6. Non-fatal build warnings
+
+- The pmbootstrap initialization log warns that Linux 3.4.113 is below
+  systemd's stated minimum kernel version 5.4. The audited target rootfs
+  installs OpenRC and does not include the systemd package, so this warning
+  does not indicate that systemd is part of the generated target image.
+- GitHub Actions emitted Node.js 20 deprecation warnings for the runner
+  actions. They are CI tooling warnings, not rootfs or kernel validation
+  failures.
+
+## 7. Remaining blockers — not proven by this audit
 
 1. Read-only verification on the live One UI handset that the actual USERDATA sysfs `uevent` contains `PARTNAME=USERDATA` and a usable `DEVNAME`.
 2. Bootloader handoff compatibility and actual kernel/initramfs startup.
