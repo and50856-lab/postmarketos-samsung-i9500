@@ -2,26 +2,22 @@ POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
 Last updated: 2026-12-10
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (updated 2026-12-10; section 80 is latest)
+CURRENT VERIFIED STATUS (updated 2026-12-10; section 82 is latest)
 - Active branch: experiment/boot-image-size-fit.
 - Latest technical audit commit: 7ce5b7f551ed8aadd554aea552642bef22d5d395.
 - Versioned kernel-module path correction: ce9698f. Documentation commits
   update this handoff and README after the correction.
-- Kernel source audit #279 passed after the README update triggered it. It was
+- Kernel source audit #280 passed after the documentation refresh. It was
   documentation-triggered and produced no kernel, Plasma or boot-assets artifact.
 - Exact target: postmarketOS v24.12 / Alpine v3.21 / OpenRC, ARMv7 hard-float,
   with KDE Plasma Desktop X11 on Samsung Galaxy S4 GT-I9500 (ja3gxx).
   Not Plasma Mobile and not Nura UI-none.
-- Latest complete Plasma artifact is still build #233. Full Plasma build #251
-  failed before artifact export. #257 succeeded as a validation build, but
-  its image profile is Nura edge UI-none and it is NOT a Plasma artifact.
-- Plasma build #251 reached the final rootfs checks. Kernel, kmod, kio-fuse,
-  patched initramfs and Plasma service packages built. The explicit checks for
-  Plasma Desktop, X11 workspace, KWin, Xorg, fbdev and libinput packages and
-  binaries passed. It failed because the workflow checked
-  /usr/lib/modules/modules.dep instead of the versioned
-  /usr/lib/modules/3.4.113/modules.dep path. The next run must fix the
-  KERNEL_MODULES path and then verify modules.dep, fuse.ko and vermagic.
+- Latest completed Plasma artifact is still #233. Full Plasma build #253 is
+  currently testing the corrected versioned module-path validation. #251
+  reached final rootfs checks and passed Plasma/X11 package and binary checks,
+  then failed because its workflow checked the parent /usr/lib/modules path.
+  Commit ce9698f fixes that CI path by reading kernel.release and checking
+  /usr/lib/modules/<release>/. Run #252 was superseded before build steps.
 - Failure-safe #251 diagnostics: artifact 16376904930, 7,163 bytes,
   SHA-256 87e79faf8ace4a96aba68fc423ed567709d3f8771e85e9c7527467e95dacbbf5.
 - Kernel source audit #278 passed. It verifies Synaptics RMI touchscreen,
@@ -45,9 +41,16 @@ CURRENT VERIFIED STATUS (updated 2026-12-10; section 80 is latest)
 - MR 5920 regression tests passed (#269), and the real generated initramfs
   in #254 contained the exact upstream guard. The later validation #257
   corrected the USERDATA boot command line but used UI-none.
+- Current handset firmware: community One UI 1.1 Android 9 Pie V5.1 port for
+  GT-I9500 (ja3gxx), as reported by the user. The earlier LineageOS 16.0
+  installation was replaced; the current running kernel and /data state have
+  not yet been re-audited.
+- The saved BOOT p9 backup (SHA-256 e397a269...) is from the LineageOS-era
+  setup. It is not a verified One UI recovery image; do not use it to restore
+  the current ROM. Preserve TWRP and the current One UI installation.
 - No successful postmarketOS boot is confirmed. No phone partition has been
   written, formatted or flashed by the current CI work. Do not flash #233,
-  #251 diagnostics or #257.
+  #251 diagnostics, #257 or #54/#57.
 
 
 PURPOSE
@@ -64,20 +67,24 @@ RECOVERY p10 and USERDATA p21 were not intentionally modified by the boot-image 
 - Userspace target: postmarketOS armv7 (32-bit hard-float).
 - RAM: 1,909,764 kB total (~1.82 GiB); zram swap: 954,876 kB (~932 MiB).
 - GPU: PowerVR SGX544MP3.
-- Current phone software: user reports LineageOS 16.0 and TWRP 3.1.1-0.
-- Android properties reported model GT-I9500, device ja3gxx, bootloader
-  I9500XXUHPK1, console ttySAC2, hardware universal5410.
-- Build properties are inconsistent: release property says 9 while fingerprint
-  says Android 5.0.1. Do not use the fingerprint alone to infer installed OS.
+- Current phone software: user reports community One UI 1.1 Android 9 Pie V5.1
+  port for GT-I9500 (ja3gxx), with TWRP 3.1.1-0.
+- The older Android property and kernel observations in this handoff were
+  collected while LineageOS 16.0 was installed. They are historical and do not
+  identify the current One UI kernel or its bootloader command line.
 - ADB works and the device was authorized during the audit.
 - /proc/cmdline read was denied by Android permissions. This is not a PowerShell
   script syntax failure. Live bootloader command line / ATAG/DT handoff remains
   unknown.
-- Preserve the existing LineageOS and TWRP. Do not flash, format, repartition,
-  erase, or write to any phone partition during development.
+- Preserve the current One UI installation and TWRP. Do not flash, format,
+  repartition, erase, or write to any phone partition during development.
+- The earlier BOOT backup is a LineageOS-era image, not a One UI rollback.
 
-2. INTERNAL STORAGE AUDIT (USER-PROVIDED READ-ONLY REPORT)
+2. INTERNAL STORAGE AUDIT (USER-PROVIDED READ-ONLY REPORT — HISTORICAL)
 Audit collected 2026-12-03 10:34:45 +02:00 using scripts/collect-device-info.ps1.
+This snapshot predates the switch from LineageOS 16.0 to One UI 1.1. Treat
+all /data free-space, mount, encryption, filesystem and rootfs-presence details
+below as historical until a fresh read-only audit is collected under One UI.
 The script states it did not read raw partition contents and did not write or
 reboot the device. ADB serial was redacted; do not request or publish it.
 
@@ -3940,7 +3947,7 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
   are in progress. No new Plasma artifact is available yet.
 
 
-## 80. 2026-12-10 — Plasma X11, input/sensor audit and current build blocker
+## 80. 2026-12-10 — Historical Plasma X11 and input/sensor audit (#251; superseded)
 
 - Full KDE Plasma Desktop X11 build #251:
   https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48495477522
@@ -4006,3 +4013,46 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
   must be inspected before claiming the modules check is fixed.
 - No new Plasma artifact is available yet. The latest completed Plasma
   artifact remains #233. No phone partition has been modified or flashed.
+
+
+## 82. 2026-12-10 — One UI 1.1 firmware reconciliation and documentation audit
+
+- The handset currently runs the community One UI 1.1 Android 9 Pie V5.1
+  port for GT-I9500 (ja3gxx), as reported by the user. The earlier
+  LineageOS 16.0 installation is no longer the current firmware.
+- The old observation `3.4.113-gaa57b6327ea` and the matching pinned
+  LineageOS kernel source revision describe the earlier LineageOS-era system.
+  The source remains the project's current kernel build baseline, but the
+  kernel currently running under One UI has not been measured. Do not claim
+  that the installed One UI kernel is the pinned source or binary.
+- The saved BOOT p9 image with SHA-256
+  `e397a269a51b1098b408de7cdc8b6942c13e86f19af8344c4eae7f144e996d45`
+  was captured under LineageOS. It is a historical backup and is not a
+  verified rollback image for One UI 1.1. A future physical test requires a
+  fresh, verified One UI-matching recovery path. No write is authorized.
+- The 2026-12-03 storage audit was also collected before the ROM change.
+  Recheck current /data mount, filesystem and feature flags, encryption,
+  free space, partition map and presence of /data/pmos-root.ext4 using
+  read-only commands before relying on any old USERDATA/rootfs assumptions.
+  Do not assume that installing One UI did or did not format /data.
+- The fstab notes have been reconciled: run #106 verified a non-empty tmpfs
+  /tmp entry, but that alone does not prove the v24.12 initramfs skips the
+  pmOS_boot fallback. The MR 5920 empty-fstab guard is a separate requirement;
+  its regression tests passed in #269 and the generated initramfs inspected
+  in #254 contained the guard. #254 later failed an outdated cmdline check;
+  #257 corrected the cmdline but was Nura edge UI-none, not Plasma.
+- The old #7 artifact audit describes the pre-MR5920 behavior of #233. It is
+  historical and must not be read as saying that the current source still
+  lacks the guard. The final Plasma artifact still needs complete inspection.
+- Diagnostic images #54 and #57 passed static packaging only and have not
+  been boot-tested. The claim that they are known-unbootable because of a
+  CRC64 error at scripts/build-debug-initramfs.sh:204 is not supported by the
+  source at either exact build commit: line 204 in #54 is an init-file-list
+  grep; line 204 in #57 is the CPIO-to-XZ pipeline. Neither performs CRC64.
+  Therefore classify #54/#57 as untested, not as known-unbootable.
+- README.md on main is still the old December 3 snapshot. A short pointer to
+  this active branch and its current One UI 1.1 status is being added.
+- Full Plasma build #253 remains in progress at the time of this note:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48505824246
+  The source-level versioned-module-path fix is present in commit ce9698f;
+  #253 must still complete to validate it in the full build.
