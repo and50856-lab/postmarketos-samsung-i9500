@@ -22,7 +22,7 @@ Samsung Galaxy S4 GT-I9500 (ja3gxx / universal5410, Exynos 5410), ARMv7
 - SSP accelerometer EVDEV ABI audit [#290](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512300754): success.
 - Read-only collector check [#3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758): success; validates PowerShell parser/safety checks only, not a live device run.
 
-These are the latest fully documented milestones in this file at update time. Before any device decision, inspect Actions for newer runs and distinguish full Plasma artifacts from package validation, kernel audits, diagnostic images and static artifact audits.
+These #254/#258/#64/#297 entries are the completed baseline before the latest hook changes. Newer runs are tracked in the follow-up section below; distinguish a full Plasma image from package validation, kernel audits, diagnostic images and static artifact audits.
 
 ## #254 artifact facts
 
@@ -89,32 +89,39 @@ These are verified raw copies, not a tested restore procedure. No PC/Odin/TWRP r
 
 See [complete One UI audit and PowerShell/ADB command log](device-audit-oneui-2026-12-10.md) for all observations, paths, exact commands and caveats.
 
-## Latest One UI boot/ramdisk follow-up — 2026-12-10
+## Latest One UI boot/ramdisk and USERDATA follow-up — 2026-12-10
 
-The additional sysfs probe confirms the live USERDATA partition reports
-`PARTNAME=USERDATA` and the Android by-name link currently resolves to
-`/dev/block/mmcblk0p21`. The production loop-root hook still uses that
-literal device path. This must not be mistaken for proof that Android's
-by-name link is present in the postmarketOS initramfs.
+The saved One UI BOOT image and ramdisk have now been parsed and inspected on
+the PC. The complete image is 8 MiB; its legacy Android header reports page
+size 2048, kernel size 4,391,624 bytes at `0x10008000`, and GZIP ramdisk
+1,710,177 bytes at `0x11000000`. Whole-image, kernel and ramdisk SHA256
+values are recorded in README section 12 and
+[the detailed One UI audit](device-audit-oneui-2026-12-10.md).
 
-The supplied One UI ramdisk files show that Android fstab uses
-`/dev/block/platform/dw_mmc.0/by-name/USERDATA`, with ext4 and
-`encryptable=footer,length=-16384`; Android init starts `ueventd` during
-early-init. The visible device init file creates some explicit symlinks, but
-the actual `ueventd.rc` rules and the postmarketOS v24.12 initramfs device
-discovery path have not yet been compared. The current Android property
-`ro.crypto.state=unencrypted` remains the live encryption observation.
+The ramdisk was decompressed and the extracted `default.prop`,
+`fstab.universal5410`, `init.rc`, `init.target.rc`,
+`init.universal5410.rc`, `ueventd.rc` and
+`ueventd.universal5410.rc` were reviewed. Android init starts ueventd during
+early-init; the board init later runs `mount_all` on its fstab. Neither
+visible ueventd rules file contains an explicit USERDATA by-name rule.
+Android init's built-in block-device handling is separate from postmarketOS
+mdev/udev behavior; do not assume Android's by-name directory is present in
+the postmarketOS initramfs.
 
-The BOOT ramdisk extraction was performed on the PC from the saved backup.
-Only the supplied contents of `fstab.universal5410`, `init.rc`,
-`init.target.rc` and `init.universal5410.rc` have been reviewed so far;
-the extracted `ueventd.rc`, `ueventd.universal5410.rc` and
-`default.prop` still need review. The preliminary Android boot-header
-values have not yet been independently confirmed by the PowerShell payload
-hash parser.
+The live One UI sysfs probe confirms `PARTNAME=USERDATA` and
+`DEVNAME=mmcblk0p21`. The production hook no longer hard-codes p21 or relies
+on an Android by-name symlink: it scans
+`/sys/class/block/*/uevent`, accepts exactly one `PARTNAME=USERDATA`,
+reads its `DEVNAME`, and resolves `/dev/$DEVNAME`. Missing, duplicate,
+malformed or unavailable matches fail closed. The explicit device override
+is restricted to host test mode.
 
-See [the detailed chronology in README](../README.md#11-detailed-chronology--current-one-ui-verification-2026-12-10)
-and the [expanded One UI audit](device-audit-oneui-2026-12-10.md).
+The integration workflow [#43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031)
+passed on 2026-12-10, including dynamic discovery, duplicate/missing metadata,
+loop-root exposure, cleanup and FAT32 boot-log tests. APKBUILD validation
+[#67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316)
+also passed after refreshing the hook's SHA-512 in APKBUILD. These are host
+and packaging checks, not target-initramfs runtime or physical boot proof.
 
 ## Kernel and device source status
 
@@ -146,7 +153,7 @@ and the [expanded One UI audit](device-audit-oneui-2026-12-10.md).
 
 1. Inspect latest branch commits and all newer Actions runs; identify whether a full Plasma image newer than #254 exists. Do not count kernel audits, diagnostic images or pmbootstrap package checks as a full Plasma build.
 2. Inspect the exact newest full Plasma artifact and all relevant job logs.
-3. Review USERDATA hook's hard-coded p21 path and make it resolve the live by-name symlink where feasible; retest host integration and packaging.
+3. Review the generated target initramfs to confirm the sysfs discovery hook is present at the intended hook stage and that its required tools are available; host tests and APKBUILD checks already pass.
 4. Compare current bootloader/boot image assumptions with the fresh One UI audit.
 5. Design and verify a One UI-matched restore procedure before any controlled boot discussion.
 6. Only after user approval, consider a staged first boot. No flashing currently authorized.
@@ -155,18 +162,13 @@ and the [expanded One UI audit](device-audit-oneui-2026-12-10.md).
 **Status: NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.**
 
 
-## CI follow-up verified on 2026-12-10
 
-The push workflow runs for full-image trigger commit
-`7a97c7bbcc346de329f921fffb9110baa9232013` were inspected:
-- #254 full Plasma image — success;
-- #258 pmbootstrap package validation — success;
-- #64 APKBUILD validation — success;
-- #297 kernel source audit — success.
+## CI follow-up verified on 2026-12-10 — USERDATA discovery update
 
-The later collector/documentation commit
-`2ab75844369059972caa3d13abc5af71e1683026` triggered:
-- [kernel source audit #309](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518958149) — success; initramfs pruning/MR 5920 regression tests, pinned kernel version/defconfig, SSP EVDEV ABI, Synaptics touchscreen ABI and safe sensor parser all passed;
-- [collector check #3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758) — success; PowerShell parser and safety validation only.
+- [USERDATA loop-root integration #43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031): **success**. Dynamic sysfs USERDATA discovery, duplicate/missing metadata rejection, loop-root lookup, cleanup and removable FAT32 boot-log tests passed on host loop devices.
+- [Device/kernel APKBUILD validation #67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316): **success**. APKBUILD syntax and Alpine v3.21 source SHA-512 checks passed after refreshing the pmos-root-loop hook checksum.
+- [Kernel source audit #330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160): **success**.
+- [pmbootstrap validation #261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395): in progress at this update.
+- [Full Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213): in progress at this update; no new artifact is claimed yet.
 
-#309 is not a full Plasma image build. The latest documented full Plasma image therefore remains #254. The latest exact-artifact audit #12 also passed all steps: exact artifact download, checksums/rootfs inspection, actual initramfs inspection, kernel/dependency/hook provenance and disposable host loop-root tests. None of these runs is a physical handset boot test.
+The successful host test proves the discovery algorithm against synthetic sysfs and loop-backed filesystems only. It does not prove that the target initramfs runs the hook at the right stage, that the real kernel exposes the same metadata at that time, or that the phone boots. No handset partition was modified.
