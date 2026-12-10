@@ -571,6 +571,8 @@ The CI installation creates the standard postmarketOS account:
 
 This is a known temporary bootstrap credential, not a secure long-term password. The workflow checks that the `user` account, home directory and a non-empty password hash are present in the built rootfs. The v24.12/OpenRC image does not currently include a custom graphical first-boot account wizard; do not describe it as having one.
 
+The ARMv7/armhf deployment does **not** include the optional `kio-fuse` bridge. Alpine's v3.21 `kio-fuse` APKBUILD explicitly excludes `armhf` because of its Qt 6/KIO dependency chain; forcing that package to build was incorrect and caused CI run #261 to fail. The release workflow now omits that unsupported optional integration and separately enables the generic kernel `fuse` module through OpenRC. This does not remove KDE Plasma Desktop X11, Dolphin, or ordinary local file access; remote KIO-to-FUSE mounting is not claimed.
+
 ### Deployment artifact contents
 
 The release artifact is intentionally reduced to the files needed by the current USERDATA loop-root deployment design:
