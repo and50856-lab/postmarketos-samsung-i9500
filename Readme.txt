@@ -4,7 +4,7 @@ Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 Branch: experiment/boot-image-size-fit
 
 READ FIRST
-- README.md — project overview, #254 image facts, current status and safety.
+- README.md — project overview, latest #257 build facts, current status and safety.
 - docs/device-audit-oneui-2026-12-10.md — full live device audit, exact values,
   PowerShell/ADB commands, current backup hashes and caveats.
 - docs/porting-status.md — engineering status and next work.
