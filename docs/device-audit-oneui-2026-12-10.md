@@ -437,3 +437,154 @@ The initial hash function failed because the installed PowerShell/.NET lacks `[C
 **Safety:** all parsing and extraction occurred on the PC against the saved backup. No handset partition was written, no restore was attempted, no rootfs was staged, and no postmarketOS boot test occurred.
 
 **Next inspection:** decompress the GZIP stream, determine/list the archive contents, then inspect `init.rc`, `fstab.universal5410`, `ueventd.rc`, `ueventd.universal5410.rc` and imported board init scripts. Do not infer file contents from the compression signature alone.
+
+
+## 14. Additional live kernel, memory, boot-argument and framebuffer probes — 2026-12-10
+
+The user supplied the following additional read-only ADB results while the handset was running the same One UI environment. Unique values from the raw command line (including serial, cordon and connie identifiers) are deliberately omitted.
+
+### Live CPU identification
+
+Observed from `/proc/cpuinfo`:
+
+| Field | Value |
+|---|---|
+| CPU implementer | `0x41` (Arm) |
+| CPU architecture | `7` (ARMv7) |
+| CPU part | `0xc0f` (Cortex-A15) |
+| Hardware | `UNIVERSAL5410` |
+| Revision | `000a` (10 decimal) |
+
+This is consistent with the Exynos 5410 / universal5410 board target.
+
+### Running kernel command line
+
+The user ran `adb shell cat /proc/cmdline`. Sanitized relevant arguments observed:
+
+```text
+console=ttySAC2,115200n8
+vmalloc=512M
+androidboot.console=ttySAC2
+androidboot.hardware=universal5410
+androidboot.selinux=permissive
+console=ram
+loglevel=4
+sec_debug.level=0
+sec_watchdog.sec_pet=5
+androidboot.debug_level=0x4f4c
+sec_log=0x200000@0x46000000
+sec_avc_log=0x40000@0x46402000
+s3cfb.bootloaderfb=0x67000000
+lcdtype=4227143
+consoleblank=0
+lpj=3977216
+vmalloc=384m
+oops=panic
+pmic_info=51
+androidboot.odin_download=1
+androidboot.bootloader=I9500XXUHPK1
+androidboot.selinux=enforcing
+androidboot.warranty_bit=1
+androidboot.sec_atd.tty=/dev/ttySAC2
+snd_soc_core.pmdown_time=1000
+```
+
+Notes:
+- `vmalloc` appears twice, first as `512M`, later as `384m`. The effective value/order semantics have not been measured; do not assume either value without checking the target kernel's command-line parser and runtime state.
+- `androidboot.selinux` also appears twice (`permissive`, then `enforcing`). The live Android property/security state is separately reported as enforcing. The duplicated raw arguments should be preserved as evidence, not simplified into a guessed single value.
+- `s3cfb.bootloaderfb=0x67000000` is the bootloader framebuffer address argument. The address lies within the observed `System RAM` interval below. This alone does not establish framebuffer size, pixel layout, reservation ownership, or whether the postmarketOS kernel can safely reuse it.
+- Samsung secure-log arguments describe reserved/log regions at `0x46000000` and `0x46402000`; both addresses fall within the reported System RAM interval. Their exact reservation sizes/ownership should be respected during any memory-map work.
+- The raw output also contained unique device identifiers. They are not reproduced in this document.
+
+### Kernel release and bootconfig availability
+
+The additional command `cat /proc/version` returned:
+
+```text
+Linux version 3.4.113-gaa57b6327ea
+(gcc version 4.9.x 20150123 (prerelease) (GCC))
+#27 SMP PREEMPT Sun Dec 6 12:36:47 +03 2026
+```
+
+This independently confirms the previously recorded live kernel release suffix `gaa57b6327ea`, build #27, SMP/PREEMPT and GCC 4.9.x. The suffix matches the prefix of the project's pinned source commit `aa57b6327ea617be33c9f14007fa6acde2a53469`; this is a shared-source-baseline indicator, not proof of identical binary/configuration or postmarketOS boot compatibility.
+
+`/proc/bootconfig` does not exist on this running 3.4.113 kernel. This is expected for a legacy kernel of this generation and is not evidence of a failed boot-argument handoff.
+
+### Physical memory map and Linux memory totals
+
+Observed from `/proc/iomem`:
+
+```text
+40000000-bfcfffff : System RAM
+  40008000-40a8cfff : Kernel code
+  40ad8000-40d01b27 : Kernel data
+```
+
+The reported System RAM starts at physical address `0x40000000`, consistent with the pinned kernel source definition `PLAT_PHYS_OFFSET = 0x40000000`. The kernel code/data ranges are nested within that interval.
+
+Observed from `/proc/meminfo`:
+
+| Field | Value |
+|---|---:|
+| MemTotal | 1,909,764 kB |
+| MemFree | 101,988 kB |
+| MemAvailable | 775,680 kB |
+| HighTotal | 1,309,688 kB |
+| LowTotal | 600,076 kB |
+| SwapTotal | 954,876 kB |
+
+These are Linux-visible memory totals, not a direct measurement of installed physical RAM. The difference between the broad System RAM interval and MemTotal can include reserved/carved-out regions and kernel accounting; no complete physical memory map has yet been reconstructed.
+
+### Framebuffer sysfs measurements
+
+The user ran:
+
+```text
+$ adb shell ls -l /sys/class/graphics/
+fb0 -> ../../devices/platform/exynos-sysmmu.11/exynos5-fb.1/graphics/fb0
+
+$ adb shell cat /sys/class/graphics/fb0/virtual_size
+1088,72
+
+$ adb shell cat /sys/class/graphics/fb0/bits_per_pixel
+32
+```
+
+Recorded values:
+
+| Probe | Observed value |
+|---|---|
+| Framebuffer node | `/sys/class/graphics/fb0` |
+| Device path | `platform/exynos-sysmmu.11/exynos5-fb.1/graphics/fb0` |
+| `virtual_size` | `1088,72` (literal sysfs output) |
+| `bits_per_pixel` | `32` |
+
+**Important anomaly / open question:** `virtual_size=1088,72` is recorded exactly as returned. It must not be silently reinterpreted as the panel's physical resolution; the reported height is unusual and may reflect this driver's virtual framebuffer semantics or a vendor-driver quirk. No `xres`, `yres`, `line_length`, `smem_len`, `fix` or `var` values have yet been supplied to resolve it. The node's existence proves that the running Android kernel exposes fb0; it does not prove that the postmarketOS kernel exposes a compatible framebuffer or that Xorg can use it.
+
+### Previous-boot log caveat
+
+The previously inspected `/proc/last_kmsg` was 120,268 bytes and contained universal5410 board-revision and Synaptics panel/touch initialization messages. It also contained recovery-specific evidence such as SELinux context `u:r:recovery:s0` and property `twrp.crash_counter`. Therefore that log appears to include a TWRP/recovery boot context and must not be presented as a clean trace of the currently installed One UI Android userspace boot.
+
+Relevant lines included:
+- panel revision 8, system revision 10, LCD type `0x408047`, touch type 8, element type M4, DDI type SDC;
+- Synaptics touchscreen initialization;
+- Exynos universal5410 FPGA/platform initialization and system revision 10;
+- `fs_mgr` / init messages reporting missing `/fstab.universal5410` in that captured boot context.
+
+The same log reported an ext4 error involving `mmcblk0p19`; this is not USERDATA (currently mapped as p21), and must not be described as a USERDATA filesystem failure or a postmarketOS rootfs error. The absence of `/proc/atags` and `/sys/firmware/devicetree/base` on the running system does not prove that the bootloader failed to pass ATAGs to the kernel.
+
+### Additional commands actually run
+
+```powershell
+adb shell cat /proc/cpuinfo
+adb shell cat /proc/cmdline
+adb shell cat /proc/version
+adb shell cat /proc/bootconfig
+adb shell cat /proc/iomem
+adb shell cat /proc/meminfo
+adb shell ls -l /sys/class/graphics/
+adb shell cat /sys/class/graphics/fb0/virtual_size
+adb shell cat /sys/class/graphics/fb0/bits_per_pixel
+```
+
+All commands above were read-only. No handset partition or filesystem was modified. No postmarketOS boot was attempted.
