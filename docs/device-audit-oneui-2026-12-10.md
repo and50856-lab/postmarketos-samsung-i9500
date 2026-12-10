@@ -344,3 +344,40 @@ adb shell df -h /mnt/media_rw/446A-A38F
 ```
 
 The PowerShell prompt line `^C` was an interrupted/aborted shell input and is not a device command or a state change. A command that only printed the RECOVERY size was repeated before the copy; it was read-only.
+
+
+## One UI ueventd configuration and by-name link analysis — 2026-12-10
+
+The user supplied the extracted contents of `ueventd.rc`, `ueventd.universal5410.rc` and `default.prop`.
+
+### Direct observations
+
+- Neither ueventd config contains a rule that explicitly names USERDATA or declares a by-name symlink.
+- `ueventd.rc` contains generic subsystem routing and permission entries for common device nodes and sysfs attributes.
+- `ueventd.universal5410.rc` contains board-specific permission entries, including `/dev/ssp_sensorhub`, `/dev/ttySAC*`, `/dev/block/mmcblk0p13` and `/dev/block/mmcblk0p8`.
+- `default.prop` includes `ro.zygote=zygote32`, `ro.secure=0`, `ro.debuggable=1`, `ro.adb.secure=0`, `ro.build.selinux=1` and `ro.vndk.version=28`.
+- No explicit USERDATA link creation appears in the supplied files. This is not proof that Android lacks the link.
+
+### Why Android has the by-name link anyway
+
+Android's block-device handler implements default symlink generation in code, independently of explicit ueventd permission rules. The Android 9-era AOSP `init/devices.cpp` parses `PARTNAME` from the kernel uevent, determines the platform parent device, and generates `/dev/block/platform/<parent>/by-name/<PARTNAME>`. The source's `get_block_device_symlinks()` and `handle_block_device_event()` show this path construction and link creation. Source: https://android.googlesource.com/platform/system/core/+/e323976e747c28b78b5e1be565317f500e0f5c06/init/devices.cpp
+
+This explains why the live One UI path `/dev/block/platform/dw_mmc.0/by-name/USERDATA` can exist even though neither supplied ueventd config contains a USERDATA rule.
+
+### Why this cannot be copied blindly into postmarketOS
+
+postmarketOS initramfs uses mdev and, when included, udev coldplug. These are separate device-management implementations; they are not Android ueventd. The initramfs should not be assumed to create Android's exact `/dev/block/platform/.../by-name` tree. Upstream pmaports initramfs source documents mdev setup and udev coldplug as separate steps:
+- https://gitlab.com/postmarketOS/pmaports/-/blob/sdm625-msm8953/main/postmarketos-initramfs/init_functions.sh
+- https://git.mrlokop.dev/MRLokop/pmaports/commit/7c98127746598ece9137646f0bc2ef3e178480d1
+
+The safer device-specific resolver is to inspect `/sys/class/block/*/uevent`, select exactly one entry with `PARTNAME=USERDATA`, read `DEVNAME`, and require the corresponding `/dev/$DEVNAME` node to be a block device. This relies on kernel sysfs metadata rather than Android-specific symlink conventions. The actual target initramfs must still be tested with fixtures and its extracted contents.
+
+### Current status after this evidence
+
+- Android live sysfs: `PARTNAME=USERDATA`, `DEVNAME=mmcblk0p21`.
+- Android by-name path: verified to resolve to `/dev/block/mmcblk0p21`.
+- Android AOSP mechanism: source-level explanation found; explicit rules in the two supplied ueventd config files are not required for the default block-device symlink logic.
+- postmarketOS hook: still hardcodes `/dev/mmcblk0p21`; not yet modified in this documentation update.
+- Restore method: not tested.
+- PowerShell BOOT payload hashes: pending.
+- No phone partitions were written and no boot test occurred.
