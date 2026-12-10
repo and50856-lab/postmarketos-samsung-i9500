@@ -1,8 +1,23 @@
 # postmarketOS on Samsung Galaxy S4 (GT-I9500)
 
+> **Documentation note (2026-12-10):** this `main`-branch README is an
+> older project snapshot. Active development and the current verified status
+> are maintained on [`experiment/boot-image-size-fit`](https://github.com/and50856-lab/postmarketos-samsung-i9500/tree/experiment/boot-image-size-fit).
+> The handset currently runs the community One UI 1.1 Android 9 Pie V5.1
+> port (GT-I9500 / ja3gxx), not the earlier LineageOS 16.0 installation.
+> Earlier kernel and storage audits were collected under LineageOS and must
+> not be treated as current One UI measurements. The saved BOOT backup is
+> LineageOS-era and is not a verified One UI recovery image.
+>
+> **Safety:** no successful postmarketOS boot is confirmed. Earlier physical
+> tests caused reboot loops. Do not flash images from this repository; any
+> future device test requires a fresh One UI-matching recovery plan and
+> separate explicit approval.
+
+
 Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx, Exynos 5410)**. The long-term graphical target is **KDE Plasma Desktop**, subject to ARMv7 package availability and the legacy PowerVR SGX544MP3 graphics stack.
 
-**This repository is a development workspace, not a flashable release.** No boot test has been performed and no phone partition has been modified.
+**This repository is a development workspace, not a flashable release.** No successful postmarketOS boot has been confirmed. Historical physical tests caused reboot loops; current CI work has not written or flashed phone partitions.
 
 ## Device target
 
@@ -14,7 +29,7 @@ Experimental postmarketOS port for the **Samsung Galaxy S4 GT-I9500 (ja3g/ja3gxx
 | Userspace architecture | postmarketOS `armv7` (32-bit hard-float ARM) |
 | RAM | 2 GB |
 | GPU | PowerVR SGX544MP3 |
-| Existing phone software | LineageOS 16.0 and TWRP 3.1.1-0 |
+| Existing phone software | Community One UI 1.1 Android 9 Pie V5.1 port (ja3gxx); TWRP 3.1.1-0 |
 | Kernel baseline | Linux 3.4.113, Samsung downstream |
 
 GT-I9505 is a different Snapdragon device. Its kernel, device tree and images are not interchangeable with this project.
@@ -56,7 +71,7 @@ The current best match is [david921518/exynos5410_android_kernel_samsung_exynos5
 
 `arch/arm/configs/lineageos_ja3gxx_defconfig`
 
-The phone reported `3.4.113-gaa57b6327ea`. The source Makefile reports Linux 3.4.113 and the commit begins with the same hash-like suffix. This is a strong source match, not yet proof of byte-for-byte binary provenance.
+The earlier phone audit reported `3.4.113-gaa57b6327ea` while LineageOS 16.0 was installed. The source Makefile reports Linux 3.4.113 and the commit begins with the same hash-like suffix. This is a strong match for that historical observation, not proof of the kernel currently running under One UI 1.1 or of byte-for-byte binary provenance.
 
 The experimental kernel APKBUILD merges `kernel/config-postmarketos.fragment`, builds ARM `zImage` and modules with the pinned Linaro GCC 5.5 toolchain, and installs the kernel package into the pmbootstrap rootfs. CI checks the resolved configuration and required kernel files. A successful compile does not prove that the kernel boots on the handset.
 
@@ -77,7 +92,7 @@ The supplied images use the legacy Android boot header, 2048-byte pages, kernel 
 
 **Do not flash anything from this repository yet.** Do not write boot, recovery, system, EFS or other partitions. The bootloader handoff, initramfs behavior, rootfs placement and restore procedure must be verified first.
 
-All current development is performed on CI and the PC. Preserve the phone's existing LineageOS and TWRP installation and original backups until a tested, non-destructive recovery path exists.
+All current development is performed on CI and the PC. Preserve the current One UI and TWRP installation until a tested, non-destructive recovery path exists.
 
 ## Continuation / device audit notes
 
