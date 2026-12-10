@@ -10,6 +10,7 @@ Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 |---|---|---|
 | [Full KDE Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | **Success** | Latest complete v24.12 / Alpine v3.21 / OpenRC ARMv7 Plasma rootfs, kernel, initramfs and Android legacy boot image packaging. Build workflow checks and independent exact-artifact audit #13 passed; physical boot remains untested. |
 | [Independent exact-artifact audit #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507) | **Success** | Downloaded exact #257 ZIP; SHA256SUMS, rootfs package database, ext4/e2fsck, boot payloads, initramfs tools/hooks and host USERDATA tests passed. [Full report](plasma-artifact-audit-257-2026-12-10.md). |
+| [Corrected exact-artifact audit #14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761) | **Success** | Repeated exact #257 artifact checks; corrected parser confirms MR 5920 non-empty-fstab guard skips legacy boot-partition wait. |
 | [pmbootstrap validation #261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | **Success** | Separate device/kernel package validation, rootfs install, mkinitfs and boot-assets export; not another full Plasma image. |
 | [USERDATA loop-root integration #43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031) | **Success** | Host loop-backed dynamic sysfs USERDATA discovery, missing/duplicate metadata rejection, root label lookup, cleanup and removable FAT32 log tests. |
 | [Device/kernel APKBUILD validation #67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316) | **Success** | APKBUILD syntax and Alpine v3.21 source checksums, including updated USERDATA hook SHA-512. |
@@ -122,7 +123,9 @@ NOT BOOT-TESTED and NOT FOR FLASHING.**
 - **Artifact audit boundary:** these facts come from #257's own successful
   build job and manifest/log checks. Independent exact-artifact audit #13
   downloaded and inspected #257; audit #12 applies to #254 only. See the
-  full [#257 audit report](plasma-artifact-audit-257-2026-12-10.md).
+  full [#257 audit report](plasma-artifact-audit-257-2026-12-10.md). The
+  corrected follow-up audit #14 confirms the active tmpfs /tmp fstab entry
+  causes the MR 5920 guard to skip the legacy boot-partition wait.
 
 The #261 validation artifact is ID `16404455053` (77,337,782 bytes).
 It is a separate, narrower pmbootstrap validation artifact and must not be
