@@ -12,7 +12,7 @@ required = [
     "BOOT_PARTITION=/dev/block/mmcblk0p9",
     "USERDATA_PARTITION=/dev/block/mmcblk0p21",
     "BOOT_BY_NAME=/dev/block/platform/dw_mmc.0/by-name/BOOT", "PARTNAME=USERDATA",
-    "INSTALLATION SUCCESSFUL", "!!! ERROR !!!", "printf 'log ",
+    "INSTALLATION SUCCESSFUL", "!!! ERROR !!!",
     "blockdev --getsize64", "ROOTFS_FINAL=/data/pmos-root.ext4",
     "BOOT-before-pmos.img", "restore_boot",
 ]
@@ -20,7 +20,7 @@ for item in required:
     if item not in source:
         raise SystemExit(f"FAIL: missing safety check: {item}")
 for item in ["mkfs", "mke2fs", "format data", "wipe data",
-             "/dev/block/mmcblk0p10", "RECOVERY_PARTITION", "parted", "fdisk"]:
+             "/dev/block/mmcblk0p10", "RECOVERY_PARTITION", "parted", "fdisk", "printf 'log "]:
     if item.lower() in source.lower():
         raise SystemExit(f"FAIL: forbidden operation/reference: {item}")
 block_writes = re.findall(r'dd[^\n]*\s+of="\$BOOT_PARTITION"', source)
