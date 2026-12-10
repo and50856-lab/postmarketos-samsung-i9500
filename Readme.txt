@@ -1,35 +1,50 @@
 POSTMARKETOS SAMSUNG GALAXY S4 GT-I9500 — PROJECT HANDOFF
-Last updated: 2026-12-07
+Last updated: 2026-12-10
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-CURRENT VERIFIED STATUS (section 69 is the latest update)
-- Target: Samsung Galaxy S4 GT-I9500 (ja3gxx), Exynos 5410, ARMv7 / 32-bit
-  hard-float userspace, downstream Samsung Linux 3.4.113 kernel.
-- Latest complete build: pmbootstrap validation #224, commit
-  9aa4b04876bf317a6ac35602e5aacc603ccb7c4b. Artifact #16042493471,
-  74,892,513 bytes; ZIP SHA-256
-  257d54237423cd59dabc4964634bf01a38127ee219dfd8d3f23c29c4a25b3e7b.
-- Build #224 created the ARMv7 kernel, Nura edge UI-none rootfs, XZ initramfs,
-  both Android legacy boot images and a 1 GiB ext4 pmOS_root image. Both boot
-  images are 6,363,136 bytes and fit the 8 MiB BOOT partition with
-  2,025,472 bytes of static margin. They are packaging-only, not boot-tested.
-- Kernel source audit #228 passed but produced no artifact.
-- The historical TWRP audit summary records USERDATA p21 as ext4 without
-  64bit or metadata_csum. Its recorded features are
-  has_journal ext_attr filetype needs_recovery extent flex_bg sparse_super
-  large_file uninit_bg. The exact pinned kernel source supports this feature
-  set. The raw TWRP terminal transcript is not present in the current file
-  set; see section 25 and docs/audit-2026-12-07.md for the evidence boundary.
-- BUILD #91 and diagnostic image #24 caused physical reboot loops. Diagnostic
-  image #24 did not mount USERDATA or invoke the production loop-root hook.
-  The cause remains unresolved; no successful postmarketOS boot is confirmed.
-- Diagnostic image #54 passed static packaging; artifact #16050064099.
-  It captures current dmesg and previous /proc/last_kmsg when available,
-  writing only to an optional removable FAT32 microSD. It has not been
-  physically boot-tested.
-- The original BOOT p9 restore hash matched the recorded backup hash. No phone
-  partition has been written during this audit; RECOVERY p10 and USERDATA p21
-  remain untouched by these CI builds.
+CURRENT VERIFIED STATUS (updated 2026-12-10; section 80 is latest)
+- Active branch: experiment/boot-image-size-fit.
+- Latest branch commit: 7ce5b7f551ed8aadd554aea552642bef22d5d395.
+- Exact target: postmarketOS v24.12 / Alpine v3.21 / OpenRC, ARMv7 hard-float,
+  with KDE Plasma Desktop X11 on Samsung Galaxy S4 GT-I9500 (ja3gxx).
+  Not Plasma Mobile and not Nura UI-none.
+- Latest complete Plasma artifact is still build #233. Full Plasma build #251
+  failed before artifact export. #257 succeeded as a validation build, but
+  its image profile is Nura edge UI-none and it is NOT a Plasma artifact.
+- Plasma build #251 reached the final rootfs checks. Kernel, kmod, kio-fuse,
+  patched initramfs and Plasma service packages built. The explicit checks for
+  Plasma Desktop, X11 workspace, KWin, Xorg, fbdev and libinput packages and
+  binaries passed. It failed because the workflow checked
+  /usr/lib/modules/modules.dep instead of the versioned
+  /usr/lib/modules/3.4.113/modules.dep path. The next run must fix the
+  KERNEL_MODULES path and then verify modules.dep, fuse.ko and vermagic.
+- Failure-safe #251 diagnostics: artifact 16376904930, 7,163 bytes,
+  SHA-256 87e79faf8ace4a96aba68fc423ed567709d3f8771e85e9c7527467e95dacbbf5.
+- Kernel source audit #278 passed. It verifies Synaptics RMI touchscreen,
+  Cypress touchkeys, EVDEV, Samsung SSP sensor hub, sensor board registration,
+  built-in SSP firmware and five input sensor groups: accelerometer, gyro,
+  pressure, light and proximity. This is source/configuration evidence only;
+  no physical sensor or touchscreen runtime test has passed.
+- Kernel source audits #276 and #277 failed because the new source-matching
+  test was too strict; #278 corrected the regex and passed.
+- Bluetooth board source/configuration audit #273 passed. This does not prove
+  Bluetooth operation on the handset.
+- The selected desktop path is Xorg + fbdev + Plasma X11. The pinned kernel
+  enables vendor PowerVR SGX but has DRM/KMS disabled. Mesa swrast is the
+  software-rendering candidate; actual renderer and KWin session remain
+  unverified. Add explicit checks for swrast_dri.so and runtime GL output.
+- Xorg's xf86-input-libinput package is included in the Plasma build checks.
+  The repository has an experimental fbdev/libinput Xorg config. Touch
+  calibration, pointer/cursor operation and automatic rotation are not yet
+  verified on the phone. SSP exposes legacy input/sysfs, not standard IIO;
+  userspace orientation integration remains a task.
+- MR 5920 regression tests passed (#269), and the real generated initramfs
+  in #254 contained the exact upstream guard. The later validation #257
+  corrected the USERDATA boot command line but used UI-none.
+- No successful postmarketOS boot is confirmed. No phone partition has been
+  written, formatted or flashed by the current CI work. Do not flash #233,
+  #251 diagnostics or #257.
+
 
 PURPOSE
 This file is a compact handoff for continuing the project in a new ChatGPT chat.
@@ -3919,3 +3934,50 @@ See `docs/boot-loop-analysis-2026-12-07.md` for the detailed source links.
   the CONFIG_BLK_DEV_DM source check.
 - Current runs: v24.12 KDE build #227 and edge pmbootstrap validation #240
   are in progress. No new Plasma artifact is available yet.
+
+
+## 80. 2026-12-10 — Plasma X11, input/sensor audit and current build blocker
+
+- Full KDE Plasma Desktop X11 build #251:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48495477522
+  reached its rootfs validation after building the GT-I9500 kernel, no-OpenSSL
+  kmod, patched kio-fuse, patched postmarketOS initramfs and Plasma OpenRC
+  service package.
+- #251 passed the package/file checks for postmarketos-ui-plasma-desktop-openrc,
+  plasma-desktop, plasma-workspace-x11, kwin, xorg-server, xf86-video-fbdev
+  and xf86-input-libinput. It also found the Plasma desktop metadata,
+  kwin_x11, plasmashell, Xorg and fbdev_drv.so. This confirms the staged
+  rootfs was not UI-none. It does not prove a working session on the phone.
+- #251 then failed because KERNEL_MODULES was set to the root
+  /usr/lib/modules directory while the check expected modules.dep directly
+  beneath it. The versioned module directory is
+  /usr/lib/modules/3.4.113; the workflow's later archive check already
+  expects the versioned path. Correct the variable using the packaged
+  kernel.release value, then verify modules.dep, fuse.ko, vermagic and
+  modules-load configuration. Do not attribute this failure to missing
+  kernel modules until that corrected check runs.
+- The Go-cache ownership problem from #244/#250 is no longer the immediate
+  blocker: #251 progressed past the patched initramfs package build and
+  through the desktop checks.
+- Failure diagnostics were uploaded as artifact 16376904930
+  (7,163 bytes; SHA-256
+  87e79faf8ace4a96aba68fc423ed567709d3f8771e85e9c7527467e95dacbbf5).
+- Validation #257 passed, but its manifest explicitly identifies Nura edge
+  UI-none. It is useful boot/rootfs validation only, not a Plasma build.
+- Kernel source audits #276 and #277 failed on overly strict SSP firmware
+  matching. Audit #278 passed after correcting regex escaping/whitespace.
+  It checks EVDEV, Synaptics RMI, Cypress touchkeys, SSP board registration,
+  K330/AK8963C and related sensor options, firmware wiring and the five SSP
+  input-device groups. It does not exercise the physical devices.
+- Plasma X11 input checks include xf86-input-libinput. The Xorg test config
+  routes /dev/input/event* through libinput and uses fbdev. Touch coordinates,
+  rotation, cursor visibility and actual input remain runtime tests.
+- The kernel audit confirms vendor PowerVR SGX support but CONFIG_DRM is
+  disabled. Xorg/fbdev with Plasma X11 remains the target; Wayland DRM/KMS
+  is not the selected path. Alpine v3.21 ARMv7 provides mesa-dri-gallium and
+  swrast_dri.so, but the project has not yet proved that the package is in
+  the rootfs or that KWin obtains a working software OpenGL renderer.
+- Next: fix the versioned modules path; rerun full Plasma build; inspect the
+  complete artifact independently; add swrast/GL checks and userspace sensor
+  orientation integration. No physical flashing or partition writes.
+
