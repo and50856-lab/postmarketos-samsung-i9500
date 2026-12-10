@@ -19,12 +19,12 @@ jobs:
     steps:
       - name: Check out repository audit scripts and documentation
         uses: actions/checkout@v4
-      - name: Download the exact successful Plasma artifact #253
+      - name: Download the exact successful Plasma artifact #254
         uses: actions/download-artifact@v4
         with:
           name: gt-i9500-plasma-desktop-v2412-boot-assets
           path: ${{ runner.temp }}/plasma-artifact
-          run-id: 48505824246
+          run-id: 48512909323
           github-token: ${{ github.token }}
       - name: Install filesystem inspection tools
         run: |
@@ -93,7 +93,7 @@ jobs:
           (out / "apk-world.txt").write_text(apk_world)
           names = sorted(set(re.findall(r"(?m)^P:(.+)$", db)))
           (out / "installed-packages.txt").write_text("\n".join(names) + "\n")
-          required = ["plasma-desktop", "plasma-workspace", "kwin", "xorg-server"]
+          required = ["plasma-desktop", "plasma-workspace", "kwin", "xorg-server", "xrandr", "xinput"]
           missing_pkgs = [p for p in required if p not in set(names)]
           if missing_pkgs:
               raise SystemExit("Required KDE/X11 packages not found: " + ", ".join(missing_pkgs))
@@ -108,6 +108,19 @@ jobs:
               },
               "package_names": names,
           }
+          required_files = [
+              "usr/bin/startplasma-x11",
+              "usr/bin/kwin_x11",
+              "usr/bin/Xorg",
+              "usr/bin/xrandr",
+              "usr/bin/xinput",
+              "usr/lib/xorg/modules/drivers/fbdev_drv.so",
+              "usr/lib/xorg/modules/input/libinput_drv.so",
+          ]
+          missing_files = [p for p in required_files if p not in members or not members[p].isfile()]
+          if missing_files:
+              raise SystemExit("Required Plasma/input/X11 files missing: " + ", ".join(missing_files))
+          report["required_runtime_files_found"] = required_files
           (out / "rootfs-package-audit.json").write_text(json.dumps(report, indent=2) + "\n")
           print(json.dumps({k:v for k,v in report.items() if k != "package_names"}, indent=2))
           PY
@@ -212,7 +225,7 @@ jobs:
           cp "$A/BUILD-MANIFEST.txt" "$REPORT/"
           cp "$A/boot/boot-image-manifest.json" "$REPORT/"
           {
-            echo "Audit target: run 253 / artifact 16384747747"
+            echo "Audit target: run 254 / artifact 16390420710"
             echo "Repository branch: experiment/boot-image-size-fit"
             echo "All artifact SHA256SUMS entries passed."
             echo "Rootfs tar gzip integrity passed; package database inspected."
