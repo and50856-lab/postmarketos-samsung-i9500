@@ -384,12 +384,12 @@ The hook must discover the partition from sysfs, not rely on either a fixed p21 
 
 The live One UI probe already confirms `PARTNAME=USERDATA`, `DEVNAME=mmcblk0p21` and the current Android by-name target. The sysfs discovery design is therefore grounded in the kernel's own partition metadata and avoids dependence on Android's ueventd-generated links.
 
-**Implementation status:** the repository hook has not yet been changed by this documentation update. It still defaults to `/dev/mmcblk0p21`. The dynamic sysfs resolver and corresponding tests remain a code task, not a completed fix.
+**Historical status at the time of this subsection:** the hook still used the fixed p21 default. The implementation and new host tests are recorded in section 13 below.
 
 ### Other remaining verification
 
 - BOOT and RECOVERY backups are hash-verified, but no restore procedure has been exercised.
-- The PowerShell extraction/hash report for the One UI BOOT kernel and ramdisk payloads remains pending.
+- The One UI BOOT header, kernel/ramdisk offsets and component SHA256 values were subsequently verified on the PC; see section 12.
 - No USERDATA rootfs has been copied to the phone; no eMMC write, format, flash or postmarketOS boot test has occurred.
 
 
@@ -440,7 +440,7 @@ The matching page size and load addresses are useful compatibility observations,
 
 The first attempt to calculate component hashes failed because this Windows PowerShell/.NET version lacks `Convert.ToHexString`; a compatibility implementation using `BitConverter` then succeeded. An intermediate attempt failed because the earlier session's `$b` variable was null. The final successful run re-read the BOOT file and independently calculated both payload hashes.
 
-**Next read-only step:** decompress the GZIP ramdisk on the PC, identify its archive format (expected to be checked, not assumed), list and extract its contents, then inspect `init.rc`, `fstab.universal5410`, `ueventd.rc`, `ueventd.universal5410.rc` and imported device init files. No handset partition was written, no restore was attempted, and no postmarketOS boot was performed.
+**Completed PC-side follow-up:** the GZIP ramdisk was decompressed with 7-Zip and its extracted `init.rc`, `init.universal5410.rc`, `fstab.universal5410`, `ueventd.rc` and `ueventd.universal5410.rc` were inspected; see section 13. No handset partition was written, no restore was attempted, and no postmarketOS boot was performed.
 
 
 ## 13. One UI ramdisk init/fstab inspection and USERDATA hook update — 2026-12-10
@@ -473,7 +473,7 @@ The production hook now:
 4. Requires exactly one matching USERDATA partition; missing, duplicate, malformed or unavailable candidates fail closed after the bounded wait.
 5. Allows `PMOS_LOOPROOT_USERDATA_DEV` only in explicit test mode, so the synthetic host integration test can inject a block fixture without introducing a production fallback.
 
-The integration test adds a positive discovery case using a synthetic sysfs uevent with an intentionally non-mmсblk device name and a negative duplicate-PARTNAME case. Existing loop-root, ext4, cleanup and boot-log tests remain in place. These are host-side tests; they do not prove target initramfs runtime behavior or a physical boot.
+The integration test adds a positive discovery case using a synthetic sysfs uevent with an intentionally non-mmcblk device name and a negative duplicate-PARTNAME case. Existing loop-root, ext4, cleanup and boot-log tests remain in place. These are host-side tests; they do not prove target initramfs runtime behavior or a physical boot.
 
 **Safety:** no phone command was run for this code change. No rootfs was staged, and no handset partition was flashed, formatted, erased or written.
 
