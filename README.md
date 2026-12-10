@@ -557,3 +557,31 @@ The integration test adds positive discovery using a synthetic sysfs uevent with
 
 **Safety:** no phone command was run for this code change. No rootfs was staged, and no handset partition was flashed, formatted, erased or written.
 
+## 14. Clean deployment artifact and first-login setup — 2026-12-10
+
+A separate release branch, `release/firstboot-clean-artifact`, is being used to prepare a clean full-system deployment artifact without replacing the #257 baseline.
+
+### First login
+
+The CI installation creates the standard postmarketOS account:
+
+- Username: `user`
+- Temporary password: `147147`
+- Immediately after the first login, open Konsole and run `passwd`, then enter a new password twice.
+
+This is a known temporary bootstrap credential, not a secure long-term password. The workflow checks that the `user` account, home directory and a non-empty password hash are present in the built rootfs. The v24.12/OpenRC image does not currently include a custom graphical first-boot account wizard; do not describe it as having one.
+
+### Deployment artifact contents
+
+The release artifact is intentionally reduced to the files needed by the current USERDATA loop-root deployment design:
+
+- `boot.img` — Android legacy boot image containing the kernel and initramfs.
+- `pmos-root.ext4` — complete ext4 root filesystem, including installed kernel modules.
+- `FIRST-BOOT.txt` — initial login and password-change instructions.
+- `BUILD-MANIFEST.txt` and `SHA256SUMS` — build metadata and integrity checks.
+
+The deployment artifact excludes the duplicate `rootfs.tar.gz`, separately exported kernel/modules, raw initramfs copies, and optional boot-loop test images. The build may still generate internal audit/intermediate files, but they are not part of the user-facing deployment ZIP.
+
+Expected rootfs destination for the USERDATA loop-root design is `/data/pmos-root.ext4`. This design does not require formatting or repartitioning USERDATA. The build workflow does not flash or write any handset partition.
+
+**Release status:** workflow changes are committed on the release branch; the new full build and exact artifact checks must pass before this artifact can be called ready. A successful CI build remains static/host validation only: the phone has not yet booted this image, and hardware functionality is not confirmed.
