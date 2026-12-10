@@ -108,27 +108,40 @@ HARDWARE / UI STATUS
 
 
 LATEST CI FOLLOW-UP CHECKED 2026-12-10
-- #309 kernel source audit passed on commit 2ab75844369059972caa3d13abc5af71e1683026.
-  It tested initramfs pruning/MR 5920, pinned kernel version/defconfig,
-  SSP EVDEV ABI, Synaptics touchscreen ABI and safe sensor parser.
-  This is NOT a full image build.
-- Collector check #3 passed PowerShell parser/safety validation only.
-- #254 remains latest documented full Plasma image; #258 is pmbootstrap
-  validation, #64 APKBUILD validation, #297 kernel source audit.
-- Exact artifact audit #12 passed all checksum/rootfs/initramfs/hook and
-  disposable host loop-root test steps. No physical boot is proven.
+- USERDATA loop-root integration #43 passed:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031
+  It tests dynamic sysfs discovery, duplicate/missing metadata rejection,
+  loop-root label lookup, cleanup and removable FAT32 diagnostic logging
+  with host loop devices only.
+- Device/kernel APKBUILD validation #67 passed:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316
+  APKBUILD syntax and Alpine v3.21 source checksums passed after updating
+  the pmos-root-loop.sh SHA-512 in APKBUILD.
+- Kernel source audit #330 passed:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160
+- pmbootstrap validation #261 is running:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395
+- Full Plasma Desktop X11 build #257 is running:
+  https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213
+- #254 remains the latest completed full Plasma artifact until #257 finishes
+  and its exact artifact is audited. Do not count #261, #330 or #43 as image builds.
+- Earlier #309 and collector #3 were audits/parser checks, not full builds.
+- None of these runs proves physical bootability.
 
 SAFETY / NEXT STEPS
-1. Inspect latest branch commits and Actions runs after #254; determine whether
-   a newer full Plasma image exists. Distinguish it from audits and diagnostics.
-2. Inspect exact newest full image artifact and job logs.
-3. Review USERDATA loop-root hook: it currently expects p21; make dynamic
-   by-name resolution a goal before physical test.
-4. Audit bootloader handoff and kernel/initramfs assumptions.
+1. Follow full Plasma build #257 and pmbootstrap validation #261 to completion.
+2. Inspect the exact #257 artifact: archive contents, hook placement and
+   execution stage, initramfs tools/libraries, rootfs and Android boot image.
+3. Confirm from the exact v24.12 initramfs source/artifact that hooks-extra
+   executes after sysfs/udev setup and before normal root discovery; host
+   tests alone do not prove this runtime ordering.
+4. Review bootloader handoff and compare the new image against the One UI BOOT
+   header and 8 MiB partition budget. Do not infer compatibility from size or
+   matching load addresses alone.
 5. Design and verify a One UI-matched restore procedure using saved BOOT and
    RECOVERY files. No restore has been tested.
 6. Only then discuss a controlled first boot. No flashing is authorized.
-7. After minimal boot, test display, touch, cursor, Plasma, GPU, sensors,
+7. After a minimal boot, test display, touch, cursor, Plasma, GPU, sensors,
    keyboard/touchkeys, audio, networking and power features separately.
 
 ABSOLUTE RULE
@@ -139,56 +152,35 @@ prove handset bootability. Preserve One UI and TWRP.
 For exact command history, values and caveats, see
 docs/device-audit-oneui-2026-12-10.md.
 
+LATEST ONE UI BOOT/RAMDISK AND USERDATA HOOK AUDIT — 2026-12-10
 
-LATEST ONE UI RAMDISK FOLLOW-UP — 2026-12-10
-- Additional read-only sysfs probe reports PARTNAME=USERDATA, DEVNAME=mmcblk0p21.
-- Current Android by-name USERDATA resolves to /dev/block/mmcblk0p21.
-- Extracted One UI ramdisk fstab uses /dev/block/platform/dw_mmc.0/by-name/USERDATA, ext4, encryptable=footer,length=-16384.
-- init.rc starts /sbin/ueventd during early-init. This does not yet prove how Android creates by-name links or that postmarketOS initramfs creates them.
-- Visible init.universal5410.rc creates some explicit symlinks, but the supplied transcript does not show USERDATA by-name creation.
-- ueventd.rc, ueventd.universal5410.rc and default.prop still need review from the extracted ramdisk.
-- Production pmos-root-loop.sh still defaults to /dev/mmcblk0p21. Dynamic initramfs discovery is pending; do not assume Android by-name paths exist in postmarketOS.
-- Preliminary BOOT header values from the failed toybox parsing attempt are not final. The PowerShell payload offset/SHA256 report is still pending.
-- Full chronology and interpretation: README.md, section 11.
-- Expanded device evidence and command transcript: docs/device-audit-oneui-2026-12-10.md.
-- No eMMC partitions were written, no rootfs was staged, no restore was attempted, and no postmarketOS boot test occurred.
-
-
-LATEST ONE UI RAMDISK UEVENTD REVIEW — 2026-12-10
-
-- Reviewed `ueventd.rc`, `ueventd.universal5410.rc`, `default.prop`.
-- Neither ueventd config has an explicit USERDATA/by-name rule.
-- Android still creates its by-name links through built-in block-device handling: Android 9-era AOSP `init/devices.cpp` reads kernel `PARTNAME` and creates `/dev/block/platform/<parent>/by-name/<PARTNAME>`. This explains the observed One UI link.
-- This is Android-specific behavior; do not assume postmarketOS mdev/udev creates the same link tree.
-- Correct planned hook design: scan `/sys/class/block/*/uevent` for exactly one `PARTNAME=USERDATA`, read `DEVNAME`, require `/dev/$DEVNAME` to be a block device, and fail closed on missing/ambiguous results.
-- The hook has NOT yet been changed; it still defaults to `/dev/mmcblk0p21`.
-- BOOT/RECOVERY backups are verified, restore method not tested; PowerShell payload SHA256 report still pending.
-- No rootfs staged, no eMMC write/flash/format, no postmarketOS boot test.
-
-
-LATEST ONE UI BOOT PAYLOAD CHECK — 2026-12-10
-- Parsed saved BOOT-OneUI.img on PC. Android legacy header magic ANDROID!,
-  page size 2048; kernel size 4,391,624 at offset 2048, load address
-  0x10008000; ramdisk size 1,710,177 at offset 4,395,008, load address
-  0x11000000; second-stage size 0; tags address 0x10000100.
-- Header cmdline: buildvariant=userdebug androidboot.selinux=permissive.
-- Full BOOT SHA256:
-  5756be8f905cbcd23d404addbc03e5a373e245b96d07a9664ef8cb2cb6c563f8
-- Kernel payload SHA256:
-  dbc57f7a83fb6fed94abaab07a7874796f2714b8c22cef1ba0ebcd2f60eb2679
-- Ramdisk payload SHA256:
-  3eb2e8914453ee5cc52a2a5a088b4328f59719afe18b1c397329049edb448f07
-- Extracted OneUI-ramdisk.img size 1,710,177; its SHA256 matches the
-  ramdisk payload range. First bytes:
-  1F 8B 08 00 00 00 00 00 02 FF B4 7D 0B 58 53 57 B6 FF 4E C8 8B 10 20 40 30 A8 A0 87 A0 10 15 31
-- 1F 8B 08 identifies GZIP/DEFLATE wrapper. Inner archive contents have NOT
-  yet been decompressed/listed/inspected.
-- Compared with #254: both page size 2048, kernel address 0x10008000,
-  ramdisk address 0x11000000. One UI kernel 4,391,624 bytes; #254 kernel
-  4,140,664. One UI ramdisk 1,710,177 bytes GZIP; #254 initramfs
-  2,832,764 bytes XZ. Matching addresses are observations, not proof of
-  boot compatibility.
-- Next: decompress GZIP on PC, identify/list archive, inspect init.rc,
-  fstab.universal5410, ueventd configs and imported init scripts.
-- PC-only read/extract. No phone partition write, restore, rootfs staging or
-  postmarketOS boot test.
+- The saved One UI BOOT image was parsed on PC: 8,388,608 bytes, ANDROID!
+  legacy header, page size 2048, kernel 4,391,624 bytes at 0x10008000,
+  ramdisk 1,710,177 bytes at 0x11000000. Component and full-image SHA256
+  values are listed above and in README section 12.
+- GZIP ramdisk decompressed on PC to 3,239,840 bytes. Extracted and reviewed:
+  default.prop, fstab.universal5410, init.rc, init.target.rc,
+  init.universal5410.rc, ueventd.rc, ueventd.universal5410.rc.
+- One UI fstab declares USERDATA ext4 via
+  /dev/block/platform/dw_mmc.0/by-name/USERDATA, with
+  wait,encryptable=footer,length=-16384. Live ro.crypto.state remains
+  unencrypted; the fstab flag does not prove encryption is active.
+- init.rc starts ueventd during early-init; board init runs mount_all at
+  the fs stage. Neither visible ueventd config has an explicit USERDATA
+  by-name symlink rule. Android init's built-in block-device handling uses
+  PARTNAME to create its by-name links; do not assume postmarketOS mdev/udev
+  creates Android's /dev/block/platform/.../by-name tree.
+- Live sysfs probe reported PARTNAME=USERDATA and DEVNAME=mmcblk0p21.
+- Production pmos-root-loop.sh now scans /sys/class/block/*/uevent, requires
+  exactly one PARTNAME=USERDATA, reads DEVNAME and checks /dev/$DEVNAME as
+  a block device. No hard-coded p21 fallback; explicit override is test-only.
+- Missing/duplicate/malformed metadata fails closed. Integration workflow #43
+  passed dynamic discovery, negative cases, loop-root lookup, cleanup and
+  removable FAT32 boot-log tests using host loop devices.
+- APKBUILD SHA-512 for the modified hook was refreshed; APKBUILD validation
+  #67 passed. Kernel source audit #330 passed.
+- pmbootstrap validation #261 and full Plasma build #257 were still running
+  at this handoff update. #254 remains the latest completed full image.
+- These are PC/source/host CI checks. No rootfs staged; no eMMC write, flash,
+  format or restore; no postmarketOS boot test. Backup restore mechanics remain
+  untested.
