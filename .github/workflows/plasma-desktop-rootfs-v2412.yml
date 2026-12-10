@@ -15,6 +15,9 @@ on:
       - "scripts/patch-kmod-noopenssl.py"
       - "scripts/verify-arm-elf-deps.py"
       - "kernel/config-postmarketos.fragment"
+      - "recovery/**"
+      - "scripts/build-twrp-installer.py"
+      - "tests/test-twrp-installer-static.py"
 
 concurrency:
   # Isolate the corrected FUSE/rootfs pipeline from an older stuck Actions run.
