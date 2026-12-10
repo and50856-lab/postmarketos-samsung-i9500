@@ -16,6 +16,9 @@ on:
       - "kernel/config-postmarketos.fragment"
       - "README.md"
       - "docs/**"
+      - "recovery/**"
+      - "scripts/build-twrp-installer.py"
+      - "tests/test-twrp-installer-static.py"
   pull_request:
   workflow_dispatch:
 
@@ -28,6 +31,13 @@ jobs:
     steps:
       - name: Check out porting repository
         uses: actions/checkout@v4
+
+      - name: Validate GT-I9500 TWRP Recovery installer safety and syntax
+        run: |
+          set -euo pipefail
+          sh -n recovery/META-INF/com/google/android/update-binary
+          python3 -m py_compile scripts/build-twrp-installer.py
+          python3 tests/test-twrp-installer-static.py
 
       - name: Test initramfs pruning path rules
         run: python3 scripts/tests/test-prune-initramfs.py
