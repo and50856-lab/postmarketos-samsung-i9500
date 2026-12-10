@@ -1,0 +1,50 @@
+name: Audit GT-I9500 Plasma input, cursor and sensor stack
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/boot-image-size-fit
+    paths:
+      - ".github/workflows/plasma-input-sensor-audit.yml"
+      - "scripts/audit-plasma-input-sensors.py"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out audit script
+        uses: actions/checkout@v4
+
+      - name: Download exact successful Plasma build #253
+        uses: actions/download-artifact@v4
+        with:
+          name: gt-i9500-plasma-desktop-v2412-boot-assets
+          path: ${{ runner.temp }}/plasma-artifact
+          run-id: 48505824246
+          github-token: ${{ github.token }}
+
+      - name: Audit actual rootfs and merged kernel config
+        shell: bash
+        run: |
+          set -euo pipefail
+          A="${{ runner.temp }}/plasma-artifact"
+          mkdir -p "$RUNNER_TEMP/plasma-input-sensor-audit"
+          python3 scripts/audit-plasma-input-sensors.py \
+            "$A/rootfs/rootfs.tar.gz" \
+            "$A/kernel/kernel.config" \
+            --output "$RUNNER_TEMP/plasma-input-sensor-audit/plasma-input-sensor-audit.json"
+          cp "$A/BUILD-MANIFEST.txt" "$RUNNER_TEMP/plasma-input-sensor-audit/"
+
+      - name: Upload input and sensor audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-plasma-input-sensor-audit
+          path: ${{ runner.temp }}/plasma-input-sensor-audit/
+          if-no-files-found: error
+          retention-days: 14
