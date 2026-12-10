@@ -1,49 +1,76 @@
 # CI build and artifact inventory — GT-I9500
 
-Last checked: 2026-12-07  
-Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500  
-Default branch: `main`
+Last checked: **2026-12-10**  
+Active branch: `experiment/boot-image-size-fit`  
+Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-## Current branch snapshot — 2026-12-07
-
-Active work branch: `experiment/boot-image-size-fit`.
+## Current branch snapshot — 2026-12-10
 
 | Workflow / run | Result | What it proves |
 |---|---|---|
-| [pmbootstrap validation #224](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47780308855) | Success | Latest complete ARMv7 kernel, Nura edge UI-none rootfs, XZ initramfs, ext4 rootfs image and static Android boot packaging. Artifact #16042493471; ZIP SHA-256 `257d54237423cd59dabc4964634bf01a38127ee219dfd8d3f23c29c4a25b3e7b`. |
-| [Kernel source audit #228](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47782388986) | Success | Initramfs-pruning regression test and exact pinned kernel source/defconfig audit. Audit-only; no artifact. |
-| [USERDATA loop-root integration #24](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47174413610) | Success | Host loop/ext4 integration, cleanup, failure handling and removable-only FAT32 logging. Does not run the phone's kernel. |
-| [Historical diagnostic boot image #24](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47167813367) | Success (static) | Legacy header, payload hashes and size checks. The image was later physically attempted and reboot-looped. |
-| [Plasma X11 QEMU/Xvfb probe #17](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47287520862) | Success | 479 ARMv7/OpenRC packages; KWin and Plasma shell remained alive in a virtual X11 session, not on the handset. |
+| [Full KDE Plasma Desktop X11 build #254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323) | **Success** | Complete postmarketOS v24.12 / Alpine v3.21 / OpenRC ARMv7 rootfs, kernel, initramfs and Android legacy boot image packaging. |
+| [Independent exact-artifact audit #12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230) | **Success** | Downloaded exact #254 artifact; checked checksums, Plasma/X11 packages and files, ext4, boot payload, initramfs dependencies/hooks and USERDATA loop-root host tests. |
+| [pmbootstrap package validation #258](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909333) | **Success** | Separate package/dependency validation for the same change; not a second full image build. |
+| [Device/kernel APKBUILD validation #64](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909477) | **Success** | Device and kernel APKBUILD checks. |
+| [Kernel source audit #297](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909313) | **Success** | Pinned kernel source/configuration and input/sensor source checks. |
+| [Synaptics touchscreen source audit #291](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512378158) | **Success** | Direct-touch input ABI and board coordinate ranges. |
+| [SSP accelerometer EVDEV source audit #290](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512300754) | **Success** | Exact accelerometer event name, axes and timestamp-code interpretation. |
+| [Plasma input/cursor/sensor artifact audit #1](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48511685928) | **Success** | Static input/cursor/sensor package/file audit of earlier full Plasma artifact #253. |
+| [Kernel/board source audit #280](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48506019133) | **Success** | Samsung SSP sensor hub, board registration, firmware/source and Bluetooth source checks. |
 
-Run #224 produced two 6,363,136-byte Android legacy boot images against the
-8,388,608-byte BOOT partition, leaving 2,025,472 bytes of static margin.
-The regular image does not enable USERDATA loop-root; the separate
-`boot-loop-test.img` adds `pmos.rootfs=userdata`. Both remain
-PACKAGING-ONLY and NOT BOOT-TESTED.
+### #254 artifact measurements
 
-The rootfs image is 1 GiB, label `pmOS_root`, with ext4 `64bit` enabled and
-`metadata_csum`, `metadata_csum_seed`, and `orphan_file` disabled. The
-pinned 3.4.113 kernel supports `64bit` and does not advertise
-`metadata_csum` for read-write mounts. Host checks are not a target-kernel
-mount test.
+- Artifact ID: `16390420710`.
+- Rootfs ext4 image: `5,167,382,528` bytes, label `pmOS_root`; host-side
+  `e2fsck -fn` completed all five passes without reported errors.
+- Rootfs package database: 1,139 packages; required KDE/X11 packages
+  include `plasma-desktop`, `plasma-workspace`, `kwin`, `xorg-server`,
+  `xrandr` and `xinput`.
+- Required runtime files found: `startplasma-x11`, `kwin_x11`, `Xorg`,
+  `xrandr`, `xinput`, Xorg fbdev and libinput modules.
+- Android legacy boot image v0: 6,977,536 bytes, page size 2,048 bytes.
+- Previously measured BOOT capacity: 8,388,608 bytes; static margin:
+  1,411,072 bytes. This partition measurement is historical and must be
+  rechecked under current One UI before any physical test.
+- Kernel payload: 4,140,664 bytes. XZ initramfs: 2,832,764 bytes.
+- Boot image SHA-256:
+  `ed5d29fae03959664b981fac6244d6f5136b2c7dda928f23f4be0447ee2318b9`.
+- Kernel and initramfs embedded in the Android image match their standalone
+  artifact files byte-for-byte.
+- Production command line includes `pmos.rootfs=userdata`.
 
-The historical TWRP audit summary records p21 without `64bit` or
-`metadata_csum`; its recorded feature set is detailed in
-[the device audit](device-audit.md). The CI loop-root fixture is synthetic
-and host-mounted, not a copy of the handset filesystem.
+### #12 early-boot audit details
 
-The standalone diagnostic builder had an XZ/GZ filename mismatch in its
-final checksum/archive/upload stages. The current audit commit corrects the
-paths to `.xz`; a fresh diagnostic workflow run is required to validate it.
+The actual initramfs contains the USERDATA loop-root and cleanup hooks,
+`losetup`, `blkid`, `kpartx`, `switch_root`, `udevd`, `modprobe`,
+util-linux `mount`/`umount`, required shared libraries and the relevant
+built-in kernel options. Hook hashes match the device APKBUILD. Synthetic
+host integration tests passed normal and failure paths, including removable
+media logging.
 
-**Physical boot remains unverified.** BUILD #91 and diagnostic image #24
-caused reboot loops. No successful postmarketOS boot, USERDATA RW mount,
-loop-root attach or switch_root has been confirmed. CI does not flash or
-write phone partitions.
+The actual extracted `init_2nd.sh` contains the MR 5920 non-empty-fstab
+guard; the shipped fstab has an active `tmpfs /tmp` entry, so the legacy
+boot-partition wait is statically skipped. The report's
+`initramfs_has_fstab_boot_guard=false` field is a false negative caused by
+a narrow text matcher that expected an older source spelling. The exact
+script and flow-analysis output were inspected. This does not replace a
+physical boot test.
 
-This inventory covers the tracked workflow milestones relevant to boot
-preparation; older runs are summarized below.
+### Physical-device status
+
+No successful postmarketOS boot on the GT-I9500 is confirmed. CI does not
+flash or modify handset partitions. The user reports current firmware as a
+community One UI 1.1 Android 9 Pie V5.1 port with TWRP 3.1.1-0. Earlier
+partition, kernel and storage observations were collected under LineageOS
+16.0 and must be rechecked read-only under One UI.
+
+The USERDATA hook currently expects `/dev/mmcblk0p21` and
+`/data/pmos-root.ext4`; the live p21 map, filesystem, free space and
+encryption state remain to be verified. The saved BOOT backup beginning
+SHA-256 `e397a269...` is LineageOS-era and is not a One UI recovery image.
+
+**All current artifacts remain packaging/static-validation outputs:
+NOT BOOT-TESTED and NOT FOR FLASHING.**
 
 ## Current pmbootstrap validation
 
