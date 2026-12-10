@@ -79,6 +79,8 @@ run_hook() {
     PATH="${extra_path:+$extra_path:}$PATH" \
     PMOS_LOOPROOT_TEST_MODE=1 \
     PMOS_LOOPROOT_CMDLINE_FILE="$WORK/cmdline" \
+    PMOS_LOOPROOT_SYS_CLASS_BLOCK_ROOT="$WORK/sys-class-block" \
+    PMOS_LOOPROOT_DEV_ROOT="$WORK/fake-dev" \
     PMOS_LOOPROOT_USERDATA_DEV="$userdata_dev" \
     PMOS_LOOPROOT_USERDATA_MOUNT="$WORK/mnt-hook" \
     PMOS_LOOPROOT_STATE_FILE="$WORK/state" \
@@ -200,13 +202,14 @@ sync
 umount "$MOUNTED"
 MOUNTED=""
 
-# Missing USERDATA block device must fail closed and leave a diagnostic marker.
-run_hook "$WORK/not-a-block-device" 1
+# Missing USERDATA sysfs metadata/device must fail closed and leave a diagnostic marker.
+rm -rf "$WORK/sys-class-block/mmcblk7p4"
+run_hook "" 1
 [[ -s "$WORK/error" ]]
-grep -Fq "Event: FATAL: USERDATA block device did not appear" "$WORK/bootlog/pmOS-boot-log.txt"
+grep -Fq "Event: FATAL: could not discover exactly one USERDATA block device" "$WORK/bootlog/pmOS-boot-log.txt"
 grep -Fq "Kernel command line:" "$WORK/bootlog/pmOS-boot-log.txt"
 grep -Fq "Block partitions:" "$WORK/bootlog/pmOS-boot-log.txt"
-echo "PASS: missing USERDATA block device is fatal and boot error is persisted"
+echo "PASS: missing USERDATA sysfs metadata is fatal and boot error is persisted"
 
 # Exercise the real VFAT mount/write/sync/unmount path using a loop-backed
 # FAT32 image. The test mode still returns instead of hanging after the
