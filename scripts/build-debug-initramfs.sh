@@ -109,6 +109,10 @@ diag_log() {
     fi
 }
 
+if [ -n "$DIAG_LOG" ]; then
+    printf '\n===== NEW DIAGNOSTIC BOOT ATTEMPT uptime=%s =====\n' "$(cat /proc/uptime 2>/dev/null)" >> "$DIAG_LOG" 2>/dev/null || true
+    sync
+fi
 diag_log "early /init reached"
 if [ -n "$DIAG_LOG" ]; then
     diag_log "removable microSD mounted; persistent log is /pmOS-boot-log.txt"
@@ -138,7 +142,23 @@ fi
 diag_log "memory summary:"
 if [ -n "$DIAG_LOG" ]; then
     grep -E 'MemTotal|MemFree|MemAvailable' /proc/meminfo >> "$DIAG_LOG" 2>/dev/null || true
-    /bin/busybox.static dmesg 2>/dev/null | redact_serials | tail -n 160 >> "$DIAG_LOG" || true
+    echo "===== COMPLETE CURRENT KERNEL RING BUFFER (dmesg) =====" >> "$DIAG_LOG"
+    /bin/busybox.static dmesg 2>/dev/null | redact_serials >> "$DIAG_LOG" || true
+    echo "===== END CURRENT KERNEL RING BUFFER =====" >> "$DIAG_LOG"
+    echo "===== SYSFS MMC REMOVABLE FLAGS =====" >> "$DIAG_LOG"
+    for sysdev in /sys/block/mmcblk*; do
+        [ -r "$sysdev/removable" ] || continue
+        printf '%s removable=%s\n' "${sysdev##*/}" "$(cat "$sysdev/removable" 2>/dev/null)" >> "$DIAG_LOG"
+    done
+    echo "===== CURRENT MOUNTS =====" >> "$DIAG_LOG"
+    cat /proc/mounts >> "$DIAG_LOG" 2>/dev/null || true
+    echo "===== FRAMEBUFFER SUMMARY =====" >> "$DIAG_LOG"
+    for fbfile in /sys/class/graphics/fb0/name /sys/class/graphics/fb0/virtual_size /sys/class/graphics/fb0/bits_per_pixel; do
+        if [ -r "$fbfile" ]; then
+            printf '%s: ' "$fbfile" >> "$DIAG_LOG"
+            cat "$fbfile" >> "$DIAG_LOG"
+        fi
+    done
     sync
 fi
 
