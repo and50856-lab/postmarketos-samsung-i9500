@@ -595,6 +595,13 @@ jobs:
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse device-samsung-i9500
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkbuild_parse linux-postmarketos-samsung-i9500
 
+      - name: Validate GT-I9500 TWRP installer safety and syntax
+        run: |
+          set -euo pipefail
+          sh -n recovery/META-INF/com/google/android/update-binary
+          python3 -m py_compile scripts/build-twrp-installer.py
+          python3 tests/test-twrp-installer-static.py
+
       - name: Ensure GNU tar is available in the native buildroot
         run: |
           set -euo pipefail

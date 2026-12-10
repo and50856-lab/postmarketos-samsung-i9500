@@ -28,7 +28,6 @@ write_log() {
   if grep -q '[[:space:]]/data[[:space:]]' /proc/mounts 2>/dev/null; then
     printf '%s\n' "$*" >> "$DATA_LOG" 2>/dev/null || true
   fi
-  printf 'log %s\n' "$*" >&3
 }
 fail() {
   FAILED=1

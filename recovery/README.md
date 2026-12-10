@@ -41,9 +41,9 @@ CI fails if either limit is exceeded.
 
 ## Error reporting and color limitation
 
-Every failure is sent to TWRP's ui_print output and recovery install log,
-with a prominent !!! ERROR !!! marker and the reason. The installer also
-writes /data/pmos-twrp-install.log once USERDATA is mounted.
+Every failure is displayed in TWRP's ui_print output with a prominent
+!!! ERROR !!! marker and the reason. The installer also writes
+/data/pmos-twrp-install.log once USERDATA is mounted.
 
 The standard Android recovery updater protocol exposes ui_print but has no
 per-line color command. The installer therefore does not claim that ERROR will

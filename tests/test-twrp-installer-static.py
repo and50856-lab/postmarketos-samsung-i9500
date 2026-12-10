@@ -12,7 +12,7 @@ required = [
     "BOOT_PARTITION=/dev/block/mmcblk0p9",
     "USERDATA_PARTITION=/dev/block/mmcblk0p21",
     "PARTNAME=BOOT", "PARTNAME=USERDATA",
-    "INSTALLATION SUCCESSFUL", "!!! ERROR !!!",
+    "INSTALLATION SUCCESSFUL", "!!! ERROR !!!", "printf 'log ",
     "blockdev --getsize64", "ROOTFS_FINAL=/data/pmos-root.ext4",
     "BOOT-before-pmos.img", "restore_boot",
 ]
