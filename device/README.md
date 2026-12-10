@@ -3,7 +3,7 @@
 Target: Samsung Galaxy S4 **GT-I9500** (ja3g/ja3gxx), Exynos 5410, ARMv7
 32-bit hard-float. This is not the Snapdragon GT-I9505.
 
-The current package lives in `device/testing/device-samsung-i9500/`:
+The current read-only handset collector is `scripts/collect-device-info.ps1`. It resolves BOOT, RECOVERY and USERDATA through the live by-name links (not a hard-coded p21), captures current kernel/boot/encryption/storage metadata, redacts serial values and performs no writes or reboot. Its PowerShell safety/parser check passed in [collector check #3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758).\n\nThe current package lives in `device/testing/device-samsung-i9500/`:
 
 - APKBUILD version: **0.5-r2**.
 - Runtime dependencies include `postmarketos-base`, `devicepkg-utils`,
