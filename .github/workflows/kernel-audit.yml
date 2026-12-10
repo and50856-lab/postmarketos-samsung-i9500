@@ -6,6 +6,7 @@ on:
       - ".github/workflows/kernel-audit.yml"
       - "scripts/audit-kernel.sh"
       - "scripts/audit-i9500-ssp-evdev.sh"
+      - "scripts/audit-i9500-touchscreen.sh"
       - "device/testing/linux-postmarketos-samsung-i9500/APKBUILD"
       - "device/testing/device-samsung-i9500/**"
       - "device/testing/device-samsung-i9500/prune-initramfs.py"
@@ -47,3 +48,6 @@ jobs:
 
       - name: Audit exact SSP accelerometer evdev ABI
         run: bash scripts/audit-i9500-ssp-evdev.sh kernel-src
+
+      - name: Audit exact Synaptics touchscreen input ABI
+        run: bash scripts/audit-i9500-touchscreen.sh kernel-src
