@@ -138,7 +138,7 @@ jobs:
               '    # those links self-referential. Keep /bin merged, but make /sbin real\n'
               '    # before APK triggers run; /sbin/tool -> ../bin/tool then resolves.\n'
               '    pmb.chroot.root(["sh", "-c", "set -eu; if [ -L /sbin ]; then rm /sbin; fi; mkdir -p /sbin"], chroot)\n'
-              '    local_overrides = ("postmarketos-mkinitfs", "postmarketos-initramfs", "kio-fuse", "postmarketos-base-ui-plasma-openrc", "kmod", "kmod-libs")\n'
+              '    local_overrides = ("postmarketos-mkinitfs", "postmarketos-initramfs", "postmarketos-base-ui-plasma-openrc", "kmod", "kmod-libs")\n'
               '    for package in local_overrides:\n'
               '        if package in to_add:\n'
               '            local_apk = to_add_local.get(package)\n'
@@ -151,7 +151,7 @@ jobs:
           if source.count(needle) != 1:
               raise SystemExit("Could not locate unique pmbootstrap APK add command")
           path.write_text(source.replace(needle, replacement, 1))
-          print("Patched pmbootstrap to install local mkinitfs, kio-fuse and Plasma OpenRC APKs in the main transaction")
+          print("Patched pmbootstrap to install local mkinitfs and Plasma OpenRC APKs in the main transaction")
           PY
           grep -n -A9 -B2 'local_overrides' "$RUNNER_TEMP/pmbootstrap/pmb/chroot/apk.py"
           # pmbootstrap calls mkinitfs after the rootfs package transaction. The
@@ -301,10 +301,6 @@ jobs:
           echo "pmaports source commit: $(git -C "$RUNNER_TEMP/pmaports" rev-parse HEAD)"
           echo "pmbootstrap channel metadata: $(git -C "$RUNNER_TEMP/pmaports" rev-parse origin/main)"
           git -C "$RUNNER_TEMP/pmaports" remote -v
-          # kio-fuse is an Alpine aports package, not a pmaports package.
-          # Vendor its exact v3.21-stable aport into the local pmaports overlay
-          # so pmbootstrap builds our patched APK instead of the upstream binary.
-          ALPINE_APORTS_COMMIT="5fb084e042cc5bc951490a8ff88ea8e03bd5f7d4"
           # kmod is an Alpine aports package, not a pmaports package. Vendor
           # the exact v3.21-stable APKBUILD and its source patch before disabling
           # the optional PKCS#7/OpenSSL module-signature feature.
@@ -322,24 +318,16 @@ jobs:
           python3 scripts/tests/test-mr5920-backport.py
           python3 scripts/patch-kmod-noopenssl.py "$RUNNER_TEMP/pmaports/main/kmod/APKBUILD"
           echo "Vendored and patched Alpine kmod from aports commit $ALPINE_APORTS_COMMIT"
-          mkdir -p "$RUNNER_TEMP/pmaports/main/kio-fuse"
-          for file in APKBUILD kio-fuse.post-install modules-load.conf kio-fuse.desktop; do
-            curl --fail --silent --show-error --location --retry 3 \
-              "https://raw.githubusercontent.com/alpinelinux/aports/$ALPINE_APORTS_COMMIT/community/kio-fuse/$file" \
-              -o "$RUNNER_TEMP/pmaports/main/kio-fuse/$file"
-            test -s "$RUNNER_TEMP/pmaports/main/kio-fuse/$file"
-          done
-          echo "Vendored Alpine kio-fuse from aports commit $ALPINE_APORTS_COMMIT into pmaports/main/kio-fuse"
           # Alpine v3.21 ships the blkid binary at /sbin/blkid. The v24.12
           # initramfs file list still points at /usr/bin/blkid, so mkinitfs
           # cannot build its initramfs. Apply the upstream-aligned path fix
           # and bump the local aport pkgrel to force a rebuild in this CI run.
-          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-extra-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/postmarketos-mkinitfs.trigger" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/kio-fuse/APKBUILD" "$RUNNER_TEMP/pmaports/main/kio-fuse/kio-fuse.post-install" <<'PY'
+          python3 - "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/00-initramfs-extra-base.files" "$RUNNER_TEMP/pmaports/main/postmarketos-initramfs/APKBUILD" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/postmarketos-mkinitfs.trigger" "$RUNNER_TEMP/pmaports/main/postmarketos-mkinitfs/APKBUILD" <<'PY'
           import hashlib
           import re
           import sys
           from pathlib import Path
-          files_path, extra_files_path, apkbuild_path, trigger_path, mkinitfs_apkbuild_path, kio_fuse_apkbuild_path, kio_fuse_post_install_path = map(Path, sys.argv[1:])
+          files_path, extra_files_path, apkbuild_path, trigger_path, mkinitfs_apkbuild_path = map(Path, sys.argv[1:])
           files_text = files_path.read_text()
           old_count = files_text.splitlines().count("/usr/bin/blkid")
           new_count = files_text.splitlines().count("/sbin/blkid")
@@ -491,31 +479,6 @@ jobs:
           '''
           mkinitfs = mkinitfs.replace(build_marker, build_marker + build_patch, 1)
           mkinitfs_apkbuild_path.write_text(mkinitfs)
-          # kio-fuse 5.1.0-r1 runs "modprobe fuse" from its APK post-install.
-          # During offline pmbootstrap rootfs assembly this executes against the
-          # GitHub runner kernel (not the GT-I9500 kernel), and fails when that
-          # host has no FUSE module. The package already ships
-          # /usr/lib/modules-load.d/kio-fuse.conf, so OpenRC loads FUSE at boot.
-          # Keep the runtime module-load configuration and make only the
-          # installation-time hook a no-op in this cross-rootfs build.
-          kio_fuse_post_install_path.write_text(
-              "#!/bin/sh\n"
-              "# The OpenRC modules service reads /usr/lib/modules-load.d at boot.\n"
-              "# The rootfs workflow enables it after all packages are installed.\n"
-              "exit 0\n"
-          )
-          kio_fuse_apkbuild = kio_fuse_apkbuild_path.read_text()
-          kio_pkgrel = re.search(r"(?m)^pkgrel=(\d+)$", kio_fuse_apkbuild)
-          if not kio_pkgrel:
-              raise SystemExit("Could not locate kio-fuse pkgrel")
-          kio_fuse_apkbuild = re.sub(
-              r"(?m)^pkgrel=\d+$",
-              f"pkgrel={int(kio_pkgrel.group(1)) + 1}",
-              kio_fuse_apkbuild,
-              count=1,
-          )
-          kio_fuse_apkbuild_path.write_text(kio_fuse_apkbuild)
-          print("Patched kio-fuse post-install: defer FUSE module loading to the existing boot-time modules-load.d entry")
           print("Patched mkinitfs trigger to defer until the patched initramfs files and /sbin/blkid are installed; no duplicate blkid provider")
           PY
           # Plasma's shared OpenRC hook unconditionally enables hfd-service,
@@ -830,36 +793,6 @@ jobs:
           "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" apkindex_parse "$INDEX_FILE" kmod-libs
           echo "No-OpenSSL kmod and kmod-libs are built and indexed for ARMv7."
 
-      - name: Build patched kio-fuse package without build-host modprobe
-        run: |
-          set -euo pipefail
-          echo "Building kio-fuse with its installation-time modprobe deferred to the device boot"
-          grep -Fxq "fuse" "$PMAPORTS/main/kio-fuse/modules-load.conf"
-          grep -Fq "modules-load.d/kio-fuse.conf" "$PMAPORTS/main/kio-fuse/APKBUILD"
-          # The patched post-install is intentionally a no-op. OpenRC's
-          # modules service is enabled later, after the complete rootfs
-          # transaction has installed /etc/init.d/modules.
-          grep -Fxq "exit 0" "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"
-          if grep -Eq '^[[:space:]]*(modprobe|rc-update)[[:space:]]' "$PMAPORTS/main/kio-fuse/kio-fuse.post-install"; then
-            echo "ERROR: kio-fuse post-install must not probe the CI host or race OpenRC package installation"
-            exit 1
-          fi
-          timeout --signal=INT --kill-after=60s 8m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" build --arch=armv7 --force kio-fuse
-          KIO_FUSE_APK="$(find "$RUNNER_TEMP/pmb-work/packages/v24.12/armv7" -maxdepth 1 -type f -name 'kio-fuse-*.apk' -print -quit)"
-          test -n "$KIO_FUSE_APK"
-          echo "Verifying patched kio-fuse APK metadata and retained runtime module loader"
-          tar -xOf "$KIO_FUSE_APK" .PKGINFO | grep -E '^(pkgname|pkgver|arch) = '
-          KIO_FUSE_POST_INSTALL="$(tar -xOf "$KIO_FUSE_APK" .post-install)"
-          printf '%s\n' "$KIO_FUSE_POST_INSTALL"
-          grep -Fxq "exit 0" <<<"$KIO_FUSE_POST_INSTALL"
-          if grep -Eq '^[[:space:]]*(modprobe|rc-update)[[:space:]]' <<<"$KIO_FUSE_POST_INSTALL"; then
-            echo "ERROR: kio-fuse APK post-install must not load modules or mutate OpenRC runlevels during cross-rootfs assembly"
-            exit 1
-          fi
-          tar -tzf "$KIO_FUSE_APK" | grep -F "usr/lib/modules-load.d/kio-fuse.conf"
-          tar -xOf "$KIO_FUSE_APK" usr/lib/modules-load.d/kio-fuse.conf | grep -Fxq "fuse"
-          echo "Patched kio-fuse package: $KIO_FUSE_APK"
-
       - name: Build patched postmarketOS initramfs package
         run: |
           set -euo pipefail
@@ -986,7 +919,7 @@ jobs:
           # through tee can leave the pipeline waiting on inherited pipe FDs
           # from pmbootstrap child processes after timeout has already fired.
           set +e
-          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --add=plasma-desktop,postmarketos-initramfs,postmarketos-mkinitfs,kio-fuse --password="$ROOTFS_PASSWORD" > "$RUNNER_TEMP/rootfs-install.log" 2>&1 &
+          timeout --signal=INT --kill-after=60s 25m "$PMBOOTSTRAP" --config="$PMBCONFIG" --aports="$PMAPORTS" --work="$RUNNER_TEMP/pmb-work" install --no-image --no-sshd --no-firewall --add=plasma-desktop,postmarketos-initramfs,postmarketos-mkinitfs --password="$ROOTFS_PASSWORD" > "$RUNNER_TEMP/rootfs-install.log" 2>&1 &
           install_pid=$!
           tail --pid="$install_pid" -n 0 -f "$RUNNER_TEMP/rootfs-install.log"
           wait "$install_pid"
@@ -1032,8 +965,7 @@ jobs:
           echo "=== Rootfs and initramfs outputs ==="
           ROOTFS="$RUNNER_TEMP/pmb-work/chroot_rootfs_samsung-i9500"
           # Alpine's OpenRC initramfs setup enables the modules service in the
-          # boot runlevel. Do this after the complete APK transaction because
-          # kio-fuse's post-install may run before OpenRC's init script is unpacked.
+          # boot runlevel. Do this after the complete APK transaction.
           # pmbootstrap creates the device rootfs as root. The Actions runner
           # can inspect it, but cannot create entries in /etc/runlevels.
           # Alpine documents enabled services as symlinks to /etc/init.d.
@@ -1207,7 +1139,6 @@ jobs:
             CONFIG_CMDLINE_EXTEND=y; do
             require_kernel_config "$option"
           done
-          require_nonempty_file "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf"
           require_nonempty_file "$KERNEL_MODULES/modules.dep"
           FUSE_MODULE="$(find "$KERNEL_MODULES" -type f -name 'fuse.ko' -print -quit)"
           require_nonempty_file "$FUSE_MODULE"
@@ -1223,11 +1154,6 @@ jobs:
             exit 1
           }
           echo "Verified FUSE module exists, is indexed by modules.dep and matches kernel release $KERNEL_RELEASE_VALUE."
-          grep -Fxq "fuse" "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf" || {
-            echo "ERROR: kio-fuse modules-load.d file does not request fuse"
-            cat "$ROOTFS/usr/lib/modules-load.d/kio-fuse.conf" || true
-            exit 1
-          }
           if [ ! -L "$ROOTFS/etc/runlevels/boot/modules" ] || [ "$(readlink "$ROOTFS/etc/runlevels/boot/modules")" != "/etc/init.d/modules" ]; then
             echo "ERROR: OpenRC modules service is not enabled in boot runlevel"
             ls -la "$ROOTFS/etc/init.d/modules" "$ROOTFS/etc/runlevels/boot" 2>/dev/null || true
@@ -1530,7 +1456,7 @@ jobs:
           set +e
           OUT="$RUNNER_TEMP/i9500-build-diagnostics"
           mkdir -p "$OUT/logs" "$OUT/metadata"
-          find "$RUNNER_TEMP" -path "$OUT" -prune -o -type f -name '*.log' -size -50M -print0 2>/dev/null |
+          find "$RUNNER_TEMP" -path "$OUT" -prune -o -type f \( -name '*.log' -o -path "$RUNNER_TEMP/pmb-work/log.txt" \) -size -50M -print0 2>/dev/null |
             while IFS= read -r -d '' file; do
               relative="${file#"$RUNNER_TEMP"/}"
               mkdir -p "$OUT/logs/$(dirname "$relative")"
