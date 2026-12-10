@@ -118,7 +118,7 @@ for sensor in accelerometer_sensor gyro_sensor pressure_sensor light_sensor prox
     exit 1
   }
 done
-grep -Fq '#define BL_FW_NAME "ssp.fw"' "$SENSOR_FIRMWARE_DRIVER" || {
+grep -Eq '#define[[:space:]]+BL_FW_NAME[[:space:]]+"ssp\\.fw"' "$SENSOR_FIRMWARE_DRIVER" || {
   echo "ERROR: SSP driver firmware name changed; review firmware packaging"
   exit 1
 }
