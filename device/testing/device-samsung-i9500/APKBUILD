@@ -1,12 +1,12 @@
 # Maintainer: and50856-lab <and50856@gmail.com>
 pkgname=device-samsung-i9500
 pkgver=0.5
-pkgrel=1
+pkgrel=2
 pkgdesc="Samsung Galaxy S4 GT-I9500 device package (experimental)"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="all"
 license="MIT"
-depends="postmarketos-base devicepkg-utils"
+depends="postmarketos-base devicepkg-utils xrandr xinput"
 makedepends="devicepkg-dev"
 # The /etc/fstab owner differs between postmarketOS package snapshots:
 # v24.12 may ship it from postmarketos-base or postmarketos-baselayout.
