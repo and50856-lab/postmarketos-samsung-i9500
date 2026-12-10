@@ -125,7 +125,17 @@ read -r recorded_mount INNER_LOOP < "$WORK/state"
 [[ -b "$INNER_LOOP" ]]
 [[ "$(blkid -p -s LABEL -o value "$INNER_LOOP")" == pmOS_root ]]
 losetup --detach "$INNER_LOOP"
+for attempt in $(seq 1 20); do
+  if ! losetup "$INNER_LOOP" >/dev/null 2>&1; then break; fi
+  sleep 0.1
+done
+if losetup "$INNER_LOOP" >/dev/null 2>&1; then
+  echo "ERROR: dynamically discovered inner loop device remained attached: $INNER_LOOP" >&2
+  losetup -a >&2 || true
+  exit 1
+fi
 INNER_LOOP=""
+sync
 umount "$WORK/mnt-hook"
 echo "PASS: dynamic USERDATA discovery follows sysfs PARTNAME/DEVNAME, not mmcblk number"
 
