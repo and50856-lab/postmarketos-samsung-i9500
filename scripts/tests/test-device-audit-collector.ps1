@@ -22,8 +22,14 @@ $required = @(
     'androidboot.serialno=*',
     'uname -r',
     'cat /proc/version',
-    'tune2fs -l /dev/block/mmcblk0p21',
-    'dumpe2fs -h /dev/block/mmcblk0p21',
+    'Resolved USERDATA ext4 superblock features',
+    'readlink -f "$link"',
+    'tune2fs -l "$userdata_block"',
+    'dumpe2fs -h "$userdata_block"',
+    'refusing to probe a guessed partition',
+    'getprop ro.crypto.state',
+    'getprop ro.crypto.type',
+    'getprop ro.boot.flash.locked',
     'df -h /data',
     'blkid -p /data/pmos-root.ext4',
     'No device writes or reboots are performed.'
@@ -33,6 +39,10 @@ foreach ($needle in $required) {
     if (-not $source.Contains($needle)) {
         throw "Collector is missing required read-only audit feature: $needle"
     }
+}
+
+if ($source.Contains('/dev/block/mmcblk0p21')) {
+    throw 'The collector must resolve USERDATA by its current by-name symlink, not assume historical p21.'
 }
 
 if ($source.Contains("Add-Section 'Kernel command line' 'cat /proc/cmdline'")) {
