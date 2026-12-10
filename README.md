@@ -184,7 +184,7 @@ No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier e
 | `scripts/build-kernel.sh` | Kernel build helper. |
 | `scripts/build-rootfs-ext4-image.sh` | Rootfs ext4 image generation. |
 | `scripts/build-android-boot-image.py` | Android legacy boot-image assembly/inspection. |
-| `scripts/prune-initramfs.py` (device package) | Prunes initramfs while checking retained ELF dependencies. |
+| `device/testing/device-samsung-i9500/prune-initramfs.py` | Prunes initramfs while checking retained ELF dependencies. |
 | `scripts/i9500-ssp-sensor-dump.py` | Safe SSP accelerometer diagnostic reader. |
 | `scripts/audit-i9500-ssp-evdev.sh` | SSP EVDEV source ABI audit. |
 | `scripts/audit-i9500-touchscreen.sh` | Synaptics direct-touch source ABI audit. |
