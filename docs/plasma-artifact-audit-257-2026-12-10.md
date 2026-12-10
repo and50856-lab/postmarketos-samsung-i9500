@@ -11,10 +11,11 @@ GitHub artifact ZIP SHA-256: `c6f205512255721eda4f22e3f3b8b5faedb864880d7630685c
 
 ## Result
 
-**Exact artifact audit #13 passed.** [Audit run #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507) completed all 9 audit steps successfully. The workflow downloaded the exact #257 artifact and independently verified its GitHub ZIP digest against the artifact metadata.
+**Exact artifact audits #13 and #14 passed.** [Audit run #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507) completed all 9 audit steps successfully. [Audit run #14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761) repeated the complete exact-artifact audit after correcting the fstab-guard parser; all 9 steps also passed. Both runs downloaded the exact #257 artifact and verified its GitHub ZIP digest against the artifact metadata.
 
-Audit report artifact: ID `16405473120`, 3,027,081 bytes; SHA-256  
-`96e178643c81a550474acff9e697eb2ecd60730f7c021b811ef2b992738a45d6`.
+Audit report artifacts:
+- #13: ID `16405473120`, 3,027,081 bytes; SHA-256 `96e178643c81a550474acff9e697eb2ecd60730f7c021b811ef2b992738a45d6`.
+- #14 corrected report: ID `16406615566`, 3,027,156 bytes; SHA-256 `92638798c91b8532182de11ebfa001f170f5cf05b3baaca21a2f4ad9d28359bc`.
 
 The audit did not access or modify the phone. Its result is static artifact validation and host-side integration testing, not a physical boot test.
 
@@ -93,10 +94,12 @@ Both boot image payloads use command line:
   `5f402c505783cdf9915902fc5d57c988bb5e8181ecb37be4db1b8c33c3583b5a76992560a94e0336ecb410d92456b942be1b4c2797a308ae09687a3c3f9d081e`.
 - The rootfs fstab has an active `tmpfs /tmp` entry. The actual v24.12
   initramfs contains the MR 5920 guard that skips the legacy boot-partition
-  wait when fstab has any active non-comment entry. The first audit report's
-  small parser looked for a literal `/boot` grep and therefore recorded a
-  false-negative for this guard; the extracted source itself was inspected
-  and the parser was corrected in the follow-up audit workflow #14.
+  wait when fstab has any active non-comment entry. Audit #13's first parser
+  looked for a literal `/boot` grep and recorded a false-negative. The parser
+  was corrected and the full audit rerun #14 passed. Its extracted-artifact
+  JSON now records `initramfs_has_fstab_boot_guard=true`, the active `tmpfs
+  /tmp` entry, `wait_boot_partition_would_run_after_root_mount=false`, and
+  status `SKIPPED_BY_NONEMPTY_FSTAB_GUARD`.
 - The exact initramfs has the required early-boot tools:
   `losetup`, `blkid`, `kpartx`, `switch_root`, `udevd`,
   `modprobe`, real util-linux `mount`/`umount`.
