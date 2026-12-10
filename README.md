@@ -4,7 +4,7 @@
 **Active branch:** `experiment/boot-image-size-fit`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-> **NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.** The latest full KDE Plasma Desktop X11 build is #257 and completed successfully. Its build workflow validated packaging, rootfs and boot flow; a separate download-and-inspect audit of #257 is still pending. No successful postmarketOS boot on the physical GT-I9500 has been confirmed.
+> **NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.** The latest full KDE Plasma Desktop X11 build is #257 and completed successfully. Its exact uploaded artifact was independently downloaded and audited in [audit #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507); all audit steps passed. No successful postmarketOS boot on the physical GT-I9500 has been confirmed. No successful postmarketOS boot on the physical GT-I9500 has been confirmed.
 
 ## 1. Project target
 
@@ -29,7 +29,8 @@ audit #12; do not confuse that older audit with an audit of #257.**
 
 | Run | Purpose | Recorded result |
 |---|---|---|
-| [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | Full KDE Plasma Desktop X11 image | Success; latest full image; separate artifact audit still pending |
+| [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | Full KDE Plasma Desktop X11 image | Success; latest full image; exact artifact audit #13 passed |
+| [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507) | Independent exact-artifact audit of #257 | Success; checksum, rootfs/ext4, boot image, initramfs, hooks, dependencies and host loop-root tests passed |
 | [#261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | pmbootstrap validation | Success; separate package/kernel/rootfs/initramfs validation, not another full Plasma image |
 | [#43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031) | USERDATA loop-root integration | Success; host loop-device tests for dynamic sysfs discovery and failure cases |
 | [#67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316) | Device/kernel APKBUILD validation | Success; source checksums including refreshed USERDATA hook SHA-512 |
@@ -268,12 +269,11 @@ It temporarily enables the accelerometer if needed, reads synchronized frames an
 
 ## 8. Next work sequence
 
-1. Download and independently inspect the exact #257 artifact (archive inventory, checksums, boot image, initramfs, hook contents/stage, rootfs and package/UI files); keep this separate from the already completed #254 audit #12.
-2. Finish the target-side reasoning for sysfs availability and USERDATA discovery at the actual early-boot stage; current #257 flow checks and #43 host tests are not a physical initramfs execution.
-3. Audit bootloader handoff and compare the #257 Android legacy header/kernel/initramfs against the live One UI BOOT image; size fit alone is insufficient.
-4. Design and verify a One UI-matched restore procedure using saved BOOT and RECOVERY images. Do not test restoration on the phone without approval.
-5. Only after these gates, present a controlled first-boot plan for explicit user decision. No flashing is authorized.
-6. After a successful minimal boot, test framebuffer/Xorg, touch/cursor, Plasma, renderer, keyboard/touchkeys, audio, Wi-Fi, Bluetooth, sensors, charging, thermal and suspend/resume individually.
+1. Verify read-only on the live One UI handset that USERDATA's sysfs uevent actually exposes `PARTNAME=USERDATA` and a usable `DEVNAME`; synthetic host tests do not prove the phone's kernel metadata.
+2. Complete bootloader handoff review against the live One UI BOOT image. Static header/layout and size fit do not prove bootloader compatibility.
+3. Design and verify a One UI-matched restore procedure using saved BOOT and RECOVERY images. Do not test restoration on the phone without approval.
+4. Only after these gates, present a controlled first-boot plan for explicit user decision. No flashing is authorized.
+5. After a successful minimal boot, test framebuffer/Xorg, touch/cursor, Plasma, renderer, keyboard/touchkeys, audio, Wi-Fi, Bluetooth, sensors, charging, thermal and suspend/resume individually.
 
 ## 9. Repository map
 
@@ -289,7 +289,7 @@ It temporarily enables the accelerometer if needed, reads synchronized frames an
 | `scripts/audit-i9500-touchscreen.sh` | Synaptics direct-touch source ABI audit |
 | `scripts/tests/test-i9500-loop-root.sh` | Host USERDATA loop-root integration tests |
 | `.github/workflows/plasma-desktop-rootfs-v2412.yml` | Full Plasma rootfs and boot-assets build |
-| `.github/workflows/plasma-artifact-audit.yml` | Independent exact-artifact audit |
+| `.github/workflows/plasma-artifact-audit.yml` | Independent exact-artifact audit; latest #257 report: `docs/plasma-artifact-audit-257-2026-12-10.md` |
 | `.github/workflows/kernel-audit.yml` | Kernel source/input/sensor checks |
 
 ## 10. Detailed records
@@ -429,8 +429,8 @@ defconfig, SSP EVDEV, Synaptics touchscreen and safe sensor parser steps.
 Collector check #3 passed its PowerShell parser/safety validation.
 
 #309 is a source audit, not a full Plasma image. The latest full Plasma
-artifact is #257. Exact artifact audit #12 passed its full job for #254,
-including rootfs/checksum inspection, initramfs inspection, dependency/hook
+artifact is #257. Exact artifact audit #13 passed for #257; audit #12 passed
+for #254. The #257 audit includes rootfs/checksum inspection, initramfs inspection, dependency/hook
 provenance and disposable host loop-root tests. None of these CI results
 proves a physical boot.
 
