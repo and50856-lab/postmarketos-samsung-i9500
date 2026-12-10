@@ -126,3 +126,20 @@ See [complete One UI audit and PowerShell/ADB command log](device-audit-oneui-20
 7. After a successful minimal boot, test framebuffer, Xorg, touch/cursor, Plasma, GPU, audio, network, sensors and power individually.
 
 **Status: NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.**
+
+
+## CI follow-up verified on 2026-12-10
+
+The push workflow runs for full-image trigger commit
+`7a97c7bbcc346de329f921fffb9110baa9232013` were inspected:
+- #254 full Plasma image — success;
+- #258 pmbootstrap package validation — success;
+- #64 APKBUILD validation — success;
+- #297 kernel source audit — success.
+
+The later collector/documentation commit
+`2ab75844369059972caa3d13abc5af71e1683026` triggered:
+- [kernel source audit #309](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518958149) — success; initramfs pruning/MR 5920 regression tests, pinned kernel version/defconfig, SSP EVDEV ABI, Synaptics touchscreen ABI and safe sensor parser all passed;
+- [collector check #3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758) — success; PowerShell parser and safety validation only.
+
+#309 is not a full Plasma image build. The latest documented full Plasma image therefore remains #254. The latest exact-artifact audit #12 also passed all steps: exact artifact download, checksums/rootfs inspection, actual initramfs inspection, kernel/dependency/hook provenance and disposable host loop-root tests. None of these runs is a physical handset boot test.
