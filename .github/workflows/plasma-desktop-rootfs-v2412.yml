@@ -1133,8 +1133,10 @@ jobs:
           echo "KDE Plasma Desktop metadata, KWin, plasmashell, Xorg and fbdev driver are present."
           echo "=== Verifying the first-login account and password database ==="
           awk -F: '$1 == "user" { found=1; if ($3 < 1000 || $6 != "/home/user") exit 2 } END { if (!found) exit 1 }' "$ROOTFS/etc/passwd"
-          USER_PASSWORD_FIELD="$(awk -F: '$1 == "user" { print $2 }' "$ROOTFS/etc/shadow")"
-          if [ -z "$USER_PASSWORD_FIELD" ] || [ "$USER_PASSWORD_FIELD" = "!" ] || [ "$USER_PASSWORD_FIELD" = "*" ]; then
+          # /etc/shadow is intentionally root-only (normally mode 0600).
+          # Read it with sudo because pmbootstrap creates the target rootfs as root.
+          USER_PASSWORD_FIELD="$(sudo awk -F: '$1 == "user" { print $2 }' "$ROOTFS/etc/shadow")"
+          if [ -z "$USER_PASSWORD_FIELD" ] || [[ "$USER_PASSWORD_FIELD" == '!'* ]] || [[ "$USER_PASSWORD_FIELD" == '*'* ]]; then
             echo "ERROR: default user account has no usable password hash"
             exit 1
           fi
