@@ -90,7 +90,7 @@ The Plasma rootfs check also requires Xorg's `xf86-input-libinput`. The experime
 - The upstream MR 5920 empty-fstab guard is recognized in the pinned initramfs source, and its regression tests pass.
 - The #257 validation run is not a Plasma artifact and cannot replace #233.
 - The #233 Plasma artifact has independent checksum, ext4 and embedded boot-payload audits, but those static checks do not cure its old root/boot-flow configuration.
-- No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier experimental images caused boot loops; restoring the original BOOT image restored Android.
+- No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier experimental images caused boot loops. At that time, restoring the LineageOS-era BOOT backup restored the previous Android setup; that backup is not a verified recovery image for the current One UI 1.1 firmware.
 - Diagnostic images #54 and #57 passed static packaging only; neither has been
   physically boot-tested. They are **untested**, not proven unbootable. The
   proposed CRC64 explanation is not supported by the exact source revisions:
