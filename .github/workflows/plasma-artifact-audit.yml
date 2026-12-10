@@ -308,38 +308,51 @@ jobs:
           )
           init2 = (report / "initramfs-scripts/init_2nd.sh").read_text()
           functions = (report / "initramfs-scripts/init_functions.sh").read_text()
-          fstab_boot_entries = [
+          fstab_active_entries = [
               line for line in found[1].splitlines()
               if line.strip() and not line.lstrip().startswith("#")
-              and len(line.split()) >= 2 and line.split()[1] == "/boot"
+          ]
+          fstab_boot_entries = [
+              line for line in fstab_active_entries
+              if len(line.split()) >= 2 and line.split()[1] == "/boot"
           ]
           boot_cmdline_override = any(
               token.startswith(("pmos_boot=", "pmos_boot_uuid="))
               for result in boot_results.values()
               for token in result["header_cmdline"].split()
           )
+          # Upstream postmarketOS v24.12 / MR 5920 checks for ANY active
+          # non-comment fstab line, not specifically a /boot mount entry.
           boot_wait_guard_present = (
-              'grep -q "/boot"' in init2 and "wait_boot_partition" in init2
+              "grep -v \"#\" | grep -q" in init2
+              and "'[^[:space:]]'" in init2
+              and "wait_boot_partition" in init2
           )
+          setup_udev_pos = init2.find("setup_udev")
+          hooks_extra_pos = init2.find("run_hooks /hooks-extra")
+          wait_root_pos = init2.find("wait_root_partition")
+          if not (0 <= setup_udev_pos < hooks_extra_pos < wait_root_pos):
+              raise SystemExit("USERDATA hook is not ordered after setup_udev and before wait_root_partition")
           boot_search_labels = []
           match = re.search(r"for p in (pmOS_i_boot pmOS_inst_boot pmOS_boot); do", functions)
           if match:
               boot_search_labels = match.group(1).split()
-          boot_wait_would_run = boot_wait_guard_present and not fstab_boot_entries
+          boot_wait_would_run = boot_wait_guard_present and not fstab_active_entries
           summary = {
               "boot_images": boot_results,
               "rootfs_fstab_archive_path": found[0],
               "rootfs_fstab": found[1],
               "rootfs_storage_model": "ext4 image file stored inside USERDATA, not a standalone eMMC partition",
-              "root_discovery_hook_order": "run_hooks /hooks-extra -> wait_root_partition",
+              "root_discovery_hook_order": "setup_udev -> run_hooks /hooks-extra -> wait_root_partition",
               "userdata_looproot_required_for_file_backed_rootfs": True,
               "boot_partition": {
                   "initramfs_has_fstab_boot_guard": boot_wait_guard_present,
+                  "fstab_active_entries": fstab_active_entries,
                   "fstab_boot_entries": fstab_boot_entries,
                   "boot_cmdline_override_present": boot_cmdline_override,
                   "initramfs_fallback_labels": boot_search_labels,
                   "wait_boot_partition_would_run_after_root_mount": boot_wait_would_run,
-                  "status": "BLOCKED_NO_BOOT_FSTAB_ENTRY" if boot_wait_would_run and not boot_cmdline_override else "REQUIRES_RUNTIME_CONFIRMATION",
+                  "status": ("BLOCKED_NO_BOOT_FSTAB_ENTRY" if boot_wait_would_run and not boot_cmdline_override else "SKIPPED_BY_NONEMPTY_FSTAB_GUARD" if boot_wait_guard_present and fstab_active_entries else "GUARD_NOT_CONFIRMED"),
               },
               "interpretation": (
                   "The shipped rootfs fstab and both boot-image command lines are compared "
@@ -347,10 +360,11 @@ jobs:
               )
           }
           (report / "early-boot-flow-analysis.txt").write_text(
-              "Initramfs calls run_hooks /hooks-extra before wait_root_partition.\n"
+              "Initramfs calls setup_udev, then run_hooks /hooks-extra, then wait_root_partition.\n"
               "The USERDATA loop-root hook is opt-in via pmos.rootfs=userdata.\n"
               f"boot.img cmdline: {boot_results.get('boot.img', {}).get('header_cmdline', '<missing>')}\n"
               f"boot-loop-test.img cmdline: {boot_results.get('boot-loop-test.img', {}).get('header_cmdline', '<missing>')}\n"
+              f"fstab active entries: {fstab_active_entries}\n"
               f"fstab /boot entries: {fstab_boot_entries}\n"
               f"boot cmdline override present: {boot_cmdline_override}\n"
               f"boot partition fallback labels: {boot_search_labels}\n"
