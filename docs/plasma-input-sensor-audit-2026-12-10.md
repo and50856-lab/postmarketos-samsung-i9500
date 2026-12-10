@@ -93,6 +93,22 @@ read complete synchronized event frames, discard the timestamp codes, and
 use a validated screen-mount transform. The board's symbolic mounting
 position alone is not enough to guess the final X/Y signs for this display.
 
+A non-rotating diagnostic reader is now in
+`scripts/i9500-ssp-sensor-dump.py`. After a successful postmarketOS boot, it
+can be run as root:
+
+```sh
+python3 scripts/i9500-ssp-sensor-dump.py --seconds 15
+```
+
+It temporarily enables only SSP accelerometer bit 0 if it was disabled,
+reads the exact `accelerometer_sensor` event device, prints synchronized
+X/Y/Z frames, and restores the bit on exit while preserving other sensor
+enable bits. It does not call XRandR and does not write to storage partitions.
+Its event-frame parser has a synthetic CI self-test. The captured values are
+needed to validate the actual axis/mount transform before any rotation
+service can be enabled.
+
 Do not transplant modern upstream SSP-IIO code blindly into this old vendor
 kernel. A next implementation must be based on the exact pinned Linux 3.4.113
 source and the handset's actual sensor values. Then choose and test one of
