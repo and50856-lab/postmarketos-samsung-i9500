@@ -32,7 +32,11 @@ not to #268.
 
 | Run | Purpose | Recorded result |
 |---|---|---|
-| [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | Full KDE Plasma Desktop X11 image | Success; latest full image; exact artifact audit #13 passed |
+| [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013) | Rebuild after 4 KiB BOOT read-back optimization | In progress; replacement for #268 |
+| [#364](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602212539) | Kernel source audit after README update | Queued |
+| [#363](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602005219) | Kernel source audit and installer static checks | All 12 steps passed; run finalization pending at last check |
+| [#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314) | Full KDE Plasma Desktop X11 rootfs + TWRP Recovery ZIP | Success; all 29 job steps; artifacts uploaded |
+| [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | Full KDE Plasma Desktop X11 image | Success; previous full image; exact artifact audits #13/#14 passed |
 | [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507) | Independent exact-artifact audit of #257 | Success; checksum, rootfs/ext4, boot image, initramfs, hooks, dependencies and host loop-root tests passed |
 | [#14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761) | Corrected exact-artifact audit of #257 | Success; repeated all checks and corrected the MR 5920 non-empty-fstab guard matcher |
 | [#261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | pmbootstrap validation | Success; separate package/kernel/rootfs/initramfs validation, not another full Plasma image |
