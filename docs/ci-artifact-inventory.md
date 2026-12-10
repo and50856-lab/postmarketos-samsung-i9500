@@ -411,3 +411,23 @@ No eMMC partition was written by these backup operations. Only files on the remo
 These fresh measurements confirm current One UI partition geometry and available USERDATA space. They do not establish that #254 boots, that its initramfs successfully mounts the current USERDATA filesystem, or that the saved images can be restored through a tested recovery path. No physical postmarketOS boot has succeeded; no image is approved for flashing.
 
 The active project README and porting status contain the current build facts and engineering sequence. The latest known full Plasma image remains #254 in the documented record; newer branch Actions must be inspected before treating that as the latest available build. Package validation, source audits, diagnostic artifacts and exact-artifact audits must not be mislabeled as a newer full Plasma image.
+
+
+### Follow-up source audit #309 — 2026-12-10
+
+[Kernel source audit #309](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518958149) completed successfully on the collector/documentation follow-up commit `2ab75844369059972caa3d13abc5af71e1683026`. All job steps passed:
+- initramfs pruning path regression tests;
+- strict upstream MR 5920 handling;
+- pinned LineageOS 16.0 kernel source fetch;
+- matching kernel version and target defconfig audit;
+- exact SSP accelerometer EVDEV ABI audit;
+- exact Synaptics touchscreen input ABI audit;
+- safe SSP sensor diagnostic parser test.
+
+This is a kernel/source audit, **not** a new full Plasma image build and not a physical boot test.
+
+The same commit also triggered [read-only collector check #3](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48518801758), which passed its PowerShell parser and safety validation. It does not execute ADB against the handset.
+
+The exact-artifact audit #12 job steps were also confirmed successful: exact #254 artifact download, checksum/rootfs inspection, actual initramfs/rootfs boot-config inspection, kernel/initramfs dependency and hook provenance checks, and disposable host USERDATA loop-root tests.
+
+The workflow runs returned for commit #254's build-triggering commit `7a97c7bbcc346de329f921fffb9110baa9232013` were #254, #258, #64 and #297; all completed successfully. #254 is the full image; the others are package/APKBUILD/kernel validation. On the later inspected commit `2ab75844369059972caa3d13abc5af71e1683026`, the associated push workflow run was #309 (kernel source audit). Therefore the latest *documented full Plasma image* remains #254; #309 does not supersede it.
