@@ -161,7 +161,7 @@ No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier e
 1. **No flashing, formatting, repartitioning, erasing or raw partition writes without explicit user approval.**
 2. Preserve the current One UI installation and TWRP.
 3. Never use the LineageOS-era BOOT backup as a One UI rollback.
-4. Perform the next handset inspection read-only with `scripts/collect-device-info.ps1`: kernel release, partition map, live BOOT/RECOVERY/USERDATA by-name targets and sizes, USERDATA filesystem/free space/encryption, current BOOT state and available recovery path.
+4. Perform the next handset inspection read-only with `scripts/collect-device-info.ps1`: kernel release, partition map, live BOOT/RECOVERY/USERDATA by-name targets and sizes, USERDATA filesystem/free space/encryption, BOOT/RECOVERY block paths and sizes, plus available recovery path.
 5. Do not assume a microSD card is inserted or available.
 6. Do not call a CI artifact bootable just because its checksums, header, filesystem and package audits pass.
 7. Do not install the experimental Xorg fbdev config or enable screen rotation until the corresponding hardware properties have been measured.
