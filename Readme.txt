@@ -152,3 +152,15 @@ LATEST ONE UI RAMDISK FOLLOW-UP — 2026-12-10
 - Full chronology and interpretation: README.md, section 11.
 - Expanded device evidence and command transcript: docs/device-audit-oneui-2026-12-10.md.
 - No eMMC partitions were written, no rootfs was staged, no restore was attempted, and no postmarketOS boot test occurred.
+
+
+LATEST ONE UI RAMDISK UEVENTD REVIEW — 2026-12-10
+
+- Reviewed `ueventd.rc`, `ueventd.universal5410.rc`, `default.prop`.
+- Neither ueventd config has an explicit USERDATA/by-name rule.
+- Android still creates its by-name links through built-in block-device handling: Android 9-era AOSP `init/devices.cpp` reads kernel `PARTNAME` and creates `/dev/block/platform/<parent>/by-name/<PARTNAME>`. This explains the observed One UI link.
+- This is Android-specific behavior; do not assume postmarketOS mdev/udev creates the same link tree.
+- Correct planned hook design: scan `/sys/class/block/*/uevent` for exactly one `PARTNAME=USERDATA`, read `DEVNAME`, require `/dev/$DEVNAME` to be a block device, and fail closed on missing/ambiguous results.
+- The hook has NOT yet been changed; it still defaults to `/dev/mmcblk0p21`.
+- BOOT/RECOVERY backups are verified, restore method not tested; PowerShell payload SHA256 report still pending.
+- No rootfs staged, no eMMC write/flash/format, no postmarketOS boot test.
