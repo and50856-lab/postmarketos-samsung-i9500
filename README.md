@@ -473,7 +473,7 @@ The production hook now:
 4. Requires exactly one matching USERDATA partition; missing, duplicate, malformed or unavailable candidates fail closed after the bounded wait.
 5. Allows `PMOS_LOOPROOT_USERDATA_DEV` only in explicit test mode, so the synthetic host integration test can inject a block fixture without introducing a production fallback.
 
-The integration test adds a positive discovery case using a synthetic sysfs uevent with an intentionally non-mmcblk device name and a negative duplicate-PARTNAME case. Existing loop-root, ext4, cleanup and boot-log tests remain in place. These are host-side tests; they do not prove target initramfs runtime behavior or a physical boot.
+The integration test adds positive discovery using a synthetic sysfs uevent with an intentionally non-mmcblk device name, plus duplicate and missing-PARTNAME failure cases. Existing loop-root, ext4, cleanup and boot-log tests remain in place. Workflow #43 passed these host-side tests; APKBUILD validation #67 and kernel source audit #330 also passed. The hook SHA-512 in APKBUILD was refreshed and validated. The pmbootstrap package validation #261 and full KDE Plasma Desktop X11 build #257 were still running at this README update. These checks do not prove target initramfs runtime behavior or a physical boot.
 
 **Safety:** no phone command was run for this code change. No rootfs was staged, and no handset partition was flashed, formatted, erased or written.
 
