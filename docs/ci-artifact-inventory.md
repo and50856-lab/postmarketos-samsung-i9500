@@ -59,18 +59,37 @@ physical boot test.
 ### Physical-device status
 
 No successful postmarketOS boot on the GT-I9500 is confirmed. CI does not
-flash or modify handset partitions. The user reports current firmware as a
-community One UI 1.1 Android 9 Pie V5.1 port with TWRP 3.1.1-0. Earlier
-partition, kernel and storage observations were collected under LineageOS
-16.0 and must be rechecked read-only under One UI.
+flash or modify handset partitions. The current handset firmware is the
+community One UI 1.1 Android 9 Pie V5.1 port with TWRP 3.1.1-0. The live
+partition, kernel, storage, encryption and boot-backup observations recorded
+in the 2026-12-10 One UI audit were collected under that firmware; older
+LineageOS 16.0 observations must not be substituted for them.
 
-The USERDATA hook currently expects `/dev/mmcblk0p21` and
-`/data/pmos-root.ext4`; the live p21 map, filesystem, free space and
-encryption state remain to be verified. The saved BOOT backup beginning
-SHA-256 `e397a269...` is LineageOS-era and is not a One UI recovery image.
+The live One UI sysfs probe identified USERDATA as
+`PARTNAME=USERDATA`, `DEVNAME=mmcblk0p21` at the time of observation.
+Production hook logic now discovers it from
+`/sys/class/block/*/uevent` and uses `/dev/$DEVNAME`; it does not hard-code
+p21. Its backing image path in the hook is
+`/mnt/pmos-userdata/pmos-root.ext4`, not Android's `/data/pmos-root.ext4`.
+No rootfs image has been staged to the phone. BOOT/RECOVERY backups are
+hash-verified, but the restore procedure is not tested.
 
 **All current artifacts remain packaging/static-validation outputs:
 NOT BOOT-TESTED and NOT FOR FLASHING.**
+
+## Newer branch checks after full image #254 — 2026-12-10
+
+| Workflow | Run | Result | What it proves |
+|---|---|---|---|
+| [USERDATA loop-root integration](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031) | #43 | **Success** | Host loop-backed integration: dynamic sysfs discovery, ambiguous/missing USERDATA rejection, root label lookup, cleanup and removable FAT32 boot logging. |
+| [Device/kernel APKBUILD validation](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316) | #67 | **Success** | APKBUILD syntax and Alpine v3.21 source checksums; includes the refreshed SHA-512 for pmos-root-loop.sh. |
+| [Kernel source audit](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160) | #330 | **Success** | Pinned kernel/source and input/sensor regression checks. |
+| [pmbootstrap package validation](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | #261 | In progress at update | Device/kernel package and dependency validation; not a full image. |
+| [Full KDE Plasma Desktop X11 build](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | #257 | In progress at update | New full ARMv7 rootfs/kernel/initramfs build; no artifact is claimed until it completes and is audited. |
+
+The host integration tests do not execute the target initramfs or access the
+handset. The hook's production discovery now uses sysfs `PARTNAME` and
+`DEVNAME`, not a fixed `mmcblk0p21` path or Android-only by-name symlink.
 
 ## Current pmbootstrap validation
 
