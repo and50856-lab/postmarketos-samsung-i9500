@@ -31,7 +31,7 @@ blocks rather than byte-at-a-time device reads.
 1. Keep the verified One UI BOOT and RECOVERY backups on the removable SD or PC.
 2. Boot the existing TWRP 3.1.1-0 for i9500.
 3. Do not select Format Data or wipe USERDATA for this installer workflow.
-4. Use Install → Select Storage → Micro SDCard if the ZIP fits the card's filesystem, or use ADB Sideload from a PC.
+4. Use Install → Select Storage → Micro SDCard. The current ZIP is below the FAT32 4 GiB file limit. Do not use ADB Sideload yet: compatibility with this exact TWRP 3.1.1-0 build has not been verified.
 5. Select the GT-I9500 installer ZIP and swipe to confirm.
 6. Read the entire installation output. Do not reboot if it reports !!! ERROR !!!.
 7. After success, keep the phone in TWRP until the log and BOOT backup are confirmed.
@@ -40,6 +40,22 @@ The package stores pmos-root.ext4.gz inside a classic ZIP archive with ZIP64
 disabled. This avoids depending on ZIP64 support in the old recovery's
 BusyBox unzip. The compressed rootfs and complete ZIP must remain below 4 GiB;
 CI fails if either limit is exceeded.
+
+## Read-only TWRP compatibility check
+
+Before considering installation, run `scripts/check-twrp-compat.sh` from a
+root ADB shell while the phone is in its existing TWRP 3.1.1-0 recovery. The
+script only queries command availability, Android properties, sysfs metadata,
+block-device size, mount state and free space. It does not mount, format,
+flash, erase or write any partition. Save its complete output for review.
+
+The installer requires these recovery commands: `getprop`, `grep`,
+`awk`, `dd`, `blockdev`, `mount`, `df`, `wc`, `head`, `od`,
+`tr`, `sha256sum`, `gzip`, `sync`, `mkdir`, `mv`, `chmod`,
+`rm`, `tail` and `readlink`; it also requires either `unzip` or a
+BusyBox build with the `unzip` applet. The shell built-ins and the actual
+semantics of these commands must still be confirmed in the target recovery.
+A passing command-presence report is not an installer test.
 
 ## Error reporting and color limitation
 
@@ -92,5 +108,5 @@ and static safety invariants. It cannot prove that every command exists in the
 exact handset recovery build or that the ZIP successfully installs on the
 physical phone. Do not treat the package as approved for installation until
 recovery command availability and archive compatibility are confirmed.
-CI never runs the installer on the phone; the user must manually choose the
-ZIP in TWRP or start adb sideload.
+CI never runs the installer on the phone. Use the Micro SDCard route only
+until the exact TWRP sideload behavior has been verified.
