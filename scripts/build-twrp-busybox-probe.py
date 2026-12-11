@@ -52,8 +52,9 @@ API_VERSION="$1"
 STATUS_FD="$2"
 ZIPFILE="$3"
 case "$STATUS_FD" in ''|*[!0-9]*) exit 1 ;; esac
-eval "exec 3>&$STATUS_FD"
-ui_print() {{ printf 'ui_print %s\\n' "$*" >&3; }}
+STATUS_PIPE="/proc/self/fd/$STATUS_FD"
+[ -e "$STATUS_PIPE" ] || exit 1
+ui_print() {{ printf 'ui_print %s\\n' "$*" > "$STATUS_PIPE"; }}
 fail() {{ ui_print "ERROR: $*"; exit 1; }}
 BB=/tmp/pmos-busybox-static
 FIXTURE=/tmp/pmos-busybox-fixture.txt
