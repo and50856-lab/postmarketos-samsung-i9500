@@ -1,10 +1,10 @@
 GT-I9500 postmarketOS — current project handoff
-Updated: 2026-12-11 after diagnostic #70 artifact inspection
+Updated: 2026-12-11 after successful full build #275 review
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 Branch: release/firstboot-clean-artifact
 
 READ FIRST
-- README.md — project overview, latest #272 build and #70 diagnostic status.
+- README.md — project overview, latest #275 full build and #70 diagnostic status (older kernel).
 - docs/device-audit-oneui-2026-12-10.md — full live device audit, exact values,
   PowerShell/ADB commands, current backup hashes and caveats.
 - docs/porting-status.md — engineering status and next work.
@@ -15,23 +15,30 @@ PROJECT TARGET
 - KDE Plasma Desktop X11. NOT Plasma Mobile. NOT Nura UI-none.
 - Not GT-I9505 (Snapdragon).
 
-LATEST FULL PLASMA BUILD — #272
-- Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728858668
-- Commit: 21b2c86a03d4fee621d80d284220d9c31955b3bc.
-- Status: SUCCESS; all 25 job steps completed; three artifacts uploaded.
+LATEST FULL PLASMA BUILD — #275
+- Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013
+- Commit: 78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb.
+- Branch: release/firstboot-clean-artifact.
+- Status: SUCCESS; all 28 job steps completed; three artifacts uploaded.
+- Linux 3.4.113 ARMv7 kernel: 4,140,752 bytes.
+- Kernel SHA256: c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f.
 - Android legacy boot.img v0: 6,977,536 bytes; page size 2048.
-- Kernel: 4,140,840 bytes; Linux 3.4.113.
-- Kernel SHA256: 60817a45814fa97ff4399947f071538a7ea8d8e21df5a1bf247b81b995cbeb4c.
-- Boot SHA256: 82b483f90fe528cf5d02f6e9d4b481d662a1f0285b964a03dfc8f63f17fa3896.
-- BOOT partition capacity observed: 8,388,608 bytes; image margin 1,411,072 bytes.
-- Installer artifact ID 16495075819; 1,318,536,367 bytes.
-- Clean deployment artifact ID 16495000857; 1,257,572,768 bytes.
-- Build diagnostics artifact ID 16494078643; 123,691 bytes.
-- The installer artifact contains the single inner TWRP package
-  install-gt-i9500-plasma-desktop.zip. The clean deployment bundle is for
-  separate audit/manual deployment, not the normal TWRP install route.
-- The #272 update-binary blob is byte-identical to the current release branch.
-- This is a successful CI build, not a handset installation or boot test.
+- Boot SHA256: bfd62542163f599a1481ee8573bf0870a73537519098152a9e37463a015a5459.
+- BOOT partition capacity: 8,388,608 bytes; static margin: 1,411,072 bytes.
+- Initramfs XZ: 2,833,928 bytes; SHA256
+  48203c0c2c85e1f7737c30fbdd674599a3047d074829a921c8e26057a128fdd0.
+- Rootfs ext4: 5,167,382,528 bytes; label pmOS_root; SHA256
+  a385bf45551c7e26d0f8da3f9f030d343874df925a98cad4617c9822cf4d535c.
+- Installer artifact ID 16498791819; 1,318,508,644 bytes.
+- Clean deployment artifact ID 16498547222; 1,257,581,657 bytes.
+- Build diagnostics artifact ID 16498452358; 124,584 bytes.
+- Artifact archive digests are recorded in README.md; they are not inner ZIP hashes.
+- Builder-side ext4, classic ZIP, gzip and manifest checks passed. The large
+  deployment and installer archives have not yet been independently unpacked.
+- Kernel binary hash differs from #272 despite unchanged exported kernel.config
+  hash; cause unknown. mkinitfs logged an /sbin symlink warning and depmod
+  logged a modules.builtin.modinfo warning. Both remain open review items.
+- Successful CI build only: no TWRP install, restore test or physical boot.
 
 LATEST DIAGNOSTIC — #70
 - Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48737342359
@@ -39,7 +46,7 @@ LATEST DIAGNOSTIC — #70
 - Status: SUCCESS; all 10 main CI steps passed.
 - Artifact ID 16497717343; 20,988,231 bytes.
 - GitHub artifact SHA256: f3d96548900638e9b4de2d741704f4a8ac14bd0ab250b3668fb4889ee9f47e62.
-- Exact #272 kernel: 4,140,840 bytes; SHA256
+- Exact #272 kernel (older than #275): 4,140,840 bytes; SHA256
   60817a45814fa97ff4399947f071538a7ea8d8e21df5a1bf247b81b995cbeb4c.
 - Diagnostic boot image: 5,251,072 bytes; Android legacy header v0,
   2048-byte pages; 3,137,536 bytes below the observed BOOT capacity.
@@ -131,7 +138,8 @@ HARDWARE / UI STATUS
 
 
 LATEST CI FOLLOW-UP — 2026-12-11
-- Full Plasma build #272: SUCCESS.
+- Full Plasma build #275: SUCCESS; details and artifact IDs are above.
+- Previous full Plasma build #272: SUCCESS; superseded by #275.
 - Kernel source audit #372: SUCCESS.
 - Diagnostic #70: SUCCESS; exact #272 kernel; runtime BusyBox applet installation
   and static Android boot-image checks passed.
@@ -140,10 +148,10 @@ LATEST CI FOLLOW-UP — 2026-12-11
 - These CI results do not establish bootloader compatibility or physical boot.
 
 SAFETY / NEXT STEPS
-1. Perform a read-only TWRP 3.1.1-0 command-availability and recovery compatibility dry run.
+1. Run scripts/check-twrp-compat.sh from the TWRP terminal (do not assume ADB is available in recovery); the probe is read-only.
 2. Verify a One UI-matched restore procedure using the saved BOOT and RECOVERY files; no restore has been tested.
 3. Review bootloader handoff assumptions against the saved One UI BOOT image.
-4. Only then discuss a controlled diagnostic boot using #70. No flashing is authorized.
+4. Build a diagnostic image from the exact #275 kernel before any controlled diagnostic boot is considered. No flashing is authorized.
 5. After a minimal boot, test display, touch, cursor, Plasma, GPU, sensors, keyboard/touchkeys, audio, networking and power features separately.
 
 ABSOLUTE RULE
@@ -182,7 +190,7 @@ LATEST ONE UI BOOT/RAMDISK AND USERDATA HOOK AUDIT — 2026-12-10
 - APKBUILD SHA-512 for the modified hook was refreshed; APKBUILD validation
   #67 passed. Kernel source audit #330 passed.
 - pmbootstrap validation #261 and full Plasma build #257 subsequently
-  completed successfully. #257 is the latest full image; #254 remains the
+  completed successfully. These are historical build notes; #275 is now the latest full image. #254 remains the
   previous image with a separate exact-artifact audit (#12).
 - These are PC/source/host CI checks. No rootfs staged; no eMMC write, flash,
   format or restore; no postmarketOS boot test. Backup restore mechanics remain
