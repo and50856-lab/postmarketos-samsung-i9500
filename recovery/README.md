@@ -52,6 +52,39 @@ per-line color command. The installer therefore does not claim that ERROR will
 render red in every TWRP theme. GitHub Actions build/test failures are shown
 by GitHub in red.
 
+## Failure handling and retry rules
+
+The updater creates the BOOT backup during step 5, before it starts the
+multi-gigabyte rootfs extraction in step 6. Therefore a failure during step 6
+can leave both `/data/pmos-root.ext4.installing` and
+`/data/pmos-installer-backup/`. **BOOT has not yet been written at that
+point**: the only BOOT write is in step 7.
+
+Do not delete the BOOT backup merely to make a retry possible. First inspect
+the on-screen stage/error and `/tmp/recovery.log` plus
+`/data/pmos-twrp-install.log` (if the latter exists).
+
+- If the failure is in step 6 and the log confirms step 7 was never entered,
+  BOOT was not modified by this installer. The incomplete
+  `pmos-root.ext4.installing` is only a staging file and must be removed
+  before retrying. Preserve the BOOT backup until its size and checksum have
+  been checked and a separate copy is safely stored.
+- If step 7 was entered and the installer reports that original BOOT was
+  restored and read-back verified, keep the backup until independently
+  confirmed. The completed `/data/pmos-root.ext4` may also remain and will
+  block a retry; do not remove it until the failure state and BOOT state are
+  understood.
+- If automatic BOOT restoration failed, **do not reboot and do not delete the
+  backup**. Keep the device in recovery and use the saved BOOT image for a
+  carefully verified manual restore.
+- The installer intentionally refuses to overwrite an existing staging file,
+  final rootfs or BOOT backup. A retry requires resolving each existing item
+  deliberately; there is no automatic cleanup of potentially useful recovery
+  data.
+
+This section documents the current script's behavior. It is not a substitute
+for testing the failure paths in the exact handset TWRP build.
+
 ## Validation boundary
 
 CI can validate shell syntax, package structure, checksums, classic ZIP layout
