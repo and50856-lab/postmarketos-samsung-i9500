@@ -139,3 +139,10 @@ physical phone. Do not treat the package as approved for installation until
 recovery command availability and archive compatibility are confirmed.
 CI never runs the installer on the phone. Use the Micro SDCard route only
 until the exact TWRP sideload behavior has been verified.
+
+
+## Update from the physical TWRP probe — 2026-12-11
+
+A small read-only diagnostic ZIP was successfully executed through TWRP 3.1.1-0 **ADB Sideload** on the GT-I9500. It verified recovery identity, root UID, BOOT p9 mapping and 8 MiB size, USERDATA p21 sysfs identity, and the already-mounted ext4 /data filesystem. The probe exited 0. This verifies the sideload path for that small diagnostic ZIP only; it does not validate the production installer's large ZIP transfer, extraction, write or rollback behavior.
+
+The same probe exposed that `awk` is unavailable as a command in this recovery. The current production `update-binary` still requires and calls `awk` in multiple places, so its command preflight is expected to fail on this TWRP build. **Do not run the production installer yet.** Remove or replace that dependency using only applets confirmed present in this exact recovery, then re-audit the complete command list and installer source. The earlier instruction to use the TWRP Terminal for the standalone script describes an alternate manual probe route; the successful physical test documented above used the dedicated diagnostic Recovery ZIP through ADB Sideload.
