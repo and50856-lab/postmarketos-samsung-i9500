@@ -56,10 +56,10 @@ jobs:
           import pathlib, sys, tarfile
           apk, output = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
           with tarfile.open(apk, "r:gz") as package:
-              names = {member.name: member for member in package.getmembers()}
-              if ".PKGINFO" not in names or "bin/busybox.static" not in names:
-                  raise SystemExit(f"Unexpected APK v2 entries: {sorted(names)}")
-              output.write_bytes(package.extractfile(names["bin/busybox.static"]).read())
+              members = {(m.name[2:] if m.name.startswith("./") else m.name): m for m in package.getmembers()}
+              if ".PKGINFO" not in members or "bin/busybox.static" not in members:
+                  raise SystemExit(f"Unexpected APK v2 entries: {sorted(members)}")
+              output.write_bytes(package.extractfile(members["bin/busybox.static"]).read())
           PY
           chmod +x "$work/out/busybox.static"
           file "$work/out/busybox.static" | tee -a "$work/out/build-report.txt"
@@ -90,9 +90,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: gt-i9500-twrp-static-busybox-probe
-          path: |
-            \${{ runner.temp }}/twrp-busybox-probe/out/GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip
-            \${{ runner.temp }}/twrp-busybox-probe/out/build-report.txt
-            \${{ runner.temp }}/twrp-busybox-probe/out/applets.txt
+          path: ${{ runner.temp }}/twrp-busybox-probe/out/
           if-no-files-found: error
           retention-days: 14
