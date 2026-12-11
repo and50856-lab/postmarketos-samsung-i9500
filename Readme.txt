@@ -40,6 +40,12 @@ LATEST FULL PLASMA BUILD — #275
   logged a modules.builtin.modinfo warning. Both remain open review items.
 - Successful CI build only: no TWRP install, restore test or physical boot.
 
+CRC FORMAT STATUS
+- The old diagnostic XZ CRC64 incompatibility has already been addressed in the current source.
+- `scripts/build-debug-initramfs.sh` uses `xz --check=crc32 -9e` and asserts XZ Check ID 1 (CRC32).
+- `tests/test-diagnostic-xz-crc32.py` independently checks the XZ header/check ID, runs `xz -t`, decompresses the stream and verifies the newc CPIO signature.
+- Diagnostic #70 passed static packaging with CRC32 and the exact #272 kernel. It is not a #275-kernel diagnostic; build a new CRC32 diagnostic from the exact #275 kernel before any controlled handset test.
+
 LATEST DIAGNOSTIC — #70
 - Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48737342359
 - Commit: 0f4ab9b6a089ced2058abc5cb5e19d245f4ddcef.
