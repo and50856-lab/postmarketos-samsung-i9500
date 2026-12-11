@@ -77,6 +77,9 @@ mknod -m 600 "$ROOT/dev/tty0" c 4 0
 cat > "$ROOT/init" <<'INIT'
 #!/bin/busybox.static sh
 
+PATH=/bin:/sbin
+export PATH
+
 # Diagnostic initramfs only: never mount or modify eMMC/USERDATA/BOOT/RECOVERY.
 # Optional removable microSD is mounted read-write only for diagnostic logging.
 mount -t devtmpfs devtmpfs /dev 2>/dev/null || echo "WARN: devtmpfs mount failed"
