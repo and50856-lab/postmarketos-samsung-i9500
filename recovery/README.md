@@ -145,10 +145,19 @@ A small read-only diagnostic ZIP was successfully executed through TWRP 3.1.1-0 
 The same probe exposed that `awk` is unavailable as a command in this recovery. The current production `update-binary` still requires and calls `awk` in multiple places, so its command preflight is expected to fail on this TWRP build. **Do not run the production installer yet.** Remove or replace that dependency using only applets confirmed present in this exact recovery, then re-audit the complete command list and installer source. The earlier instruction to use the TWRP Terminal for the standalone script describes an alternate manual probe route; the successful physical test documented above used the dedicated diagnostic Recovery ZIP through ADB Sideload.
 
 
-## Static BusyBox plan after the physical TWRP probe — 2026-12-11
+## Static BusyBox probe — TWRP updater FD failure — 2026-12-11
 
-The production updater still depends on `awk`, which is absent as a command in the tested TWRP 3.1.1-0 environment. Alpine v3.21's ARMv7 repository publishes a separate `busybox-static` package; its BusyBox config enables the required `awk`, `unzip`, `sha256sum`, `blockdev`, `gzip`, `readlink` and related applets, and the static subpackage installs `/bin/busybox.static`. The #276 build currently includes only the ordinary dynamic BusyBox package in its build chroot; it does not yet produce or embed `busybox.static`.
+The Alpine v3.21 ARMv7 `busybox-static` package was obtained and packaged as a separate small read-only Recovery ZIP. The inner Recovery ZIP was transferred by ADB Sideload and recognized by TWRP. The updater then failed immediately, before extracting or executing BusyBox:
 
-Next, obtain the exact Alpine v3.21 ARMv7 static binary, verify its package provenance and static linkage, and place it in a separate small read-only TWRP ZIP. Test that exact binary on the handset (`--list`, `awk`, `sha256sum`, `unzip -p`, `df`, `blockdev`, `readlink -f` and a small `gzip -dc` fixture). Do not use `--install -s` as a prerequisite; direct `busybox.static APPLET ...` invocation avoids applet-symlink path assumptions. Only after this read-only test passes should the production updater be changed to bootstrap the binary and route its required utilities through it.
+```text
+/tmp/updater: 3>&34 : file descriptor too large
+Updater exited with ERROR: 1
+```
 
-Build #276's installer ZIP passed host-side classic-ZIP/ZIP64 checks, but the small physical probe did not test sideloading or extracting the multi-gigabyte production ZIP. Keep the production installer **NOT APPROVED FOR INSTALLATION** until the embedded BusyBox test, full archive compatibility test, and complete command/safety audit pass.
+The generated probe and production updater used shell descriptor duplication via `eval "exec 3>&$STATUS_FD"`. TWRP supplied status descriptor 34; this legacy recovery shell cannot perform that high-numbered descriptor duplication. This is an updater protocol / shell compatibility failure, **not** evidence of an invalid inner ZIP, wrong ARM architecture, or a BusyBox execution failure. The log shows failure at updater startup; no block-device write or partition modification occurred.
+
+Both updater sources now write `ui_print` through `/proc/self/fd/$STATUS_FD` instead of duplicating the high-numbered descriptor. CI static tests are updated to prevent reintroducing the incompatible pattern. This workaround is not yet physically validated on TWRP 3.1.1-0.
+
+**Next validation:** rebuild the small read-only probe, verify its artifact digest and inner ZIP structure, then sideload that new artifact. Only a complete `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES` result will establish that the status-FD workaround works and allow the actual BusyBox applet tests to run. Do not run the production installer or flash anything yet.
+
+The production installer remains **NOT APPROVED FOR INSTALLATION**. Even after the updater FD issue is fixed, the original TWRP environment lacks standalone `awk`; the static BusyBox applet probe must pass before the production updater is modified to bootstrap BusyBox and the full installer is re-audited.
