@@ -25,7 +25,7 @@ def extract_package(apk: Path) -> tuple[bytes, str]:
         info_member = members.get(".PKGINFO")
         data_member = members.get("data.tar.gz")
         if info_member is None or data_member is None:
-            raise SystemExit("ERROR: APK lacks .PKGINFO or data.tar.gz")
+            raise SystemExit("ERROR: APK members unexpected; found: " + repr(sorted(members.keys())))
         info = outer.extractfile(info_member).read().decode("utf-8", "strict")
         fields = {}
         for line in info.splitlines():
