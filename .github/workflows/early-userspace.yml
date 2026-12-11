@@ -7,6 +7,8 @@ on:
       - release/firstboot-clean-artifact
     paths:
       - "scripts/build-debug-initramfs.sh"
+      - "scripts/extract-android-boot-kernel.py"
+      - "tests/test-extract-android-boot-kernel.py"
       - "kernel/config-postmarketos.fragment"
       - "scripts/build-android-boot-image.py"
       - "scripts/verify-gt-i9500-boot-handoff.py"
@@ -29,26 +31,33 @@ jobs:
       - name: Check out GT-I9500 port
         uses: actions/checkout@v4
 
-      - name: Download the exact kernel from full Plasma build #257
+      - name: Extract the exact production kernel from full Plasma build #271
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Do not silently substitute a later pmbootstrap rebuild: #261 produced
-          # a different zImage. The diagnostic image must use #257's exact kernel.
-          run_id="48539845213"
-          expected_kernel_sha="35a63dbd5ba49ad3a8083d63387955f9370515b9dbb2a8bdd11a2362fda6b0f0"
-          echo "Using exact full Plasma build #257 artifact: $run_id"
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-plasma-desktop-v2412-boot-assets --dir "$RUNNER_TEMP/pmos-artifact"
-          test -s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz"
-          test -s "$RUNNER_TEMP/pmos-artifact/kernel/kernel.config"
-          test -s "$RUNNER_TEMP/pmos-artifact/kernel/kernel.release"
-          test -d "$RUNNER_TEMP/pmos-artifact/kernel/modules/3.4.113"
+          run_id="48617206747"
+          echo "Using exact full Plasma build #271 artifacts: $run_id"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-plasma-desktop-v2412-clean-install --dir "$RUNNER_TEMP/pmos-deploy"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-plasma-build-diagnostics --dir "$RUNNER_TEMP/pmos-build-diagnostics"
+          test -s "$RUNNER_TEMP/pmos-deploy/boot.img"
+          test -s "$RUNNER_TEMP/pmos-build-diagnostics/metadata/boot/boot-image-manifest.json"
+          test -s "$RUNNER_TEMP/pmos-build-diagnostics/metadata/kernel/kernel.config"
+          test -s "$RUNNER_TEMP/pmos-build-diagnostics/metadata/kernel/kernel.release"
+          mkdir -p "$RUNNER_TEMP/pmos-artifact/kernel"
+          python3 scripts/extract-android-boot-kernel.py \
+            --boot-image "$RUNNER_TEMP/pmos-deploy/boot.img" \
+            --manifest "$RUNNER_TEMP/pmos-build-diagnostics/metadata/boot/boot-image-manifest.json" \
+            --output "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz"
+          cp "$RUNNER_TEMP/pmos-build-diagnostics/metadata/kernel/kernel.config" "$RUNNER_TEMP/pmos-artifact/kernel/kernel.config"
+          cp "$RUNNER_TEMP/pmos-build-diagnostics/metadata/kernel/kernel.release" "$RUNNER_TEMP/pmos-artifact/kernel/kernel.release"
           kernel_sha="$(sha256sum "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz" | awk '{print $1}')"
-          test "$kernel_sha" = "$expected_kernel_sha"
           kernel_size="$(stat -c %s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz")"
-          printf 'source_full_plasma_run_id=%s\nsource_build_commit=2dbd8ec825c5da5297dc7bb9ce9c097c45f0b89a\nkernel_sha256=%s\nkernel_bytes=%s\n' "$run_id" "$kernel_sha" "$kernel_size" > "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt"
-          echo "Verified #257 kernel: $kernel_size bytes, SHA-256 $kernel_sha"
+          printf 'source_full_plasma_run_id=%s\nsource_build_commit=e02c56fe61a881e8bdeb4bd4c3c762a8951dae54\nkernel_sha256=%s\nkernel_bytes=%s\n' "$run_id" "$kernel_sha" "$kernel_size" > "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt"
+          echo "Verified exact #271 production kernel: $kernel_size bytes, SHA-256 $kernel_sha"
+
+      - name: Test exact Android boot kernel extraction
+        run: python3 tests/test-extract-android-boot-kernel.py
 
       - name: Fetch Alpine 3.23 signing keys from pinned aports revision
         env:
