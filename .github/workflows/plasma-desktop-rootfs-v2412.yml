@@ -18,6 +18,7 @@ on:
       - "recovery/**"
       - "scripts/build-twrp-installer.py"
       - "tests/test-twrp-installer-static.py"
+      - "!**/*.md"
 
 concurrency:
   # Isolate the corrected FUSE/rootfs pipeline from an older stuck Actions run.
