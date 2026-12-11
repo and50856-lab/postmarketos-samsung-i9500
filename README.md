@@ -811,3 +811,57 @@ instead invokes BusyBox's own `--install -s /bin` at runtime, creating links
 for every compiled applet. Diagnostic #70 passed its dedicated CI test and was built from the exact #272
 kernel, not the newer #275 kernel. Its CPIO and payload hashes were
 independently inspected. It remains unboot-tested.
+
+
+## Read-only TWRP 3.1.1-0 compatibility probe — 2026-12-11
+
+A separate temporary diagnostic ZIP, `GT-I9500-TWRP-READONLY-PROBE.zip`, was assembled on Windows from:
+- `META-INF/com/google/android/update-binary`
+- `scripts/check-twrp-compat.sh`
+- `README.txt`
+
+### PC-side archive checks
+
+The ZIP was rebuilt with Python's `zipfile` module from the extracted directory. The subsequent checks reported:
+- ZIP integrity: `OK` (`testzip()` returned no corrupt member).
+- The replacement probe script contains no `awk` reference.
+- The expected POSIX shell `while read -r source mountpoint filesystem rest` loop is present; this replaced an earlier implementation that failed because this TWRP environment did not provide `awk`.
+- `META-INF/com/google/android/update-binary` carries external mode `0100755` in the ZIP metadata.
+
+An initial Windows CMD invocation accidentally concatenated the same `adb sideload` command twice, causing ADB to print its help text; no sideload occurred from that malformed command. The command was then run once correctly while TWRP ADB Sideload was active.
+
+### Actual handset result
+
+TWRP 3.1.1-0 executed the diagnostic ZIP and displayed the complete report. Final result:
+
+```text
+RESULT: BASIC COMPATIBILITY CHECKS PASSED
+Probe exit status: 0
+```
+
+Observed checks:
+- Recovery identity: `ro.product.device=ja3g`, `ro.build.product=ja3g`, `ro.product.model=GT-I9500`.
+- Recovery UID is `0` (root).
+- Required probe commands all exist: `getprop`, `grep`, `blockdev`, `df`, `readlink`, `id`.
+- Standalone `unzip` is present and the ZIP extraction test passed.
+- BOOT block device exists at `/dev/block/mmcblk0p9`; the by-name link resolves to the same device.
+- BOOT size is exactly `8388608` bytes (8 MiB), matching the recorded geometry.
+- USERDATA block device exists at `/dev/block/mmcblk0p21`; sysfs `PARTNAME=USERDATA` and `DEVNAME=mmcblk0p21` match.
+- `/data` was already mounted from `/dev/block/mmcblk0p21` as ext4. The report showed 9,232,584 KiB total, 2,509,544 KiB used and 6,723,040 KiB available (28% used; approximately 6.72 GB available).
+
+### Safety boundary and interpretation
+
+The probe explicitly performed no partition writes, mounts, formats, wipes or flashes. It did not install postmarketOS, stage the rootfs, write BOOT, test rollback, or test kernel/bootloader handoff. The screenshots were saved by TWRP under `/data/media/0/Pictures/Screenshots/`.
+
+This PASS proves that this diagnostic script can run under the phone's current TWRP environment and that the listed identity, block-device, partition metadata and mount observations match expectations. It does **not** prove that the production installer ZIP will execute correctly: installer-specific commands, extraction/decompression behavior, available free-space margin under installer conditions, BOOT write/read-back and rollback still require separate source-level and controlled runtime review. The production installer remains **NOT APPROVED FOR INSTALLATION**.
+
+### Next work — installer audit before any write
+
+Proceed in this order, without flashing or writing to phone partitions:
+1. Inspect the exact latest production installer ZIP and its source from the active release branch; verify the archive members, updater protocol, shell syntax and extraction/decompression tools.
+2. Audit every installer command against the actual TWRP 3.1.1-0 environment. The probe's command list is not a complete installer command-availability test.
+3. Verify all safety guards and paths: exact GT-I9500 identity, BOOT p9 only, USERDATA p21/rootfs destination, free-space threshold, refusal to overwrite existing files, BOOT backup, read-back verification and rollback behavior. Confirm there are no USERDATA format/wipe, RECOVERY, partition-table or microSD writes.
+4. Resolve the outstanding diagnostic-image packaging issue: rebuild/check the diagnostic payload with CRC32 rather than the previously observed XZ CRC64 incompatibility, and ensure any diagnostic used for comparison matches the exact production kernel.
+5. Review the complete installer and diagnostic artifacts independently, then prepare a clearly documented go/no-go checklist. Only after all static and recovery-runtime checks pass should a separate, explicit decision be made about the first installation attempt.
+
+**Current state:** read-only TWRP compatibility probe passed on the physical GT-I9500. No postmarketOS installation or first boot has occurred; no handset partition was changed by this probe.
