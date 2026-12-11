@@ -8,10 +8,11 @@ USERDATA=/dev/block/mmcblk0p21
 BOOT_BY_NAME=/dev/block/platform/dw_mmc.0/by-name/BOOT
 EXPECTED_BOOT_BYTES=8388608
 MISSING=""
+FAIL=0
 
 pass() { printf '[PASS] %s\n' "$*"; }
 warn() { printf '[WARN] %s\n' "$*"; }
-fail() { printf '[MISSING/FAIL] %s\n' "$*"; }
+fail() { printf '[MISSING/FAIL] %s\n' "$*"; FAIL=1; }
 check_command() {
     if command -v "$1" >/dev/null 2>&1; then
         pass "command: $1"
@@ -24,7 +25,7 @@ check_command() {
 printf '%s\n' 'GT-I9500 TWRP compatibility probe (READ-ONLY)'
 printf '%s\n' 'No partition writes, mounts, formats, wipes or flashes will be performed.'
 printf '\n%s\n' '== Required command availability =='
-for tool in getprop grep awk dd blockdev mount df wc head od tr sha256sum gzip sync mkdir mv chmod rm tail readlink; do
+for tool in getprop grep awk dd blockdev mount df wc head od tr sha256sum gzip sync mkdir mv chmod rm tail readlink id; do
     check_command "$tool"
 done
 
@@ -42,6 +43,8 @@ if command -v getprop >/dev/null 2>&1; then
     printf 'ro.product.device: %s\n' "$(getprop ro.product.device 2>/dev/null)"
     printf 'ro.build.product: %s\n' "$(getprop ro.build.product 2>/dev/null)"
     printf 'ro.product.model: %s\n' "$(getprop ro.product.model 2>/dev/null)"
+    printf 'recovery uid: %s\n' "$(id -u 2>/dev/null || echo unknown)"
+    [ "$(id -u 2>/dev/null || true)" = 0 ] || fail 'probe is not running as root'
 else
     warn 'getprop unavailable; cannot read recovery identity'
 fi
@@ -79,6 +82,11 @@ if [ -r /sys/class/block/mmcblk0p21/uevent ]; then
     else
         fail 'mmcblk0p21 sysfs metadata does not identify USERDATA'
     fi
+    if grep -Fxq 'DEVNAME=mmcblk0p21' /sys/class/block/mmcblk0p21/uevent 2>/dev/null; then
+        pass 'mmcblk0p21 sysfs metadata identifies DEVNAME=mmcblk0p21'
+    else
+        fail 'mmcblk0p21 sysfs metadata has an unexpected or missing DEVNAME'
+    fi
 else
     fail 'USERDATA sysfs uevent is not readable'
 fi
@@ -95,12 +103,12 @@ else
 fi
 
 printf '\n%s\n' '== Result =='
-if [ -n "$MISSING" ]; then
-    printf 'Required command/support items missing:%s\n' "$MISSING"
+if [ -n "$MISSING" ] || [ "$FAIL" -ne 0 ]; then
+    if [ -n "$MISSING" ]; then printf 'Required command/support items missing:%s\n' "$MISSING"; fi
     printf '%s\n' 'This is not an installer go-ahead.'
     exit 1
 fi
-printf '%s\n' 'All required command names are present. Review every identity, partition and mount result.'
+printf '%s\n' 'All required commands and checked partition metadata are present. Review identity and mount output.'
 printf '%s\n' 'This probe does not test command semantics, ZIP extraction, writes, rollback or installer execution.'
 printf '%s\n' 'No partition was written or mounted by this script.'
 exit 0
