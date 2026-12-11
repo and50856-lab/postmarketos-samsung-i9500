@@ -1,7 +1,7 @@
 # GT-I9500 postmarketOS porting status
 
-Last reviewed: **2026-12-10 (after live One UI audit)**  
-Active branch: `experiment/boot-image-size-fit`  
+Last reviewed: **2026-12-11 (after full build #275)**  
+Active branch: `release/firstboot-clean-artifact`  
 Canonical overview: [README](../README.md)  
 Fresh handset evidence: [One UI device audit](device-audit-oneui-2026-12-10.md)
 Boot handoff source review: [GT-I9500 boot handoff review](boot-handoff-review-2026-12-10.md)
@@ -12,16 +12,36 @@ Samsung Galaxy S4 GT-I9500 (ja3gxx / universal5410, Exynos 5410), ARMv7
 32-bit hard-float, postmarketOS v24.12 / Alpine v3.21 / OpenRC, with
 **KDE Plasma Desktop X11**. Not Plasma Mobile; not Nura UI-none.
 
-## Latest CI status — 2026-12-10
+## Latest CI status — 2026-12-11
 
-- Full KDE Plasma Desktop X11 build [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213): **success**; latest full image, artifact uploaded.
-- pmbootstrap validation [#261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395): **success**; separate package/kernel/rootfs/initramfs validation, not another full Plasma build.
-- USERDATA loop-root integration [#43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031): **success**; host loop-backed dynamic sysfs discovery and negative-case tests.
-- Device/kernel APKBUILD validation [#67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316): **success**; APKBUILD and Alpine v3.21 source checksum checks.
-- Kernel source audit [#330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160): **success**.
-- Previous full Plasma build [#254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323): success; exact artifact audit [#12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230) passed for #254 only.
+- Full KDE Plasma Desktop X11 build and single-ZIP TWRP installer
+  [#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013): **success**; all 28 job steps passed; three artifacts uploaded.
+- Commit: `78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`.
+- Kernel: 4,140,752 bytes; SHA-256
+  `c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f`.
+- Android legacy boot image v0: 6,977,536 bytes; SHA-256
+  `bfd62542163f599a1481ee8573bf0870a73537519098152a9e37463a015a5459`.
+- Rootfs ext4: 5,167,382,528 bytes; label `pmOS_root`; SHA-256
+  `a385bf45551c7e26d0f8da3f9f030d343874df925a98cad4617c9822cf4d535c`.
+- Artifacts: diagnostics ID `16498452358`, deployment ID `16498547222`,
+  installer ID `16498791819`. Sizes and archive digests are in the canonical
+  [README](../README.md#2-latest-known-ci-milestones).
+- Builder-side ext4 validation, classic ZIP/ZIP64-disabled check, gzip test,
+  and boot/rootfs manifest checksum comparisons passed.
+- The large deployment and installer archives have not yet been independently
+  unpacked in this review; build-log validation is not an exact-artifact audit.
+- Kernel binary SHA differs from #272 although exported kernel.config hash is
+  unchanged. Cause unknown. mkinitfs logged
+  `addSymlink: failed to get symlink target for: /sbin`; depmod also logged a
+  `modules.builtin.modinfo` warning. Both remain open review items.
+- Diagnostic #70 remains successful and independently inspected, but uses the
+  #272 kernel. It is not a matching diagnostic for #275.
+- No physical TWRP installation, tested restore, bootloader handoff trace or
+  successful postmarketOS boot exists.
 
-**Important distinction:** #257 is the latest full build. Its exact uploaded artifact passed independent audits [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507) and [#14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761); #14 also corrected the MR 5920 fstab-guard matcher. Audit #12 applies to #254 only. #261 is not a second full Plasma image.
+**Important distinction:** #275 is the latest full image, not a released or
+boot-tested image. Historical exact-artifact audits #13/#14 apply to #257,
+not #275. #70 is a standalone diagnostic for #272, not #275.
 
 ### #257 build facts from its successful job log
 
@@ -187,23 +207,24 @@ and packaging checks, not target-initramfs runtime or physical boot proof.
 
 ## Next work
 
-1. Verify read-only on the live One UI handset that USERDATA's sysfs uevent actually exposes `PARTNAME=USERDATA` and a usable `DEVNAME`; synthetic host tests do not prove the phone's kernel metadata.
-2. Complete bootloader handoff review against the current One UI BOOT/ramdisk facts; static size fit is not compatibility.
-3. Design and verify a One UI-matched restore procedure before any controlled boot discussion.
-4. Only after these gates and explicit user approval, consider a staged first boot. No flashing currently authorized.
-5. After a successful minimal boot, test framebuffer, Xorg, touch/cursor, Plasma, GPU, audio, network, sensors and power individually.
+1. Run `scripts/check-twrp-compat.sh` from the TWRP terminal; do not assume ADB is available in recovery. Review the complete read-only output.
+2. Independently unpack and audit all three #275 artifacts; investigate the changed kernel binary hash and mkinitfs /sbin and depmod warnings.
+3. Verify live USERDATA sysfs metadata (`PARTNAME=USERDATA`, `DEVNAME`) without writing or mounting anything.
+4. Complete bootloader handoff review and design a One UI-matched restore procedure. No restore has been tested.
+5. Only after these gates and explicit user approval, consider a staged diagnostic/first boot. No flashing is authorized.
+6. After a successful minimal boot, test framebuffer, Xorg, touch/cursor, Plasma, GPU, audio, network, sensors and power individually.
 
 **Status: NOT RELEASED — NOT BOOT-TESTED — NOT FOR FLASHING.**
 
 
 
-## CI follow-up verified on 2026-12-10 — USERDATA discovery and #257 build
+## Historical CI follow-up — USERDATA discovery and #257 build (2026-12-10)
 
 - [USERDATA loop-root integration #43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031): **success**. Dynamic sysfs USERDATA discovery, duplicate/missing metadata rejection, loop-root lookup, cleanup and removable FAT32 boot-log tests passed on host loop devices.
 - [Device/kernel APKBUILD validation #67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316): **success**. APKBUILD syntax and Alpine v3.21 source SHA-512 checks passed after refreshing the pmos-root-loop hook checksum.
 - [Kernel source audit #330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160): **success**.
 - [pmbootstrap validation #261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395): **success**; package/kernel/rootfs/initramfs validation, not a full Plasma image.
-- [Full Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213): **success**; latest full image, artifacts uploaded.
+- [Full Plasma Desktop X11 build #257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213): **success**; historical full image, superseded by #275.
 - [Exact-artifact audit #13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507): **success**; exact #257 ZIP checks passed.
 - [Corrected exact-artifact audit #14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761): **success**; repeated all checks and confirmed the non-empty-fstab guard skips the legacy boot-partition wait. Full findings: [audit report](plasma-artifact-audit-257-2026-12-10.md).
 
