@@ -14,6 +14,7 @@ on:
       - "scripts/verify-gt-i9500-boot-handoff.py"
       - ".github/workflows/early-userspace.yml"
       - "tests/test-diagnostic-xz-crc32.py"
+      - "tests/test-diagnostic-initramfs-applets.py"
 
 permissions:
   actions: read
@@ -93,6 +94,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 tests/test-diagnostic-xz-crc32.py "$RUNNER_TEMP/early-userspace-output/initramfs.cpio.xz"
+
+      - name: Verify diagnostic initramfs BusyBox applet links
+        run: |
+          set -euo pipefail
+          python3 tests/test-diagnostic-initramfs-applets.py "$RUNNER_TEMP/early-userspace-output/initramfs.cpio.xz"
 
       - name: Assemble and statically verify standalone Android diagnostic boot image
         run: |
