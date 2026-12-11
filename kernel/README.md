@@ -128,3 +128,10 @@ validation #236 also contains `CONFIG_BLK_DEV_DM=y` and
 The kernel source audit now explicitly requires `CONFIG_BLK_DEV_DM=y`.
 This verifies configuration only; it does not prove device-mapper or
 `kpartx` operation on the handset.
+
+
+## Reproducible zImage check — 2026-12-11
+
+The #275 and #276 build manifests have identical kernel config SHA-256 and use the same pinned source commit `aa57b6327ea617be33c9f14007fa6acde2a53469` and Linaro GCC 5.5.0, but their zImage hashes and sizes differ. Inspection of `scripts/mkcompile_h` from that exact source confirms support for `KBUILD_BUILD_VERSION`, `KBUILD_BUILD_TIMESTAMP`, `KBUILD_BUILD_USER` and `KBUILD_BUILD_HOST`.
+
+The kernel APKBUILD now exports fixed values (`KBUILD_BUILD_VERSION=1`, timestamp `2026-09-17 21:20:22 UTC` from the pinned source commit, user `pmos`, host `ci`). It then performs a clean rebuild with ccache disabled and requires the second zImage SHA-256 to equal the first. This is an enforced build-time test; until the new full build passes, reproducibility is pending, not proven.
