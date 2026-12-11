@@ -32,13 +32,13 @@ jobs:
       - name: Check out GT-I9500 port
         uses: actions/checkout@v4
 
-      - name: Extract the exact production kernel from full Plasma build #271
+      - name: Extract the exact production kernel from full Plasma build #272
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          run_id="48617206747"
-          echo "Using exact full Plasma build #271 artifacts: $run_id"
+          run_id="48728858668"
+          echo "Using exact full Plasma build #272 artifacts: $run_id"
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-plasma-desktop-v2412-clean-install --dir "$RUNNER_TEMP/pmos-deploy"
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name gt-i9500-plasma-build-diagnostics --dir "$RUNNER_TEMP/pmos-build-diagnostics"
           test -s "$RUNNER_TEMP/pmos-deploy/boot.img"
@@ -51,14 +51,14 @@ jobs:
             --manifest "$RUNNER_TEMP/pmos-build-diagnostics/metadata/boot/boot-image-manifest.json" \
             --output "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz"
           kernel_sha="$(sha256sum "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz" | awk '{print $1}')"
-          expected_kernel_sha="7988770e5d32674b54c1aae30c7030dad89d5153182ce12f8c7648b08eda7c6e"
+          expected_kernel_sha="60817a45814fa97ff4399947f071538a7ea8d8e21df5a1bf247b81b995cbeb4c"
           test "$kernel_sha" = "$expected_kernel_sha"
           cp "$RUNNER_TEMP/pmos-build-diagnostics/metadata/kernel/kernel.config" "$RUNNER_TEMP/pmos-artifact/kernel/kernel.config"
           cp "$RUNNER_TEMP/pmos-build-diagnostics/metadata/kernel/kernel.release" "$RUNNER_TEMP/pmos-artifact/kernel/kernel.release"
           kernel_sha="$(sha256sum "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz" | awk '{print $1}')"
           kernel_size="$(stat -c %s "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz")"
-          printf 'source_full_plasma_run_id=%s\nsource_build_commit=e02c56fe61a881e8bdeb4bd4c3c762a8951dae54\nkernel_sha256=%s\nkernel_bytes=%s\n' "$run_id" "$kernel_sha" "$kernel_size" > "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt"
-          echo "Verified exact #271 production kernel: $kernel_size bytes, SHA-256 $kernel_sha"
+          printf 'source_full_plasma_run_id=%s\nsource_build_commit=21b2c86a03d4fee621d80d284220d9c31955b3bc\nkernel_sha256=%s\nkernel_bytes=%s\n' "$run_id" "$kernel_sha" "$kernel_size" > "$RUNNER_TEMP/pmos-artifact/SOURCE-BUILD.txt"
+          echo "Verified exact #272 production kernel: $kernel_size bytes, SHA-256 $kernel_sha"
 
       - name: Test exact Android boot kernel extraction
         run: python3 tests/test-extract-android-boot-kernel.py
@@ -95,7 +95,7 @@ jobs:
           set -euo pipefail
           python3 tests/test-diagnostic-xz-crc32.py "$RUNNER_TEMP/early-userspace-output/initramfs.cpio.xz"
 
-      - name: Verify diagnostic initramfs BusyBox applet links
+      - name: Verify diagnostic initramfs runtime BusyBox applet installation
         run: |
           set -euo pipefail
           python3 tests/test-diagnostic-initramfs-applets.py "$RUNNER_TEMP/early-userspace-output/initramfs.cpio.xz"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the diagnostic initramfs contains every BusyBox applet used by /init."""
+"""Verify runtime BusyBox applet installation in the diagnostic initramfs."""
 import lzma
 import pathlib
 import stat
@@ -37,14 +37,35 @@ if "bin/busybox.static" not in entries:
 if "init" not in entries:
     raise SystemExit("FAIL: /init is missing")
 
-for applet in required:
-    name = "bin/" + applet
-    if name not in entries:
-        raise SystemExit(f"FAIL: BusyBox applet link is missing: /{name}")
-    mode, target = entries[name]
-    if not stat.S_ISLNK(mode):
-        raise SystemExit(f"FAIL: /{name} is not a symlink")
-    if target != b"busybox.static":
-        raise SystemExit(f"FAIL: /{name} points to {target!r}, expected busybox.static")
+mode, busybox = entries["bin/busybox.static"]
+if not stat.S_ISREG(mode):
+    raise SystemExit("FAIL: /bin/busybox.static is not a regular file")
+if b"--install" not in busybox:
+    raise SystemExit("FAIL: static BusyBox does not contain the --install option")
 
-print("PASS: /init, static BusyBox and all required applet symlinks are present")
+for applet in required:
+    if b"\0" + applet.encode() + b"\0" not in busybox:
+        raise SystemExit(f"FAIL: required applet is not compiled into BusyBox: {applet}")
+    if "bin/" + applet in entries:
+        raise SystemExit(
+            f"FAIL: /bin/{applet} is pre-created in CPIO; runtime installation must own applet links"
+        )
+
+init = entries["init"][1].decode("utf-8")
+lines = [line.strip() for line in init.splitlines()]
+if not lines or lines[0] != "#!/bin/busybox.static sh":
+    raise SystemExit("FAIL: /init does not start with the expected static BusyBox shebang")
+if "PATH=/bin:/sbin" not in lines or "export PATH" not in lines:
+    raise SystemExit("FAIL: /init does not establish the applet search PATH")
+install_line = "if ! /bin/busybox.static --install -s /bin; then"
+if install_line not in lines:
+    raise SystemExit("FAIL: /init does not create BusyBox applet links at runtime")
+if lines.index(install_line) < lines.index("export PATH"):
+    raise SystemExit("FAIL: BusyBox applet installation runs before PATH is set")
+mount_line = next((i for i, line in enumerate(lines) if line.startswith("mount -t devtmpfs")), None)
+if mount_line is None or lines.index(install_line) >= mount_line:
+    raise SystemExit("FAIL: applet links are not created before the first external applet call")
+if "exec /bin/busybox.static sh" not in lines:
+    raise SystemExit("FAIL: /init has no built-in BusyBox shell fallback if link creation fails")
+
+print("PASS: /init installs all compiled BusyBox applets at runtime before using them")

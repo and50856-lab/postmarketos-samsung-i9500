@@ -57,13 +57,9 @@ install -D -m 0644 "$KERNEL_ARTIFACT_DIR/vmlinuz" "$OUTPUT_DIR/zImage"
 install -D -m 0644 "$KERNEL_ARTIFACT_DIR/kernel.config" "$ROOT/etc/kernel.config"
 install -D -m 0644 "$KERNEL_ARTIFACT_DIR/kernel.release" "$ROOT/etc/kernel.release"
 
-# The static BusyBox package is installed with APK scripts disabled, so its
-# applet symlinks are not created automatically. /init calls these applets by
-# name; provide explicit links inside the initramfs rather than relying on PATH
-# or package post-install hooks.
-for applet in cat grep mkdir mount mknod sed sync; do
-  ln -s busybox.static "$ROOT/bin/$applet"
-done
+# The static BusyBox package is installed with APK scripts disabled. Do not
+# bake a hand-maintained subset of applet links into the CPIO: /init creates
+# links for every applet compiled into this exact binary at runtime.
 
 mkdir -p "$ROOT/dev" "$ROOT/proc" "$ROOT/sys" "$ROOT/run" "$ROOT/tmp" "$ROOT/etc"
 chmod 0755 "$ROOT" "$ROOT/dev" "$ROOT/proc" "$ROOT/sys" "$ROOT/run"
@@ -79,6 +75,15 @@ cat > "$ROOT/init" <<'INIT'
 
 PATH=/bin:/sbin
 export PATH
+
+# APK scripts are disabled, so create applet symlinks from the exact static
+# BusyBox binary before /init invokes any external applet. The absolute argv[0]
+# also lets BusyBox fall back to /bin/busybox.static before procfs is mounted.
+if ! /bin/busybox.static --install -s /bin; then
+    echo "[i9500-diag] ERROR: BusyBox applet installation failed" > /dev/kmsg 2>/dev/null || true
+    echo "ERROR: BusyBox applet installation failed; dropping to built-in shell." > /dev/console 2>/dev/null || true
+    exec /bin/busybox.static sh
+fi
 
 # Diagnostic initramfs only: never mount or modify eMMC/USERDATA/BOOT/RECOVERY.
 # Optional removable microSD is mounted read-write only for diagnostic logging.
@@ -269,6 +274,11 @@ started but the display/console is unavailable".
 Serial-number tokens (serialno= and androidboot.serialno=) are redacted
 from the persistent command line, previous-boot log, current dmesg capture
 and shell display.
+
+Before the first external applet call, /init runs
+`/bin/busybox.static --install -s /bin` to create symlinks for every applet
+compiled into this exact static BusyBox binary. CI checks the installer option,
+the required applets and the ordering of this command.
 
 The initramfs then opens a BusyBox shell. It prefers the GT-I9500 virtual
 framebuffer terminal (/dev/tty0) and falls back to /dev/console. The diagnostic
