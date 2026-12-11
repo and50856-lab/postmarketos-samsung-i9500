@@ -23,9 +23,9 @@ def extract_package(apk: Path) -> tuple[bytes, str]:
     with tarfile.open(apk, "r:gz") as outer:
         members = {(m.name[2:] if m.name.startswith("./") else m.name): m for m in outer.getmembers()}
         info_member = members.get(".PKGINFO")
-        data_member = members.get("data.tar.gz")
-        if info_member is None or data_member is None:
-            raise SystemExit("ERROR: APK members unexpected; found: " + repr(sorted(members.keys())))
+        binary_member = members.get("bin/busybox.static")
+        if info_member is None or binary_member is None:
+            raise SystemExit("ERROR: APK v2 members unexpected; found: " + repr(sorted(members.keys())))
         info = outer.extractfile(info_member).read().decode("utf-8", "strict")
         fields = {}
         for line in info.splitlines():
@@ -37,13 +37,7 @@ def extract_package(apk: Path) -> tuple[bytes, str]:
         if fields.get("arch") != ["armv7"]:
             raise SystemExit(f"ERROR: APK architecture is not armv7: {fields.get('arch')}")
         version = fields.get("pkgver", ["unknown"])[0]
-        nested = outer.extractfile(data_member).read()
-    with tarfile.open(fileobj=io.BytesIO(nested), mode="r:gz") as data:
-        candidates = [m for m in data.getmembers()
-                      if (m.name[2:] if m.name.startswith("./") else m.name) in ("bin/busybox.static", "usr/bin/busybox.static")]
-        if len(candidates) != 1:
-            raise SystemExit(f"ERROR: expected one busybox.static, found {len(candidates)}")
-        binary = data.extractfile(candidates[0]).read()
+        binary = outer.extractfile(binary_member).read()
     if not binary.startswith(b"\x7fELF") or len(binary) < 20:
         raise SystemExit("ERROR: extracted BusyBox is not an ELF binary")
     if binary[18:20] != b"\x28\x00":
