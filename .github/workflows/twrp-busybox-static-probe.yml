@@ -1,0 +1,95 @@
+name: Build read-only TWRP static BusyBox probe
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/twrp-busybox-static-probe.yml"
+      - "scripts/build-twrp-busybox-probe.py"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install ARM ELF and emulation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils file qemu-user-static python3
+
+      - name: Fetch signed Alpine v3.21 ARMv7 busybox-static package
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/twrp-busybox-probe/dist"
+          docker run --rm --platform linux/amd64 \
+            -v "$RUNNER_TEMP/twrp-busybox-probe/dist:/out" \
+            alpine:3.21 sh -euxc '
+              apk --arch armv7 update
+              apk --arch armv7 search -v busybox-static
+              apk --arch armv7 fetch --no-progress --output /out busybox-static
+              ls -l /out
+            '
+
+      - name: Build probe ZIP and inspect the exact ARM binary
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/twrp-busybox-probe"
+          apk_file="$(find "$work/dist" -maxdepth 1 -type f -name 'busybox-static-*.apk' -print -quit)"
+          test -n "$apk_file"
+          mkdir -p "$work/out"
+          python3 scripts/build-twrp-busybox-probe.py \
+            --apk "$apk_file" \
+            --output "$work/out/GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip" \
+            | tee "$work/out/build-report.txt"
+          python3 - "$apk_file" "$work/out/busybox.static" <<'PY'
+          import io, pathlib, sys, tarfile
+          apk = pathlib.Path(sys.argv[1])
+          output = pathlib.Path(sys.argv[2])
+          with tarfile.open(apk, "r:gz") as outer:
+              data_member = next(m for m in outer.getmembers() if m.name.lstrip("./") == "data.tar.gz")
+              data = outer.extractfile(data_member).read()
+          with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as inner:
+              binary_member = next(m for m in inner.getmembers() if m.name.lstrip("./") == "bin/busybox.static")
+              output.write_bytes(inner.extractfile(binary_member).read())
+          PY
+          chmod +x "$work/out/busybox.static"
+          file "$work/out/busybox.static" | tee -a "$work/out/build-report.txt"
+          readelf -h "$work/out/busybox.static" | grep -E 'Class:|Data:|Machine:' | tee -a "$work/out/build-report.txt"
+          readelf -h "$work/out/busybox.static" | grep -q 'Class:.*ELF32'
+          readelf -h "$work/out/busybox.static" | grep -q 'Machine:.*ARM'
+          if readelf -l "$work/out/busybox.static" | grep -q 'INTERP'; then
+            echo "ERROR: BusyBox unexpectedly has a dynamic ELF interpreter"
+            exit 1
+          fi
+          qemu-arm-static "$work/out/busybox.static" --list > "$work/out/applets.txt"
+          for applet in awk sha256sum unzip df blockdev readlink gzip dd mount wc head od tr sync mkdir mv chmod rm tail grep; do
+            grep -Fx "$applet" "$work/out/applets.txt" >/dev/null || {
+              echo "ERROR: static BusyBox lacks applet $applet"
+              exit 1
+            }
+          done
+          printf 'GT-I9500-TWRP-BUSYBOX-STATIC-PROBE-OK\n' > "$work/out/fixture.txt"
+          gzip -n -c "$work/out/fixture.txt" > "$work/out/fixture.txt.gz"
+          qemu-arm-static "$work/out/busybox.static" awk 'BEGIN {print "AWK_OK"}' | grep -Fx AWK_OK
+          qemu-arm-static "$work/out/busybox.static" gzip -dc "$work/out/fixture.txt.gz" | cmp - "$work/out/fixture.txt"
+          qemu-arm-static "$work/out/busybox.static" df -Pk / | tee -a "$work/out/build-report.txt"
+          qemu-arm-static "$work/out/busybox.static" readlink -f /bin/sh | tee -a "$work/out/build-report.txt"
+          sha256sum "$work/out/GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip" | tee -a "$work/out/build-report.txt"
+          echo "PASS: signed Alpine package, static ARMv7 ELF, required applets and QEMU smoke tests" | tee -a "$work/out/build-report.txt"
+
+      - name: Upload read-only TWRP probe ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt-i9500-twrp-static-busybox-probe
+          path: |
+            \${{ runner.temp }}/twrp-busybox-probe/out/GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip
+            \${{ runner.temp }}/twrp-busybox-probe/out/build-report.txt
+            \${{ runner.temp }}/twrp-busybox-probe/out/applets.txt
+          if-no-files-found: error
+          retention-days: 14
