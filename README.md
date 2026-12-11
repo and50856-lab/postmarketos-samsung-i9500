@@ -865,3 +865,18 @@ Proceed in this order, without flashing or writing to phone partitions:
 5. Review the complete installer and diagnostic artifacts independently, then prepare a clearly documented go/no-go checklist. Only after all static and recovery-runtime checks pass should a separate, explicit decision be made about the first installation attempt.
 
 **Current state:** read-only TWRP compatibility probe passed on the physical GT-I9500. No postmarketOS installation or first boot has occurred; no handset partition was changed by this probe.
+
+
+### Installer audit update — 2026-12-11 (blocking incompatibility found)
+
+The first source-level review of the production `recovery/META-INF/com/google/android/update-binary` found a concrete incompatibility with the just-tested handset recovery:
+
+- The installer requires `awk` in its mandatory command loop and invokes it repeatedly in `hash_file()`, `/proc/mounts` parsing, `df` parsing and `SHA256SUMS` parsing.
+- The read-only probe initially failed specifically because `awk` was not available as a command in this TWRP 3.1.1-0 environment. The probe was then changed to avoid `awk` and passed, but the production installer has not yet been changed.
+- Therefore the current production installer is **known not to pass its own command preflight on this recovery as currently observed**. It should stop before any installer write, but it is not install-ready.
+
+Next action is to inspect the exact recovery BusyBox applet set and either use a confirmed available applet explicitly or remove the installer's `awk` dependency with POSIX-shell parsing. Then statically re-audit every external command and test the read-only command-availability probe. Do not infer that the probe's six required commands represent the complete installer requirements.
+
+The successful ADB Sideload test applies only to the small read-only diagnostic ZIP. It confirms that this TWRP build can receive and execute that diagnostic package through sideload; it does **not** validate transfer/extraction of the multi-gigabyte production installer ZIP or its installation logic.
+
+**Safety status remains unchanged:** no production installer was run, no handset partition was written, and the production installer remains **NOT APPROVED FOR INSTALLATION**.
