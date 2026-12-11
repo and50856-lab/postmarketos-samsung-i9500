@@ -21,25 +21,28 @@ retaining the vendor Exynos5410 board configuration. It also enables the FUSE
 module required by the KIO-FUSE desktop package.
 
 The latest full Plasma kernel artifact is from build
-[#272](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728858668),
-commit `21b2c86a03d4fee621d80d284220d9c31955b3bc`. Its Linux 3.4.113 ARMv7
-kernel is 4,140,840 bytes with SHA-256
-`60817a45814fa97ff4399947f071538a7ea8d8e21df5a1bf247b81b995cbeb4c`.
+[#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013), commit
+`78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`. Its Linux 3.4.113 ARMv7
+kernel is 4,140,752 bytes with SHA-256
+`c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f`.
 The enclosing Android legacy boot image is 6,977,536 bytes (2048-byte pages)
 and leaves 1,411,072 bytes against the observed 8 MiB BOOT partition.
-This is packaging evidence, not a successful handset boot.
+The exported kernel.config hash is unchanged from #272, but the kernel binary
+hash differs; the reason has not yet been established. This is packaging
+evidence, not a successful handset boot.
 
 Kernel source audit [#372](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48730202477)
 passed against the pinned source revision. It is audit-only and produced no
 new kernel or boot artifact.
 
 Diagnostic [#70](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48737342359)
-passed static CI using the exact #272 kernel. Its boot image is 5,251,072
-bytes with SHA-256
+passed static CI using the exact #272 kernel, not the newer #275 kernel.
+Its boot image is 5,251,072 bytes with SHA-256
 `daab026cf08627a696e0bc6bb3c46f72999d10fdfcec8ae9e0c89f31c39aa5d6`.
 The initramfs runs BusyBox's `--install -s /bin` before the first external
 applet call. The artifact's kernel, ramdisk and boot-image hashes were
-independently checked. This does not establish physical bootability.
+independently checked. This does not establish physical bootability and is
+not an exact-kernel companion to #275.
 
 ## Important limits
 
@@ -57,11 +60,11 @@ independently checked. This does not establish physical bootability.
 
 ## Current CI
 
-- Full KDE Plasma Desktop X11 build #272: passed; exact production kernel
+- Full KDE Plasma Desktop X11 build #275: passed; exact production kernel
   SHA-256 is recorded above.
 - Kernel source audit #372: passed; audit-only, no new kernel artifact.
-- Diagnostic #70: passed; exact #272 kernel and runtime BusyBox applet
-  installation statically verified.
+- Diagnostic #70: passed; #272 kernel (older than #275) and runtime BusyBox
+  applet installation statically verified.
 - Diagnostic #69: superseded; it used the older #271 kernel.
 - No diagnostic or production image has a confirmed successful handset boot.
 
