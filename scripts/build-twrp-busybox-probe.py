@@ -59,7 +59,7 @@ STATUS_FD="$2"
 ZIPFILE="$3"
 case "$STATUS_FD" in ''|*[!0-9]*) exit 1 ;; esac
 eval "exec 3>&$STATUS_FD"
-ui_print() {{ printf 'ui_print %s\\\\n' "$*" >&3; }}
+ui_print() {{ printf 'ui_print %s\\n' "$*" >&3; }}
 fail() {{ ui_print "ERROR: $*"; exit 1; }}
 BB=/tmp/pmos-busybox-static
 FIXTURE=/tmp/pmos-busybox-fixture.txt
@@ -83,7 +83,7 @@ bb_unzip_result=$("$BB" unzip -p "$ZIPFILE" fixture.txt)
 gzip_result=$(unzip -p "$ZIPFILE" fixture.txt.gz | "$BB" gzip -dc)
 [ "$gzip_result" = "GT-I9500-TWRP-BUSYBOX-STATIC-PROBE-OK" ] || fail "BusyBox gzip fixture failed"
 df_result=$("$BB" df -Pk /data) || fail "BusyBox df failed on /data"
-printf '%s\\\\n' "$df_result" | "$BB" grep -q '/data' || fail "BusyBox df output missing /data"
+printf '%s\\n' "$df_result" | "$BB" grep -q '/data' || fail "BusyBox df output missing /data"
 boot_size=$("$BB" blockdev --getsize64 /dev/block/mmcblk0p9) || fail "BusyBox blockdev failed"
 [ "$boot_size" = "8388608" ] || fail "Unexpected BOOT size: $boot_size"
 boot_link=$("$BB" readlink -f /dev/block/platform/dw_mmc.0/by-name/BOOT) || fail "BusyBox readlink failed"
