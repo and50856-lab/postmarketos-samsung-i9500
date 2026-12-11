@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/kernel-audit.yml"
       - "scripts/audit-kernel.sh"
+      - "scripts/check-twrp-compat.sh"
       - "scripts/audit-i9500-ssp-evdev.sh"
       - "scripts/audit-i9500-touchscreen.sh"
       - "scripts/i9500-ssp-sensor-dump.py"
@@ -36,6 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           sh -n recovery/META-INF/com/google/android/update-binary
+          sh -n scripts/check-twrp-compat.sh
           python3 -m py_compile scripts/build-twrp-installer.py
           python3 tests/test-twrp-installer-static.py
 
