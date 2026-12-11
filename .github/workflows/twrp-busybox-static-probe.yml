@@ -53,15 +53,13 @@ jobs:
             --output "$work/out/GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip" \
             | tee "$work/out/build-report.txt"
           python3 - "$apk_file" "$work/out/busybox.static" <<'PY'
-          import io, pathlib, sys, tarfile
-          apk = pathlib.Path(sys.argv[1])
-          output = pathlib.Path(sys.argv[2])
-          with tarfile.open(apk, "r:gz") as outer:
-              data_member = next(m for m in outer.getmembers() if m.name.lstrip("./") == "data.tar.gz")
-              data = outer.extractfile(data_member).read()
-          with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as inner:
-              binary_member = next(m for m in inner.getmembers() if m.name.lstrip("./") == "bin/busybox.static")
-              output.write_bytes(inner.extractfile(binary_member).read())
+          import pathlib, sys, tarfile
+          apk, output = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          with tarfile.open(apk, "r:gz") as package:
+              names = {member.name: member for member in package.getmembers()}
+              if ".PKGINFO" not in names or "bin/busybox.static" not in names:
+                  raise SystemExit(f"Unexpected APK v2 entries: {sorted(names)}")
+              output.write_bytes(package.extractfile(names["bin/busybox.static"]).read())
           PY
           chmod +x "$work/out/busybox.static"
           file "$work/out/busybox.static" | tee -a "$work/out/build-report.txt"
