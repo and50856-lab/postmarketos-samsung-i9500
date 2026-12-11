@@ -15,11 +15,9 @@ FLAVOR="postmarketos-samsung-i9500"
 test -s "$KERNEL_ARTIFACT_DIR/vmlinuz"
 test -s "$KERNEL_ARTIFACT_DIR/kernel.config"
 test -s "$KERNEL_ARTIFACT_DIR/kernel.release"
-test -d "$KERNEL_ARTIFACT_DIR/modules/3.4.113"
 mkdir -p "$ROOT" "$OUTPUT_DIR"
 
-# This is the kernel exported by the same branch's successful pmbootstrap
-# validation artifact, not a historical APK from another branch.
+# This kernel is extracted byte-for-byte from the production boot.img under test.
 for option in \
   CONFIG_MACH_UNIVERSAL5410=y \
   CONFIG_MACH_JA=y \
@@ -58,8 +56,6 @@ apk --root "$ROOT" --arch armhf --initdb --keys-dir "$ROOT/etc/apk/keys" \
 install -D -m 0644 "$KERNEL_ARTIFACT_DIR/vmlinuz" "$OUTPUT_DIR/zImage"
 install -D -m 0644 "$KERNEL_ARTIFACT_DIR/kernel.config" "$ROOT/etc/kernel.config"
 install -D -m 0644 "$KERNEL_ARTIFACT_DIR/kernel.release" "$ROOT/etc/kernel.release"
-mkdir -p "$ROOT/lib/modules"
-cp -a "$KERNEL_ARTIFACT_DIR/modules/3.4.113" "$ROOT/lib/modules/"
 
 mkdir -p "$ROOT/dev" "$ROOT/proc" "$ROOT/sys" "$ROOT/run" "$ROOT/tmp" "$ROOT/etc"
 chmod 0755 "$ROOT" "$ROOT/dev" "$ROOT/proc" "$ROOT/sys" "$ROOT/run"
@@ -235,7 +231,6 @@ test "$XZ_CHECK_ID" = "1" || {
 xz -dc "$OUTPUT_DIR/initramfs.cpio.xz" | cpio -it 2>/dev/null > "$WORK_DIR/initramfs-file-list.txt"
 grep -E "(^|/)init$" "$WORK_DIR/initramfs-file-list.txt"
 grep -E "(^|/)bin/busybox.static$" "$WORK_DIR/initramfs-file-list.txt"
-grep -E "(^|/)lib/modules/3.4.113/modules.dep$" "$WORK_DIR/initramfs-file-list.txt"
 file "$ROOT/bin/busybox.static" | grep -F "ARM"
 file "$OUTPUT_DIR/zImage" | grep -F "ARM boot executable zImage"
 
@@ -244,7 +239,7 @@ GT-I9500 early-userspace diagnostic bundle
 ==========================================
 
 Contents:
-- zImage: kernel from the same successful pmbootstrap validation artifact
+- zImage: exact kernel extracted from the production boot.img under test
 - initramfs.cpio.xz: Alpine v3.23 ARMHF static-BusyBox diagnostic initramfs (XZ)
 - boot-diagnostic.img: Android legacy boot image assembled offline by CI
 - boot-diagnostic-manifest.json: exact header, payload hashes and safety status
