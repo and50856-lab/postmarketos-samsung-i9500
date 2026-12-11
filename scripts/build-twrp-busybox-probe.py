@@ -21,7 +21,7 @@ def sha256(data: bytes) -> str:
 
 def extract_package(apk: Path) -> tuple[bytes, str]:
     with tarfile.open(apk, "r:gz") as outer:
-        members = {m.name.lstrip("./"): m for m in outer.getmembers()}
+        members = {(m.name[2:] if m.name.startswith("./") else m.name): m for m in outer.getmembers()}
         info_member = members.get(".PKGINFO")
         data_member = members.get("data.tar.gz")
         if info_member is None or data_member is None:
@@ -40,7 +40,7 @@ def extract_package(apk: Path) -> tuple[bytes, str]:
         nested = outer.extractfile(data_member).read()
     with tarfile.open(fileobj=io.BytesIO(nested), mode="r:gz") as data:
         candidates = [m for m in data.getmembers()
-                      if m.name.lstrip("./") in ("bin/busybox.static", "usr/bin/busybox.static")]
+                      if (m.name[2:] if m.name.startswith("./") else m.name) in ("bin/busybox.static", "usr/bin/busybox.static")]
         if len(candidates) != 1:
             raise SystemExit(f"ERROR: expected one busybox.static, found {len(candidates)}")
         binary = data.extractfile(candidates[0]).read()
