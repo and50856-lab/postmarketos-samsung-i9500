@@ -2,6 +2,22 @@
 
 Target: Samsung Galaxy S4 **GT-I9500 / i9500 / ja3gxx** only.
 
+
+## Latest installer build — #275
+
+The current full Plasma Desktop X11 build and TWRP installer is
+[#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013),
+commit `78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`. All 28 CI job steps
+passed and the installer artifact (ID `16498791819`, 1,318,508,644 bytes)
+was uploaded. The builder verified a classic ZIP with ZIP64 disabled, gzip
+payload integrity and boot/rootfs checksums against the deployment manifest.
+The large outer artifact and inner installer ZIP have not yet been
+independently unpacked in this review.
+
+**This is not approval to install.** The package has not been run in the
+handset's TWRP 3.1.1-0, no rollback/restore path has been exercised, and no
+postmarketOS boot has been confirmed.
+
 ## What it installs
 
 - boot.img to the verified BOOT partition /dev/block/mmcblk0p9 (8 MiB).
@@ -43,11 +59,24 @@ CI fails if either limit is exceeded.
 
 ## Read-only TWRP compatibility check
 
-Before considering installation, run `scripts/check-twrp-compat.sh` from a
-root ADB shell while the phone is in its existing TWRP 3.1.1-0 recovery. The
-script only queries command availability, Android properties, sysfs metadata,
-block-device size, mount state and free space. It does not mount, format,
-flash, erase or write any partition. Save its complete output for review.
+Before considering installation, run `scripts/check-twrp-compat.sh`
+from the **TWRP Terminal**. Do not assume ADB or ADB Sideload is available in
+this TWRP 3.1.1-0 recovery; the read-only terminal route is the intended
+preflight.
+
+Copy the script from the repository onto the microSD using the PC. In TWRP,
+mount the microSD if necessary, open Advanced → Terminal, locate the actual
+microSD mount path shown by recovery, and run it with `sh /path/to/check-twrp-compat.sh`.
+Do not guess the mount path. Save or photograph the complete output for
+review; do not start the installer.
+
+The probe checks required command names, root identity, recovery properties,
+the BOOT device/by-name mapping and size, USERDATA sysfs `PARTNAME` and
+`DEVNAME`, and the current `/data` mount/free-space snapshot. It does not
+mount, format, flash, erase or write any partition. A nonzero exit indicates
+a missing command or failed checked invariant. Exit 0 is only a preflight
+report: it does not test command semantics, ZIP extraction, installer writes,
+read-back, rollback or physical bootability.
 
 The installer requires these recovery commands: `getprop`, `grep`,
 `awk`, `dd`, `blockdev`, `mount`, `df`, `wc`, `head`, `od`,
