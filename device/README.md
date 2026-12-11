@@ -34,6 +34,10 @@ three artifacts were uploaded. Commit:
   depmod modules.builtin.modinfo warning remain under review.
 - CI success is not a handset installation or boot test.
 
+## Diagnostic XZ checksum compatibility
+
+The previous XZ CRC64 issue is already fixed in the current diagnostic builder. `scripts/build-debug-initramfs.sh` explicitly uses `xz --check=crc32 -9e`, verifies XZ Check ID `1`, and validates the decompressed CPIO. `tests/test-diagnostic-xz-crc32.py` independently enforces CRC32 and CPIO integrity. Diagnostic #70 passed static checks with the exact #272 kernel; it is not matched to #275. The remaining work is to build and inspect the same CRC32 diagnostic format using the exact #275 kernel before any controlled handset test.
+
 ## Latest diagnostic — #70
 
 [Diagnostic workflow #70](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48737342359)
