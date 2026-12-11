@@ -3,14 +3,15 @@
 Target: Samsung Galaxy S4 **GT-I9500 / i9500 / ja3gxx** only.
 
 
-## Latest installer build — #275
+## Latest installer build — #276
 
 The current full Plasma Desktop X11 build and TWRP installer is
-[#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013),
-commit `78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`. All 28 CI job steps
-passed and the installer artifact (ID `16498791819`, 1,318,508,644 bytes)
-was uploaded. The builder verified a classic ZIP with ZIP64 disabled, gzip
-payload integrity and boot/rootfs checksums against the deployment manifest.
+[#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931),
+commit `26a56c380db30b53275ce29e7cea041f8938cf7c`. All build steps passed and
+the installer artifact (ID `16512972205`) was uploaded. The generated inner
+installer ZIP is 1,334,973,244 bytes. The builder verified a classic ZIP with
+ZIP64 disabled, gzip payload integrity and boot/rootfs checksums against the
+deployment manifest.
 The large outer artifact and inner installer ZIP have not yet been
 independently unpacked in this review.
 
@@ -47,7 +48,7 @@ blocks rather than byte-at-a-time device reads.
 1. Keep the verified One UI BOOT and RECOVERY backups on the removable SD or PC.
 2. Boot the existing TWRP 3.1.1-0 for i9500.
 3. Do not select Format Data or wipe USERDATA for this installer workflow.
-4. Use Install → Select Storage → Micro SDCard. The current ZIP is below the FAT32 4 GiB file limit. Do not use ADB Sideload yet: compatibility with this exact TWRP 3.1.1-0 build has not been verified.
+4. The small read-only diagnostic ZIP has been executed successfully through ADB Sideload on this TWRP 3.1.1-0 build. That does not yet validate transfer or extraction of the 1.3 GB production installer. Until a separate large-archive read-only test passes, use Install → Select Storage → Micro SDCard for any future approved production attempt. The generated ZIP is below the FAT32 4 GiB file limit.
 5. Select the GT-I9500 installer ZIP and swipe to confirm.
 6. Read the entire installation output. Do not reboot if it reports !!! ERROR !!!.
 7. After success, keep the phone in TWRP until the log and BOOT backup are confirmed.
@@ -59,10 +60,7 @@ CI fails if either limit is exceeded.
 
 ## Read-only TWRP compatibility check
 
-Before considering installation, run `scripts/check-twrp-compat.sh`
-from the **TWRP Terminal**. Do not assume ADB or ADB Sideload is available in
-this TWRP 3.1.1-0 recovery; the read-only terminal route is the intended
-preflight.
+Before considering installation, the small read-only diagnostic Recovery ZIP has already been run successfully through **ADB Sideload** on the physical TWRP 3.1.1-0 recovery. The standalone `scripts/check-twrp-compat.sh` can also be run from the **TWRP Terminal**. Normal ADB shell access is still not assumed.
 
 Copy the script from the repository onto the microSD using the PC. In TWRP,
 mount the microSD if necessary, open Advanced → Terminal, locate the actual
@@ -137,8 +135,7 @@ and static safety invariants. It cannot prove that every command exists in the
 exact handset recovery build or that the ZIP successfully installs on the
 physical phone. Do not treat the package as approved for installation until
 recovery command availability and archive compatibility are confirmed.
-CI never runs the installer on the phone. Use the Micro SDCard route only
-until the exact TWRP sideload behavior has been verified.
+CI never runs the installer on the phone. ADB Sideload is verified only for the small read-only probe; large production ZIP transfer/extraction is still unverified. Use the Micro SDCard route for any future approved production attempt until the full-archive compatibility test passes.
 
 
 ## Update from the physical TWRP probe — 2026-12-11
