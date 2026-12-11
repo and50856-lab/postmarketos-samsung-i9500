@@ -141,6 +141,15 @@ See the detailed chronology in [README](../../README.md#11-detailed-chronology--
 
 ## Safety and next steps
 
+Read-only recovery probe: `scripts/check-twrp-compat.sh`. Run it from the
+TWRP 3.1.1-0 **Terminal**; do not assume ADB is available in recovery. It
+checks required command names, root identity, the recorded BOOT mapping and
+size, USERDATA `PARTNAME`/`DEVNAME`, and the existing `/data` mount/free
+space. It performs no mount or block-device write. A nonzero exit means a
+required command or checked safety invariant failed; even exit 0 is only a
+preflight report, not permission to install or proof that installer commands
+behave correctly.
+
 No successful postmarketOS boot is confirmed. Plasma/Xorg, touch, cursor,
 GPU/GLX/EGL, audio, Wi-Fi, Bluetooth, sensors, charging, thermal and
 suspend/resume have not been runtime-tested.
