@@ -72,6 +72,10 @@ See [Readme.txt](../Readme.txt) for the chronological handoff and
 [the 2026-12-07 audit report](../docs/audit-2026-12-07.md) for the full
 source/artifact review.
 
+## Diagnostic initramfs XZ checksum
+
+The diagnostic builder now explicitly emits XZ with CRC32 (`xz --check=crc32 -9e`), asserts stream Check ID `1`, and verifies the decompressed newc CPIO. The independent regression test is `tests/test-diagnostic-xz-crc32.py`. Diagnostic #70 passed static checks with the exact #272 kernel; a separate image from the exact #275 kernel is still needed because #275's kernel binary differs. This is a completed packaging fix, not evidence of a successful handset boot.
+
 ## ARM boot handoff and early diagnostics
 
 The pinned source selects `MACHINE_START(UNIVERSAL5410)` (machine type
