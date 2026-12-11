@@ -30,10 +30,16 @@ Samsung Galaxy S4 GT-I9500 (ja3gxx / universal5410, Exynos 5410), ARMv7
   and boot/rootfs manifest checksum comparisons passed.
 - The large deployment and installer archives have not yet been independently
   unpacked in this review; build-log validation is not an exact-artifact audit.
-- Kernel binary SHA differs from #272 although exported kernel.config hash is
-  unchanged. Cause unknown. mkinitfs logged
-  `addSymlink: failed to get symlink target for: /sbin`; depmod also logged a
-  `modules.builtin.modinfo` warning. Both remain open review items.
+- Kernel binary SHA differs from #272 although exported kernel.config hash
+  is unchanged. Cause unknown.
+- The mkinitfs `/sbin` warning is explained by its v2.6.1 merged-/usr archive
+  code unconditionally trying to add `/sbin` as a symlink. This port keeps
+  `/sbin` a real directory, so Readlink fails and the warning is logged while
+  initramfs generation continues. Still add an explicit CPIO assertion for
+  expected `/sbin` entries during independent artifact audit.
+- depmod warns that `modules.builtin.modinfo` is absent. This did not stop
+  package installation; the workflow later verifies the kernel module tree
+  and `modules.dep`. Retain it as an audit note until exact rootfs inspection.
 - Diagnostic #70 remains successful and independently inspected, but uses the
   #272 kernel. It is not a matching diagnostic for #275.
 - No physical TWRP installation, tested restore, bootloader handoff trace or
