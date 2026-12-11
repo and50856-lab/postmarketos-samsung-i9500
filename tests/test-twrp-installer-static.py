@@ -6,6 +6,8 @@ root = Path(__file__).resolve().parents[1]
 updater = root / "recovery/META-INF/com/google/android/update-binary"
 builder = root / "scripts/build-twrp-installer.py"
 source = updater.read_text(encoding="utf-8")
+if 'STATUS_PIPE="/proc/self/fd/$STATUS_FD"' not in source or 'eval "exec 3>&$STATUS_FD"' in source:
+    raise SystemExit("FAIL: updater must write ui_print through /proc/self/fd without high-FD shell duplication")
 subprocess.run(["sh", "-n", str(updater)], check=True)
 probe = root / "scripts/check-twrp-compat.sh"
 subprocess.run(["sh", "-n", str(probe)], check=True)
@@ -43,6 +45,8 @@ if re.search(r'dd[^\n]*\bbs=1\b[^\n]*BOOT_READBACK', source):
 if 'of="/dev/block/' in source:
     raise SystemExit("FAIL: hard-coded block-device write target found")
 builder_text = builder.read_text(encoding="utf-8")
+if 'STATUS_PIPE="/proc/self/fd/$STATUS_FD"' not in builder_text or 'eval "exec 3>&$STATUS_FD"' in builder_text:
+    raise SystemExit("FAIL: generated probe must avoid high-FD shell duplication")
 for item in ["allowZip64=False", "ZIP_STORED", "gzip", "archive.testzip()"]:
     if item not in builder_text:
         raise SystemExit(f"FAIL: package builder missing {item}")
