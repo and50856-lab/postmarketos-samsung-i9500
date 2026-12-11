@@ -29,7 +29,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/twrp-busybox-probe/dist"
           docker run --rm --platform linux/amd64 \
             -v "$RUNNER_TEMP/twrp-busybox-probe/dist:/out" \
-            alpine:3.21 sh -euxc '
+            alpine:3.23 sh -euxc '
+              printf "%s\\n" \
+                https://dl-cdn.alpinelinux.org/alpine/v3.21/main \
+                https://dl-cdn.alpinelinux.org/alpine/v3.21/community \
+                > /etc/apk/repositories
               apk --arch armv7 update
               apk --arch armv7 search -v busybox-static
               apk --arch armv7 fetch --no-progress --output /out busybox-static
