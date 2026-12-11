@@ -49,6 +49,9 @@ jobs:
             --boot-image "$RUNNER_TEMP/pmos-deploy/boot.img" \
             --manifest "$RUNNER_TEMP/pmos-build-diagnostics/metadata/boot/boot-image-manifest.json" \
             --output "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz"
+          kernel_sha="$(sha256sum "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz" | awk '{print $1}')"
+          expected_kernel_sha="7988770e5d32674b54c1aae30c7030dad89d5153182ce12f8c7648b08eda7c6e"
+          test "$kernel_sha" = "$expected_kernel_sha"
           cp "$RUNNER_TEMP/pmos-build-diagnostics/metadata/kernel/kernel.config" "$RUNNER_TEMP/pmos-artifact/kernel/kernel.config"
           cp "$RUNNER_TEMP/pmos-build-diagnostics/metadata/kernel/kernel.release" "$RUNNER_TEMP/pmos-artifact/kernel/kernel.release"
           kernel_sha="$(sha256sum "$RUNNER_TEMP/pmos-artifact/kernel/vmlinuz" | awk '{print $1}')"
