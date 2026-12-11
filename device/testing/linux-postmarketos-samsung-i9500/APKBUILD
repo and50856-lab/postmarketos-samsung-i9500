@@ -171,6 +171,13 @@ prepare() {
 }
 
 build() {
+	# The pinned Linux 3.4.113 scripts/mkcompile_h supports all four
+	# KBUILD_BUILD_* overrides. Use the pinned source commit timestamp so
+	# UTS_VERSION and /proc/version do not vary between CI runner dates.
+	export KBUILD_BUILD_VERSION=1
+	export KBUILD_BUILD_TIMESTAMP="2026-09-17 21:20:22 UTC"
+	export KBUILD_BUILD_USER=pmos
+	export KBUILD_BUILD_HOST=ci
 	unset LDFLAGS
 	# The vendor Makefile sets -Werror and -Werror=bool-compare. The
 	# specific bool-compare override is required because GCC gives it priority
@@ -187,6 +194,21 @@ build() {
 			stat -c "kernel component: %n = %s bytes" "$image"
 		fi
 	done
+
+	# Verify a clean, uncached rebuild produces the exact same zImage.
+	first_zimage_sha256="$(sha256sum "$_out/arch/arm/boot/zImage" | awk '{print $1}')"
+	echo "Rebuilding kernel from clean output directory (ccache disabled)"
+	make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" clean
+	CCACHE_DISABLE=1 make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" \
+		KCFLAGS="-Wno-error -Wno-error=bool-compare" -j"${JOBS:-2}" zImage modules
+	second_zimage_sha256="$(sha256sum "$_out/arch/arm/boot/zImage" | awk '{print $1}')"
+	if [ "$first_zimage_sha256" != "$second_zimage_sha256" ]; then
+		echo "ERROR: kernel zImage is not reproducible"
+		echo "First build:  $first_zimage_sha256"
+		echo "Clean rebuild: $second_zimage_sha256"
+		return 1
+	fi
+	echo "PASS: clean uncached kernel rebuild SHA-256 matches: $second_zimage_sha256"
 }
 
 package() {
