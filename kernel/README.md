@@ -20,18 +20,26 @@ VT console, framebuffer console and embedded kernel config support while
 retaining the vendor Exynos5410 board configuration. It also enables the FUSE
 module required by the KIO-FUSE desktop package.
 
-The latest complete pmbootstrap validation is [run #224](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47780308855),
-artifact #16042493471. It built the ARMv7 zImage used by both 6,363,136-byte
-Android legacy boot images. The build is Nura edge UI-none, not a Plasma image.
+The latest full Plasma kernel artifact is from build
+[#272](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728858668),
+commit `21b2c86a03d4fee621d80d284220d9c31955b3bc`. Its Linux 3.4.113 ARMv7
+kernel is 4,140,840 bytes with SHA-256
+`60817a45814fa97ff4399947f071538a7ea8d8e21df5a1bf247b81b995cbeb4c`.
+The enclosing Android legacy boot image is 6,977,536 bytes (2048-byte pages)
+and leaves 1,411,072 bytes against the observed 8 MiB BOOT partition.
+This is packaging evidence, not a successful handset boot.
 
-[Kernel source audit #228](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/47782388986)
-passed against the immutable source revision but was audit-only and produced
-no new kernel or boot artifact.
+Kernel source audit [#372](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48730202477)
+passed against the pinned source revision. It is audit-only and produced no
+new kernel or boot artifact.
 
-The historical diagnostic image #24 passed static header/payload/hash checks,
-but its physical attempt caused a reboot loop. The current standalone
-diagnostic builder's XZ/GZ filename mismatch has been corrected; a fresh
-workflow run is required to validate the corrected bundle.
+Diagnostic [#70](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48737342359)
+passed static CI using the exact #272 kernel. Its boot image is 5,251,072
+bytes with SHA-256
+`daab026cf08627a696e0bc6bb3c46f72999d10fdfcec8ae9e0c89f31c39aa5d6`.
+The initramfs runs BusyBox's `--install -s /bin` before the first external
+applet call. The artifact's kernel, ramdisk and boot-image hashes were
+independently checked. This does not establish physical bootability.
 
 ## Important limits
 
@@ -49,12 +57,13 @@ workflow run is required to validate the corrected bundle.
 
 ## Current CI
 
-- Full no-UI pmbootstrap validation #224: passed; artifact #16042493471.
-- Kernel source audit #228: passed; audit-only, no new artifact.
-- Historical diagnostic image #24: static packaging passed, physical attempt
-  reboot-looped.
-- Updated XZ diagnostic bundle: filename references corrected; fresh
-  workflow validation pending.
+- Full KDE Plasma Desktop X11 build #272: passed; exact production kernel
+  SHA-256 is recorded above.
+- Kernel source audit #372: passed; audit-only, no new kernel artifact.
+- Diagnostic #70: passed; exact #272 kernel and runtime BusyBox applet
+  installation statically verified.
+- Diagnostic #69: superseded; it used the older #271 kernel.
+- No diagnostic or production image has a confirmed successful handset boot.
 
 See [Readme.txt](../Readme.txt) for the chronological handoff and
 [the 2026-12-07 audit report](../docs/audit-2026-12-07.md) for the full

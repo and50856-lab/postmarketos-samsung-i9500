@@ -4,7 +4,7 @@
 **Active branch:** `release/firstboot-clean-artifact`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-> **EXPERIMENTAL — NOT BOOT-TESTED — DO NOT INSTALL YET.** The latest full KDE Plasma Desktop X11 + single-ZIP TWRP installer build is [#271](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48617206747) (commit `e02c56fe61a881e8bdeb4bd4c3c762a8951dae54`); its build and packaging job completed successfully. The exact TWRP 3.1.1-0 runtime command set and installer execution have not been tested on the handset. No successful postmarketOS boot on the physical GT-I9500 is confirmed.
+> **EXPERIMENTAL — NOT BOOT-TESTED — DO NOT INSTALL YET.** The latest full KDE Plasma Desktop X11 + single-ZIP TWRP installer build is [#272](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728858668) (commit `21b2c86a03d4fee621d80d284220d9c31955b3bc`); all 25 job steps completed successfully and three artifacts were uploaded. Diagnostic #70 also passed static CI using the exact #272 kernel, but neither image has been boot-tested on the handset. TWRP 3.1.1-0 command compatibility, installer execution, restore procedure and physical postmarketOS boot remain unverified.
 
 ## 1. Project target
 
@@ -21,35 +21,50 @@ This is the Exynos GT-I9500, not the Snapdragon GT-I9505.
 ## 2. Latest known CI milestones
 
 The latest full KDE Plasma Desktop X11 build and TWRP Recovery installer is
-**[#271](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48617206747)**,
-commit `e02c56fe61a881e8bdeb4bd4c3c762a8951dae54`. The workflow completed
-successfully; the kernel, rootfs, initramfs and classic-ZIP installer were
-built and the three artifacts were uploaded. This is a successful CI build,
-not a handset installation or boot test.
+**[#272](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728858668)**,
+commit `21b2c86a03d4fee621d80d284220d9c31955b3bc`. All 25 job steps passed;
+the kernel, rootfs, initramfs and classic-ZIP installer were built and three
+artifacts uploaded. This is CI/build evidence, not a handset installation or
+boot test.
 
-#271 includes the 4 KiB BOOT read-back path from #269 and the direct ext
-superblock checks that replaced the installer’s dependency on `blkid`.
-The exact TWRP 3.1.1-0 behavior of `tr`, `od`, `head`, `df` and the other
-recovery commands is still unverified on the handset.
+The production kernel extracted from #272 is 4,140,840 bytes with SHA-256
+`60817a45814fa97ff4399947f071538a7ea8d8e21df5a1bf247b81b995cbeb4c`.
+Its Android legacy boot image is 6,977,536 bytes, leaving 1,411,072 bytes
+against the observed 8 MiB BOOT partition. Size fit does not prove bootloader
+compatibility.
+
+Diagnostic [#70](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48737342359)
+passed all 10 main CI steps and was built from the exact #272 kernel. Its
+standalone diagnostic boot image is 5,251,072 bytes; SHA-256
+`daab026cf08627a696e0bc6bb3c46f72999d10fdfcec8ae9e0c89f31c39aa5d6`.
+The initramfs runs `/bin/busybox.static --install -s /bin` before its first
+external applet call. Independent archive inspection confirmed that the CPIO
+contains no pre-created subset of applet links, required applets are compiled
+into the static BusyBox binary, and all manifest payload hashes match. This
+remains static packaging verification only.
 
 | Run | Purpose | Recorded result |
 |---|---|---|
-| [#271](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48617206747) | Full KDE Plasma Desktop X11 build + single-ZIP TWRP installer | Success; build, rootfs, kernel, initramfs and installer packaging steps passed; three artifacts uploaded |
+| [#272](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728858668) | Full KDE Plasma Desktop X11 build + single-ZIP TWRP installer | Success; all 25 job steps passed; three artifacts uploaded |
+| [#70](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48737342359) | Diagnostic image using exact #272 kernel + runtime BusyBox applet installation | Success; all 10 main steps passed; artifact independently inspected |
+| [#69](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48730247120) | Diagnostic image using exact #271 kernel | Success; static checks passed; superseded by #70 because it uses an older kernel |
+| [#372](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48730202477) | Kernel source audit | Success |
+| [#371](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728858737) | Kernel source audit | Success |
+| [#370](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728845280) | Kernel source audit | Success |
 | [#369](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48617207154) | Installer static/syntax audit | Success |
-| [#63](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48616920562) | Standalone diagnostic boot image | Success; XZ CRC32 stream and CPIO validated; uses historical #257 kernel, not #271 kernel |
-| [#66](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48729032747) | Diagnostic image using exact #271 kernel | CI success, but artifact audit found missing BusyBox applet symlinks; do not use; fixed in subsequent source commits and a new run is required |
-| [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013) | Previous full KDE Plasma Desktop X11 build + TWRP installer | Success; superseded by #271 |
-| [#363](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602005219) | Kernel source audit and installer static checks | Success; all 12 steps passed |
-| [#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314) | Previous full KDE Plasma Desktop X11 rootfs + TWRP ZIP | Success; superseded by #269 |
-| [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | Previous full KDE Plasma Desktop X11 image | Success; historical baseline; exact artifact audits #13/#14 passed |
+| [#271](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48617206747) | Previous full KDE Plasma Desktop X11 build + TWRP installer | Success; superseded by #272 |
+| [#66](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48729032747) | Earlier diagnostic image using #271 kernel | Workflow success, but artifact lacked required BusyBox applet links; do not use |
+| [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013) | Previous full KDE Plasma Desktop X11 build + TWRP installer | Success; historical |
+| [#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314) | Previous full KDE Plasma Desktop X11 rootfs + TWRP ZIP | Success; historical |
+| [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | Earlier full KDE Plasma Desktop X11 image | Success; historical baseline; exact artifact audits #13/#14 passed |
 | [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545255507) | Independent exact-artifact audit of #257 | Success; checksum, rootfs/ext4, boot image, initramfs, hooks, dependencies and host loop-root tests passed |
 | [#14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761) | Corrected exact-artifact audit of #257 | Success; repeated checks and corrected the MR 5920 non-empty-fstab guard matcher |
-| [#261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | pmbootstrap validation | Success; separate package/kernel/rootfs/initramfs validation, not another full Plasma image |
+| [#261](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845395) | pmbootstrap validation | Success; separate validation, not another full Plasma image |
 | [#43](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539878031) | USERDATA loop-root integration | Success; host loop-device tests for dynamic sysfs discovery and failure cases |
 | [#67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316) | Device/kernel APKBUILD validation | Success; source checksums including refreshed USERDATA hook SHA-512 |
-| [#330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160) | Kernel source audit | Success |
+| [#330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160) | Earlier kernel source audit | Success |
 
-### Build #269 — historical artifacts (superseded by #271)
+### Build #269 — historical artifacts (superseded by #271 and #272)
 
 All three GitHub Actions artifacts belong to run #269:
 
@@ -104,7 +119,7 @@ has been tested; it is not currently documented as a verified route.
 
 ### Verification limits and current safety state
 
-- #271's build and packaging job passed, and the builder performs ZIP
+- #272's build and packaging job passed, and the builder performs ZIP
   integrity checks, verifies the expected archive entries and matches the
   boot/rootfs checksums against the deployment manifest.
 - The installer static checks validate POSIX shell syntax, Python builder
@@ -124,13 +139,11 @@ has been tested; it is not currently documented as a verified route.
   storage may have changed. The TWRP command-availability dry run and an
   exact-recovery compatibility review are still outstanding. No phone
   partition has been modified by these CI workflows.
-- The standalone diagnostic image from #63 uses kernel SHA-256
-  `35a63dbd5ba49ad3a8083d63387955f9370515b9dbb2a8bdd11a2362fda6b0f0`
-  from full build #257. The production kernel in #271 has SHA-256
-  `7988770e5d32674b54c1aae30c7030dad89d5153182ce12f8c7648b08eda7c6e`.
-  These are different binaries, so a successful #63 diagnostic boot would
-  not validate the #271 production kernel. Resolve this before treating the
-  diagnostic as a go/no-go test for the installer.
+- Diagnostic #70 uses the exact production kernel from full build #272:
+  SHA-256 `60817a45814fa97ff4399947f071538a7ea8d8e21df5a1bf247b81b995cbeb4c`.
+  Diagnostic #69 used the older #271 kernel and is superseded. #70 passed
+  static packaging checks, but neither diagnostic has been boot-tested on
+  the handset; CI success is not proof of physical bootability.
 
 ### Build #268 — exact artifact and TWRP package audit
 
@@ -586,8 +599,9 @@ defconfig, SSP EVDEV, Synaptics touchscreen and safe sensor parser steps.
 Collector check #3 passed its PowerShell parser/safety validation.
 
 #309 is a source audit, not a full Plasma image. The latest full Plasma
-artifact is #257. Exact artifact audit #13 passed for #257; audit #12 passed
-for #254. The #257 audit includes rootfs/checksum inspection, initramfs inspection, dependency/hook
+artifact is #272. Exact artifact audits #13/#14 passed for historical #257;
+audit #12 passed for #254. The newer #272 artifacts have build/packaging
+checks but no independent full rootfs audit or handset test recorded here. The #257 audit includes rootfs/checksum inspection, initramfs inspection, dependency/hook
 provenance and disposable host loop-root tests. None of these CI results
 proves a physical boot.
 
@@ -742,7 +756,7 @@ The deployment artifact excludes the duplicate `rootfs.tar.gz`, separately expor
 
 Expected rootfs destination for the USERDATA loop-root design is `/data/pmos-root.ext4`. This design does not require formatting or repartitioning USERDATA. The build workflow does not flash or write any handset partition.
 
-**Artifact status:** the clean deployment bundle was successfully produced in #269. It is an alternative audit/manual-deployment bundle, not the normal one-ZIP TWRP route. A successful CI build remains static/host validation only: the phone has not yet booted this image, and hardware functionality is not confirmed.
+**Artifact status:** the clean deployment bundle was successfully produced in #272. It is an alternative audit/manual-deployment bundle, not the normal one-ZIP TWRP route. A successful CI build remains static/host validation only: the phone has not yet booted this image, and hardware functionality is not confirmed.
 
 
 ## TWRP Recovery ZIP installer — built; handset validation pending
@@ -762,7 +776,13 @@ The package builder disables ZIP64 and fails if the compressed rootfs payload
 or final ZIP reaches 4 GiB. Static tests check shell syntax and prohibit
 format/wipe/partition-table operations and RECOVERY writes.
 
-Full build and package creation passed in [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013); all 27 build steps completed and the three artifacts are listed in section 2. Installer static/syntax and kernel source checks passed in [#363](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602005219). Source and CI checks are not the same as testing the ZIP inside the handset's exact TWRP 3.1.1-0 build. No phone installation has been performed. The updater prints numbered stages and prominent `!!! ERROR !!!` messages through TWRP's updater UI. It writes a dedicated log to `/tmp/pmos-twrp-install.log` and, when `/data` is mounted, appends a persistent copy at `/data/pmos-twrp-install.log`; TWRP's general `/tmp/recovery.log` is separate. Per-line red coloring is not guaranteed by the standard recovery `ui_print` protocol.
+Full build and package creation passed in [#272](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728858668); all 25 job steps completed and the three artifacts are listed in section 2. Installer static/syntax audit #369 and kernel source audit #372 passed. Diagnostic #70 also passed static CI using the exact #272 kernel. Source and CI checks are not the same as testing the ZIP inside the handset's exact TWRP 3.1.1-0 build. No phone installation has been performed. The updater prints numbered stages and prominent `!!! ERROR !!!` messages through TWRP's updater UI. It writes a dedicated log to `/tmp/pmos-twrp-install.log` and, when `/data` is mounted, appends a persistent copy at `/data/pmos-twrp-install.log`; TWRP's general `/tmp/recovery.log` is separate. Per-line red coloring is not guaranteed by the standard recovery `ui_print` protocol.
 
 
-**Diagnostic artifact #66 is superseded.** Independent inspection of its CPIO archive found that `busybox.static` was present but the applet symlinks used by `/init` (`mount`, `cat`, `grep`, `sed`, `sync`, `mkdir`, `mknod`) were absent because the package was installed with APK scripts disabled. The image therefore cannot execute its intended initramfs workflow. The build script now creates the required symlinks and CI has a dedicated CPIO test; use only a later diagnostic run that passes this test. The #66 kernel provenance and boot-image payload hashes did verify against full build #271, but that does not make #66 usable.
+**Diagnostic #66 is superseded and must not be used.** Its CPIO lacked the
+BusyBox applet links required by `/init`. Diagnostic #69 manually added a
+limited set of links but used the older #271 kernel. The current builder
+instead invokes BusyBox's own `--install -s /bin` at runtime, creating links
+for every compiled applet. Diagnostic #70 passed the dedicated CI test and
+was built from the exact #272 kernel. Its CPIO and payload hashes were also
+independently inspected. It remains unboot-tested.

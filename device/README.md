@@ -12,26 +12,38 @@ Device package: `device/testing/device-samsung-i9500/`, version `0.5-r2`.
 The downstream kernel is exposed by
 `device/testing/linux-postmarketos-samsung-i9500/`.
 
-## Latest known full Plasma artifact
+## Latest full Plasma build — #272 (2026-12-11)
 
-Build [#254](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48512909323)
-completed successfully. Its exact artifact passed independent
-[audit #12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48517276230).
+Build [#272](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728858668)
+completed successfully; all 25 job steps passed and three artifacts were
+uploaded. This is a successful CI build, not a handset installation or boot
+test.
 
-- 1,139 installed packages.
-- Plasma Desktop, Plasma Workspace X11, KWin and Xorg.
-- `startplasma-x11`, `kwin_x11`, `Xorg`, `xrandr`, `xinput`.
-- Xorg fbdev and libinput drivers.
-- Rootfs ext4 image 5,167,382,528 bytes, label `pmOS_root`; host e2fsck clean.
-- Android legacy boot image v0, 6,977,536 bytes, 2048-byte pages.
-- Kernel 4,140,664 bytes; XZ initramfs 2,832,764 bytes.
-- Boot SHA256 `ed5d29fae03959664b981fac6244d6f5136b2c7dda928f23f4be0447ee2318b9`.
+- Android legacy boot image v0: 6,977,536 bytes; page size 2048.
+- Kernel: 4,140,840 bytes; Linux 3.4.113.
+- Kernel SHA256 `60817a45814fa97ff4399947f071538a7ea8d8e21df5a1bf247b81b995cbeb4c`.
+- Boot SHA256 `82b483f90fe528cf5d02f6e9d4b481d662a1f0285b964a03dfc8f63f17fa3896`.
+- BOOT partition capacity 8,388,608 bytes; static image margin 1,411,072 bytes.
+- TWRP installer artifact ID 16495075819; clean deployment artifact ID
+  16495000857; build diagnostics artifact ID 16494078643.
+- The installer artifact contains the inner package
+  `install-gt-i9500-plasma-desktop.zip`. The #272 update-binary blob matches
+  the current branch source. No handset installation/boot test exists.
 
-#258 is pmbootstrap package validation, not another full image build. #64
-validates APKBUILD. #297 is kernel/source audit. #291 is touchscreen source
-ABI audit. #290 is SSP EVDEV audit. Collector check #3 validates PowerShell
-parser/safety behavior; it does not access the phone. Check current Actions
-history before assuming #254 remains the latest full Plasma image.
+## Latest diagnostic — #70
+
+[Diagnostic workflow #70](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48737342359)
+passed all 10 main CI steps and uses the exact #272 kernel. Its boot image is
+5,251,072 bytes, with SHA256
+`daab026cf08627a696e0bc6bb3c46f72999d10fdfcec8ae9e0c89f31c39aa5d6`.
+The diagnostic initramfs creates BusyBox applet links at runtime using
+`/bin/busybox.static --install -s /bin`. The downloaded artifact was
+independently checked: all manifest hashes match, all 54 CPIO entries parse,
+and the required applets are compiled into BusyBox. This is not a physical
+boot test.
+
+Diagnostic #69 used the older #271 kernel and is superseded. Diagnostic #66
+must not be used because its applet links were missing.
 
 ## Fresh One UI 1.1 device audit — 2026-12-10
 
@@ -102,23 +114,12 @@ Source presence does not prove runtime operation.
 
 ## USERDATA rootfs and initramfs
 
-The #254 Android boot command line opts into the device-specific hook with
-`pmos.rootfs=userdata`. The current implementation expects
-`/dev/mmcblk0p21` and `/data/pmos-root.ext4`, mounts USERDATA in initramfs
-and attaches the ext4 image by loop device using label `pmOS_root`.
+The #272 production Android boot command line opts into the device-specific hook with
+`pmos.rootfs=userdata`. The production hook discovers USERDATA dynamically from `/sys/class/block/*/uevent`, requires exactly one `PARTNAME=USERDATA`, reads `DEVNAME`, and verifies `/dev/$DEVNAME` is a block device. It then mounts USERDATA and attaches `/data/pmos-root.ext4` by loop device using label `pmOS_root`.
 
-The exact #254 initramfs contains required utilities, libraries and both
-hooks; hook hashes match APKBUILD source. Host integration tests cover normal
-and failure paths. The actual extracted initramfs contains the MR 5920
-non-empty-fstab guard; audit #12's JSON detector is a false negative caused
-by a narrow matcher. Runtime behavior is not proven.
+The #272 production initramfs and hook have not been independently inspected as a complete exact-artifact audit. Host integration tests cover dynamic discovery, duplicate/missing metadata rejection, loop-root lookup and failure paths; they do not prove handset runtime behavior.
 
-The live USERDATA by-name link currently resolves to p21, and a sysfs
-uevent reports `PARTNAME=USERDATA`. The One UI ramdisk fstab uses the Android
-by-name path and `init.rc` starts `ueventd`; the actual ueventd rules and
-postmarketOS v24.12 initramfs discovery mechanism have not yet been compared.
-The production hook still defaults to literal p21 and dynamic discovery is
-pending. The fresh free-space figure is not permission to stage a rootfs image.
+The separate TWRP installer still verifies the observed `mmcblk0p21` mapping and its `PARTNAME=USERDATA` metadata. It is fail-closed for this known handset layout, not a generic dynamic resolver. The fresh free-space figure is not permission to stage a rootfs image.
 See the detailed chronology in [README](../../README.md#11-detailed-chronology--current-one-ui-verification-2026-12-10).
 
 ## Input, cursor and sensors
@@ -140,12 +141,11 @@ No successful postmarketOS boot is confirmed. Plasma/Xorg, touch, cursor,
 GPU/GLX/EGL, audio, Wi-Fi, Bluetooth, sensors, charging, thermal and
 suspend/resume have not been runtime-tested.
 
-1. Inspect latest Actions runs and determine whether a full Plasma artifact
-   newer than #254 exists.
-2. Inspect the exact newest full artifact and logs.
-3. Review dynamic USERDATA discovery and current kernel/boot handoff assumptions.
-4. Verify a One UI-matched restore procedure using the saved backups.
-5. Only then discuss a controlled boot test.
+1. Perform a read-only TWRP 3.1.1-0 command-availability and recovery compatibility dry run.
+2. Verify a One UI-matched restore procedure using the saved backups; no restore has been tested.
+3. Review bootloader handoff assumptions against the saved One UI BOOT image.
+4. Only then discuss a controlled diagnostic boot using #70.
+5. After a minimal boot, test display, touch, cursor, Plasma, GPU, sensors, keyboard/touchkeys, audio, networking and power separately.
 
 **Never flash, format, repartition, erase or write a handset partition without
 separate explicit user approval.** The backups are verified copies, not a
