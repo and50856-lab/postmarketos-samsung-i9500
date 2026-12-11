@@ -145,11 +145,7 @@ See the detailed chronology in [README](../../README.md#11-detailed-chronology--
 
 ## Safety and next steps
 
-Read-only recovery probe: `scripts/check-twrp-compat.sh`. Run it from the
-TWRP 3.1.1-0 **Terminal**; do not assume ADB is available in recovery. It
-checks required command names, root identity, the recorded BOOT mapping and
-size, USERDATA `PARTNAME`/`DEVNAME`, and the existing `/data` mount/free
-space. It performs no mount or block-device write. A nonzero exit means a
+Read-only recovery probe: the small diagnostic Recovery ZIP was executed successfully through TWRP 3.1.1-0 **ADB Sideload** on the physical phone. The standalone `scripts/check-twrp-compat.sh` is also available for the TWRP Terminal. Normal ADB shell access is not assumed. The probe checks recovery identity, root UID, BOOT mapping/size, USERDATA `PARTNAME`/`DEVNAME`, and the existing `/data` mount/free space. It performs no mount or block-device write. A nonzero exit means a
 required command or checked safety invariant failed; even exit 0 is only a
 preflight report, not permission to install or proof that installer commands
 behave correctly.
@@ -158,7 +154,7 @@ No successful postmarketOS boot is confirmed. Plasma/Xorg, touch, cursor,
 GPU/GLX/EGL, audio, Wi-Fi, Bluetooth, sensors, charging, thermal and
 suspend/resume have not been runtime-tested.
 
-1. Run the read-only TWRP 3.1.1-0 compatibility probe from the TWRP terminal; do not assume ADB is available in recovery.
+1. The small read-only TWRP probe has passed through ADB Sideload; separately test the full production ZIP transfer/extraction before considering installation.
 2. Verify a One UI-matched restore procedure using the saved backups; no restore has been tested.
 3. Review bootloader handoff assumptions against the saved One UI BOOT image.
 4. Build a diagnostic image from the exact kernel of the final successful reproducibility-checked build before considering a controlled diagnostic boot.
