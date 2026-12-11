@@ -890,7 +890,7 @@ A comparison of #275 and #276 found identical kernel config SHA-256 and the same
 
 The main Plasma workflow now excludes markdown-only changes from its push path filter, preventing README edits from starting or cancelling full builds. Explicit workflow_dispatch remains available.
 
-The production TWRP installer is still **NOT APPROVED FOR INSTALLATION**: its update-binary still calls awk, which the physical TWRP probe found unavailable. Alpine v3.21 provides an ARMv7 busybox-static package with the needed applets, but it has not yet been embedded or tested on this handset. A small read-only BusyBox compatibility ZIP must pass first.
+The production TWRP installer is still **NOT APPROVED FOR INSTALLATION**: its update-binary still calls awk, which the physical TWRP probe found unavailable. Alpine v3.21 provides an ARMv7 busybox-static package with the needed applets, but it has not yet been embedded or tested on this handset. The earlier physical probe did not test whether TWRP's own `busybox` binary can run `busybox awk`; test that first. Only if the existing applet is missing or unsuitable should a small read-only ZIP test the bundled Alpine static binary.
 
 The static kernel audit confirms the GT-I9500 Synaptics direct-touch driver and SSP sensor-hub source. The SSP accelerometer exposes legacy EV_REL/sysfs, not IIO; CONFIG_IIO is absent while iio-sensor-proxy is installed. Automatic rotation through iio-sensor-proxy therefore remains unresolved. Cursor visibility, touch-to-pointer behavior, Xorg fbdev mode and all sensor values remain handset runtime tests.
 
