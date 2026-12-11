@@ -55,10 +55,16 @@ not a handset installation or boot test.
 - The kernel binary SHA differs from #272 although the exported kernel
   configuration hash is unchanged. The cause has not yet been established;
   do not treat #70 as a matching diagnostic for #275.
-- The mkinitfs log contains the warning
-  `addSymlink: failed to get symlink target for: /sbin`; a depmod warning
-  about `modules.builtin.modinfo` was also logged. The build continued and
-  passed, but both warnings remain open for review.
+- The `/sbin` warning is explained by the mkinitfs 2.6.1 merged-/usr archive
+  code: it unconditionally attempts `addSymlink("/sbin")` when merged-/usr is
+  detected. This port deliberately keeps `/sbin` as a real directory, so
+  `readlink` fails for that path and mkinitfs logs the warning; initramfs
+  generation continues. This explains the warning, but an independent CPIO
+  audit should still assert the expected `/sbin` entries.
+- depmod also warns that `modules.builtin.modinfo` is absent for this old
+  3.4.113 kernel. The warning did not stop package installation; the build
+  later checked the kernel module tree and `modules.dep`. Keep the warning
+  recorded until the exact rootfs artifact is independently inspected.
 - The #275 diagnostics and complete job log were inspected. The large
   deployment and installer archives were not independently downloaded and
   unpacked in this review; their builder-side validations and recorded digests
