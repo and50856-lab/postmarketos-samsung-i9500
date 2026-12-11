@@ -57,6 +57,14 @@ install -D -m 0644 "$KERNEL_ARTIFACT_DIR/vmlinuz" "$OUTPUT_DIR/zImage"
 install -D -m 0644 "$KERNEL_ARTIFACT_DIR/kernel.config" "$ROOT/etc/kernel.config"
 install -D -m 0644 "$KERNEL_ARTIFACT_DIR/kernel.release" "$ROOT/etc/kernel.release"
 
+# The static BusyBox package is installed with APK scripts disabled, so its
+# applet symlinks are not created automatically. /init calls these applets by
+# name; provide explicit links inside the initramfs rather than relying on PATH
+# or package post-install hooks.
+for applet in cat grep mkdir mount mknod sed sync; do
+  ln -s busybox.static "$ROOT/bin/$applet"
+done
+
 mkdir -p "$ROOT/dev" "$ROOT/proc" "$ROOT/sys" "$ROOT/run" "$ROOT/tmp" "$ROOT/etc"
 chmod 0755 "$ROOT" "$ROOT/dev" "$ROOT/proc" "$ROOT/sys" "$ROOT/run"
 chmod 1777 "$ROOT/tmp"
