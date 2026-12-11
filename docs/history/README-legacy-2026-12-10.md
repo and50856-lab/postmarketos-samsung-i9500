@@ -105,12 +105,16 @@ untested.
 - Full Plasma #253 passed checksum, ext4, embedded boot-payload and rootfs input/graphics file audits. Those static checks do not establish a successful physical boot or fix any remaining root/boot-flow runtime issue.
 - No successful postmarketOS boot on the physical GT-I9500 is confirmed. Earlier experimental images caused boot loops. At that time, restoring the LineageOS-era BOOT backup restored the previous Android setup; that backup is not a verified recovery image for the current One UI 1.1 firmware.
 - Diagnostic images #54 and #57 passed static packaging only; neither has been
-  physically boot-tested. They are **untested**, not proven unbootable. The
-  proposed CRC64 explanation is not supported by the exact source revisions:
-  at #54 commit, line 204 of `scripts/build-debug-initramfs.sh` greps the
-  generated file list for `init`; at #57 commit, line 204 creates the CPIO/XZ
-  stream. Neither line performs CRC64. Do not label those images unbootable
-  on that basis.
+  physically boot-tested. They are **untested**, not proven unbootable.
+  Later inspection of the #54 artifact identified XZ Check ID 4 (CRC64) in
+  the old diagnostic payload; the historical builder relied on xz's default
+  check. This was a packaging compatibility issue for the Linux 3.4 XZ
+  Embedded decoder, not proof that the image was physically unbootable.
+  The current builder explicitly uses `xz --check=crc32 -9e`, asserts
+  Check ID 1, and has an independent regression test
+  (`tests/test-diagnostic-xz-crc32.py`). Diagnostic #70 passed the corrected
+  static checks with the exact #272 kernel. A fresh diagnostic built from
+  the exact #275 kernel is still needed.
 - No current CI run has written, formatted or flashed a phone partition. Do not flash any artifact from this repository.
 
 ### Next steps
