@@ -861,7 +861,7 @@ Proceed in this order, without flashing or writing to phone partitions:
 1. Inspect the exact latest production installer ZIP and its source from the active release branch; verify the archive members, updater protocol, shell syntax and extraction/decompression tools.
 2. Audit every installer command against the actual TWRP 3.1.1-0 environment. The probe's command list is not a complete installer command-availability test.
 3. Verify all safety guards and paths: exact GT-I9500 identity, BOOT p9 only, USERDATA p21/rootfs destination, free-space threshold, refusal to overwrite existing files, BOOT backup, read-back verification and rollback behavior. Confirm there are no USERDATA format/wipe, RECOVERY, partition-table or microSD writes.
-4. **CRC32 compatibility is already implemented and statically tested.** `scripts/build-debug-initramfs.sh` explicitly creates the diagnostic XZ stream with `xz --check=crc32 -9e`, checks XZ Check ID `1`, and validates the decompressed CPIO. `tests/test-diagnostic-xz-crc32.py` independently enforces the same format. Diagnostic #70 passed static checks using the exact #272 kernel, but #275 has a different kernel binary; the remaining diagnostic task is to build and inspect a CRC32 diagnostic image from the exact #275 kernel.
+4. **CRC32 compatibility is already implemented and statically tested.** `scripts/build-debug-initramfs.sh` explicitly creates the diagnostic XZ stream with `xz --check=crc32 -9e`, checks XZ Check ID `1`, and validates the decompressed CPIO. `tests/test-diagnostic-xz-crc32.py` independently enforces the same format. Diagnostic #70 passed static checks using the exact #272 kernel. The #275 and #276 builds then produced different zImage hashes despite identical kernel source and config. The kernel APKBUILD now pins the supported KBUILD_BUILD_* metadata and requires a clean uncached rebuild to reproduce the same zImage SHA-256. Build a new diagnostic image from the exact kernel of the final successful reproducibility-checked build; do not reuse #70 or assume #275/#276 match.
 5. Review the complete installer and diagnostic artifacts independently, then prepare a clearly documented go/no-go checklist. Only after all static and recovery-runtime checks pass should a separate, explicit decision be made about the first installation attempt.
 
 **Current state:** read-only TWRP compatibility probe passed on the physical GT-I9500. No postmarketOS installation or first boot has occurred; no handset partition was changed by this probe.
@@ -880,3 +880,18 @@ Next action is to inspect the exact recovery BusyBox applet set and either use a
 The successful ADB Sideload test applies only to the small read-only diagnostic ZIP. It confirms that this TWRP build can receive and execute that diagnostic package through sideload; it does **not** validate transfer/extraction of the multi-gigabyte production installer ZIP or its installation logic.
 
 **Safety status remains unchanged:** no production installer was run, no handset partition was written, and the production installer remains **NOT APPROVED FOR INSTALLATION**.
+
+
+### Build #276 and follow-up reproducibility audit — 2026-12-11
+
+Build #276 completed successfully and published the clean deployment and TWRP installer artifacts. Its legacy Android BOOT image is 6,979,584 bytes of the 8,388,608-byte BOOT partition (1,409,024 bytes spare). The ext4 rootfs is 5,167,382,528 bytes (4.8125 GiB). The physical TWRP probe reported 6,723,040 KiB free on /data, which leaves approximately 1.60 GiB after placing that rootfs image. These figures establish capacity only, not successful installation or boot.
+
+A comparison of #275 and #276 found identical kernel config SHA-256 and the same pinned Linux 3.4.113 source/toolchain, but different zImage SHA-256 values. The kernel APKBUILD now fixes KBUILD_BUILD_VERSION, KBUILD_BUILD_TIMESTAMP (the pinned source commit date), KBUILD_BUILD_USER and KBUILD_BUILD_HOST, then performs a clean uncached rebuild and fails unless both zImage hashes match. The next full build is the validation of that check.
+
+The main Plasma workflow now excludes markdown-only changes from its push path filter, preventing README edits from starting or cancelling full builds. Explicit workflow_dispatch remains available.
+
+The production TWRP installer is still **NOT APPROVED FOR INSTALLATION**: its update-binary still calls awk, which the physical TWRP probe found unavailable. Alpine v3.21 provides an ARMv7 busybox-static package with the needed applets, but it has not yet been embedded or tested on this handset. A small read-only BusyBox compatibility ZIP must pass first.
+
+The static kernel audit confirms the GT-I9500 Synaptics direct-touch driver and SSP sensor-hub source. The SSP accelerometer exposes legacy EV_REL/sysfs, not IIO; CONFIG_IIO is absent while iio-sensor-proxy is installed. Automatic rotation through iio-sensor-proxy therefore remains unresolved. Cursor visibility, touch-to-pointer behavior, Xorg fbdev mode and all sensor values remain handset runtime tests.
+
+**No production installer has been run and no handset partition has been modified.** The #276 manifest explicitly marks the boot image packaging-only and not boot-tested.
