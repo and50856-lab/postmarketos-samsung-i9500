@@ -1,10 +1,10 @@
 # postmarketOS on Samsung Galaxy S4 GT-I9500
 
-**Project status: experimental bring-up — updated 2026-12-10**  
+**Project status: experimental bring-up — updated 2026-12-11**  
 **Active branch:** `release/firstboot-clean-artifact`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-> **EXPERIMENTAL — NOT BOOT-TESTED — DO NOT INSTALL YET.** Full KDE Plasma Desktop X11 build and the single-ZIP TWRP Recovery installer completed successfully in [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013). All 27 build steps passed and three artifacts were uploaded. The TWRP package is prepared, but its execution has not yet been tested on the handset's TWRP 3.1.1-0, and no successful postmarketOS boot on the physical GT-I9500 is confirmed.
+> **EXPERIMENTAL — NOT BOOT-TESTED — DO NOT INSTALL YET.** The latest full KDE Plasma Desktop X11 + single-ZIP TWRP installer build is [#271](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48617206747) (commit `e02c56fe61a881e8bdeb4bd4c3c762a8951dae54`); its build and packaging job completed successfully. The exact TWRP 3.1.1-0 runtime command set and installer execution have not been tested on the handset. No successful postmarketOS boot on the physical GT-I9500 is confirmed.
 
 ## 1. Project target
 
@@ -21,20 +21,23 @@ This is the Exynos GT-I9500, not the Snapdragon GT-I9505.
 ## 2. Latest known CI milestones
 
 The latest full KDE Plasma Desktop X11 build and TWRP Recovery installer is
-**[#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013)**,
-commit `53ecea3eb5a09a142a63ac3b97d24dc499d4530f`. The full build completed
-successfully: all 27 build steps passed, including the ARMv7 kernel, rootfs,
-initramfs, classic-ZIP TWRP installer, diagnostics and all three artifact
-uploads.
+**[#271](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48617206747)**,
+commit `e02c56fe61a881e8bdeb4bd4c3c762a8951dae54`. The workflow completed
+successfully; the kernel, rootfs, initramfs and classic-ZIP installer were
+built and the three artifacts were uploaded. This is a successful CI build,
+not a handset installation or boot test.
 
-The #269 change over #268 replaces the installer's byte-at-a-time BOOT
-read-back (`dd bs=1`) with 4 KiB block reads. The installer checks the
-read-back byte count before comparing SHA-256. This is a performance and
-verification-path correction; #268 was also a successful build.
+#271 includes the 4 KiB BOOT read-back path from #269 and the direct ext
+superblock checks that replaced the installer’s dependency on `blkid`.
+The exact TWRP 3.1.1-0 behavior of `tr`, `od`, `head`, `df` and the other
+recovery commands is still unverified on the handset.
 
 | Run | Purpose | Recorded result |
 |---|---|---|
-| [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013) | Full KDE Plasma Desktop X11 build + single-ZIP TWRP installer | Success; all 27 build steps passed; three artifacts uploaded |
+| [#271](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48617206747) | Full KDE Plasma Desktop X11 build + single-ZIP TWRP installer | Success; build, rootfs, kernel, initramfs and installer packaging steps passed; three artifacts uploaded |
+| [#369](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48617207154) | Installer static/syntax audit | Success |
+| [#63](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48616920562) | Standalone diagnostic boot image | Success; XZ CRC32 stream and CPIO validated; uses historical #257 kernel, not #271 kernel |
+| [#269](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602006013) | Previous full KDE Plasma Desktop X11 build + TWRP installer | Success; superseded by #271 |
 | [#363](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48602005219) | Kernel source audit and installer static checks | Success; all 12 steps passed |
 | [#268](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48576473314) | Previous full KDE Plasma Desktop X11 rootfs + TWRP ZIP | Success; superseded by #269 |
 | [#257](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845213) | Previous full KDE Plasma Desktop X11 image | Success; historical baseline; exact artifact audits #13/#14 passed |
@@ -45,7 +48,7 @@ verification-path correction; #268 was also a successful build.
 | [#67](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845316) | Device/kernel APKBUILD validation | Success; source checksums including refreshed USERDATA hook SHA-512 |
 | [#330](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48539845160) | Kernel source audit | Success |
 
-### Build #269 — current artifacts
+### Build #269 — historical artifacts (superseded by #271)
 
 All three GitHub Actions artifacts belong to run #269:
 
@@ -100,7 +103,7 @@ has been tested; it is not currently documented as a verified route.
 
 ### Verification limits and current safety state
 
-- #269's build and packaging jobs passed, and the builder performs ZIP
+- #271's build and packaging job passed, and the builder performs ZIP
   integrity checks, verifies the expected archive entries and matches the
   boot/rootfs checksums against the deployment manifest.
 - The installer static checks validate POSIX shell syntax, Python builder
@@ -115,9 +118,18 @@ has been tested; it is not currently documented as a verified route.
 - The first-login account is `user` with temporary password `147147`;
   change it immediately after first login. This is not a graphical first-boot
   wizard.
-- Do not install until the pre-existing USERDATA rootfs situation is resolved
-  safely and the installer/TWRP runtime checks are complete. No phone
+- The last documented live One UI audit found no `/data/pmos-root.ext4`, but
+  recheck this read-only immediately before any installation because handset
+  storage may have changed. The TWRP command-availability dry run and an
+  exact-recovery compatibility review are still outstanding. No phone
   partition has been modified by these CI workflows.
+- The standalone diagnostic image from #63 uses kernel SHA-256
+  `35a63dbd5ba49ad3a8083d63387955f9370515b9dbb2a8bdd11a2362fda6b0f0`
+  from full build #257. The production kernel in #271 has SHA-256
+  `7988770e5d32674b54c1aae30c7030dad89d5153182ce12f8c7648b08eda7c6e`.
+  These are different binaries, so a successful #63 diagnostic boot would
+  not validate the #271 production kernel. Resolve this before treating the
+  diagnostic as a go/no-go test for the installer.
 
 ### Build #268 — exact artifact and TWRP package audit
 
