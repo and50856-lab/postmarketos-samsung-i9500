@@ -12,28 +12,32 @@ Device package: `device/testing/device-samsung-i9500/`, version `0.5-r2`.
 The downstream kernel is exposed by
 `device/testing/linux-postmarketos-samsung-i9500/`.
 
-## Latest full Plasma build — #272 (2026-12-11)
+## Latest full Plasma build — #275 (2026-12-11)
 
-Build [#272](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48728858668)
-completed successfully; all 25 job steps passed and three artifacts were
-uploaded. This is a successful CI build, not a handset installation or boot
-test.
+Build [#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013) completed successfully; all 28 job steps passed and
+three artifacts were uploaded. Commit:
+`78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`.
 
 - Android legacy boot image v0: 6,977,536 bytes; page size 2048.
-- Kernel: 4,140,840 bytes; Linux 3.4.113.
-- Kernel SHA256 `60817a45814fa97ff4399947f071538a7ea8d8e21df5a1bf247b81b995cbeb4c`.
-- Boot SHA256 `82b483f90fe528cf5d02f6e9d4b481d662a1f0285b964a03dfc8f63f17fa3896`.
+- Kernel: 4,140,752 bytes; Linux 3.4.113.
+- Kernel SHA256 `c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f`.
+- Boot SHA256 `bfd62542163f599a1481ee8573bf0870a73537519098152a9e37463a015a5459`.
 - BOOT partition capacity 8,388,608 bytes; static image margin 1,411,072 bytes.
-- TWRP installer artifact ID 16495075819; clean deployment artifact ID
-  16495000857; build diagnostics artifact ID 16494078643.
-- The installer artifact contains the inner package
-  `install-gt-i9500-plasma-desktop.zip`. The #272 update-binary blob matches
-  the current branch source. No handset installation/boot test exists.
+- Rootfs ext4: 5,167,382,528 bytes; label `pmOS_root`;
+  SHA256 `a385bf45551c7e26d0f8da3f9f030d343874df925a98cad4617c9822cf4d535c`.
+- TWRP installer artifact ID 16498791819; clean deployment artifact ID
+  16498547222; build diagnostics artifact ID 16498452358.
+- Builder-side ext4, classic ZIP, gzip and manifest checks passed. The large
+  deployment and installer archives have not yet been independently unpacked.
+- The kernel binary hash differs from #272 despite an unchanged exported
+  kernel.config hash; cause is unknown. The mkinitfs /sbin symlink warning and
+  depmod modules.builtin.modinfo warning remain under review.
+- CI success is not a handset installation or boot test.
 
 ## Latest diagnostic — #70
 
 [Diagnostic workflow #70](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48737342359)
-passed all 10 main CI steps and uses the exact #272 kernel. Its boot image is
+passed all 10 main CI steps and uses the exact #272 kernel. It is not matched to #275, whose kernel binary hash differs. Its boot image is
 5,251,072 bytes, with SHA256
 `daab026cf08627a696e0bc6bb3c46f72999d10fdfcec8ae9e0c89f31c39aa5d6`.
 The diagnostic initramfs creates BusyBox applet links at runtime using
@@ -74,7 +78,7 @@ at /data. df -h: 8.8G total, 2.1G used, 6.6G available. df -k:
 9,232,584 total 1K blocks, 2,277,288 used, 6,955,296 available.
 `/data/pmos-root.ext4` did not exist.
 
-The #254 rootfs is 5,167,382,528 bytes (~4.81 GiB), so it fits the reported
+The #275 rootfs is 5,167,382,528 bytes (~4.81 GiB), so it fits the reported
 free space arithmetically with roughly 1.8 GiB remaining. This is not proof
 of safe staging or Android coexistence. No image has been copied to USERDATA.
 
@@ -114,10 +118,10 @@ Source presence does not prove runtime operation.
 
 ## USERDATA rootfs and initramfs
 
-The #272 production Android boot command line opts into the device-specific hook with
+The #275 production Android boot command line opts into the device-specific hook with
 `pmos.rootfs=userdata`. The production hook discovers USERDATA dynamically from `/sys/class/block/*/uevent`, requires exactly one `PARTNAME=USERDATA`, reads `DEVNAME`, and verifies `/dev/$DEVNAME` is a block device. It then mounts USERDATA and attaches `/data/pmos-root.ext4` by loop device using label `pmOS_root`.
 
-The #272 production initramfs and hook have not been independently inspected as a complete exact-artifact audit. Host integration tests cover dynamic discovery, duplicate/missing metadata rejection, loop-root lookup and failure paths; they do not prove handset runtime behavior.
+The #275 production initramfs and hook have not been independently inspected as a complete exact-artifact audit. Host integration tests cover dynamic discovery, duplicate/missing metadata rejection, loop-root lookup and failure paths; they do not prove handset runtime behavior.
 
 The separate TWRP installer still verifies the observed `mmcblk0p21` mapping and its `PARTNAME=USERDATA` metadata. It is fail-closed for this known handset layout, not a generic dynamic resolver. The fresh free-space figure is not permission to stage a rootfs image.
 See the detailed chronology in [README](../../README.md#11-detailed-chronology--current-one-ui-verification-2026-12-10).
@@ -141,10 +145,10 @@ No successful postmarketOS boot is confirmed. Plasma/Xorg, touch, cursor,
 GPU/GLX/EGL, audio, Wi-Fi, Bluetooth, sensors, charging, thermal and
 suspend/resume have not been runtime-tested.
 
-1. Perform a read-only TWRP 3.1.1-0 command-availability and recovery compatibility dry run.
+1. Run the read-only TWRP 3.1.1-0 compatibility probe from the TWRP terminal; do not assume ADB is available in recovery.
 2. Verify a One UI-matched restore procedure using the saved backups; no restore has been tested.
 3. Review bootloader handoff assumptions against the saved One UI BOOT image.
-4. Only then discuss a controlled diagnostic boot using #70.
+4. Build a diagnostic image from the exact #275 kernel before considering a controlled diagnostic boot.
 5. After a minimal boot, test display, touch, cursor, Plasma, GPU, sensors, keyboard/touchkeys, audio, networking and power separately.
 
 **Never flash, format, repartition, erase or write a handset partition without
