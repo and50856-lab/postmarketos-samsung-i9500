@@ -161,9 +161,16 @@ suspend/resume have not been runtime-tested.
 1. Run the read-only TWRP 3.1.1-0 compatibility probe from the TWRP terminal; do not assume ADB is available in recovery.
 2. Verify a One UI-matched restore procedure using the saved backups; no restore has been tested.
 3. Review bootloader handoff assumptions against the saved One UI BOOT image.
-4. Build a diagnostic image from the exact #275 kernel before considering a controlled diagnostic boot.
+4. Build a diagnostic image from the exact kernel of the final successful reproducibility-checked build before considering a controlled diagnostic boot.
 5. After a minimal boot, test display, touch, cursor, Plasma, GPU, sensors, keyboard/touchkeys, audio, networking and power separately.
 
 **Never flash, format, repartition, erase or write a handset partition without
 separate explicit user approval.** The backups are verified copies, not a
 proven restore procedure. No artifact is authorized for flashing.
+
+
+## Build #276 input and sensor audit — 2026-12-11
+
+The #276 rootfs installation log confirms Xorg, `xf86-video-fbdev`, `xf86-input-libinput`, `libinput`, `xinput` and `xrandr` are installed. The kernel source audit confirms Synaptics direct multitouch input and the SSP sensor-hub event/sysfs wiring. This is static evidence only: the touchscreen is `INPUT_PROP_DIRECT`, not a relative mouse, so Xorg pointer emulation, visible cursor and calibration still need a physical test. The device-specific fbdev configuration remains deferred until `/dev/fb0` and its usable mode are observed.
+
+The SSP accelerometer reports `EV_REL REL_X/REL_Y/REL_Z` and legacy sysfs, not the IIO ABI. `CONFIG_IIO` is absent in the merged kernel config even though `iio-sensor-proxy` is installed and enabled. Automatic rotation through that service is therefore not implemented by the current build. A kernel IIO adapter or a userspace evdev-to-sensor-proxy bridge remains separate work. Sensor readings, axis orientation and rotation have not been tested on the handset.
