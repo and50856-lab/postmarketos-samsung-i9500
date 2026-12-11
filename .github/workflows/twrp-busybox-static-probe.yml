@@ -34,9 +34,10 @@ jobs:
                 https://dl-cdn.alpinelinux.org/alpine/v3.21/main \
                 https://dl-cdn.alpinelinux.org/alpine/v3.21/community \
                 > /etc/apk/repositories
-              apk --arch armv7 update
-              apk --arch armv7 search -v busybox-static
-              apk --arch armv7 fetch --no-progress --output /out busybox-static
+              ls -la /usr/share/apk/keys/armv7
+              apk --keys-dir /usr/share/apk/keys/armv7 --arch armv7 update
+              apk --keys-dir /usr/share/apk/keys/armv7 --arch armv7 search -v busybox-static
+              apk --keys-dir /usr/share/apk/keys/armv7 --arch armv7 fetch --no-progress --output /out busybox-static
               ls -l /out
             '
 
