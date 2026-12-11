@@ -43,14 +43,11 @@ CI fails if either limit is exceeded.
 
 ## Read-only TWRP compatibility check
 
-Before considering installation, run `scripts/check-twrp-compat.sh` from
-the TWRP terminal or a root ADB shell while the phone is in its existing
-TWRP 3.1.1-0 recovery. If using ADB, transfer the script to recovery's
-temporary `/tmp` filesystem and invoke it with `sh`; do not place it on
-USERDATA. The script only queries command availability, Android properties,
-sysfs metadata, block-device size, mount state and free space. It does not
-mount, format, flash, erase or write any partition. Save its complete output
-for review.
+Before considering installation, run `scripts/check-twrp-compat.sh` from a
+root ADB shell while the phone is in its existing TWRP 3.1.1-0 recovery. The
+script only queries command availability, Android properties, sysfs metadata,
+block-device size, mount state and free space. It does not mount, format,
+flash, erase or write any partition. Save its complete output for review.
 
 The installer requires these recovery commands: `getprop`, `grep`,
 `awk`, `dd`, `blockdev`, `mount`, `df`, `wc`, `head`, `od`,

@@ -14,9 +14,9 @@ for item in ["READ-ONLY", "/dev/block/mmcblk0p9", "/dev/block/mmcblk0p21",
              "PARTNAME=USERDATA", "blockdev --getsize64", "df -Pk /data"]:
     if item not in probe_source:
         raise SystemExit(f"FAIL: compatibility probe missing read-only check: {item}")
-if re.search(r"(?m)^\\s*(mount|dd|mkfs|mke2fs|flash|wipe|erase)\\s", probe_source):
+if re.search(r"(?m)^\s*(mount|dd|mkfs|mke2fs|flash|wipe|erase)\s", probe_source):
     raise SystemExit("FAIL: compatibility probe contains a destructive or mutating command")
-if re.search(r"(?m)^\\s*dd\\b[^\\n]*\\bof=", probe_source):
+if re.search(r"(?m)^\s*dd\b[^\n]*\bof=", probe_source):
     raise SystemExit("FAIL: compatibility probe contains a block write")
 subprocess.run([sys.executable, "-m", "py_compile", str(builder)], check=True)
 required = [

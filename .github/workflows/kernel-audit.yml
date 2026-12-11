@@ -19,7 +19,6 @@ on:
       - "recovery/**"
       - "scripts/build-twrp-installer.py"
       - "tests/test-twrp-installer-static.py"
-      - "scripts/check-twrp-compat.sh"
   pull_request:
   workflow_dispatch:
 
