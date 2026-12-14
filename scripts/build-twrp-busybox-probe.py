@@ -38,9 +38,9 @@ def extract_package(apk: Path) -> tuple[bytes, str]:
             raise SystemExit(f"ERROR: APK architecture is not armv7: {fields.get('arch')}")
         version = fields.get("pkgver", ["unknown"])[0]
         binary = outer.extractfile(binary_member).read()
-    if not binary.startswith(b"\\x7fELF") or len(binary) < 20:
+    if not binary.startswith(b"\x7fELF") or len(binary) < 20:
         raise SystemExit("ERROR: extracted BusyBox is not an ELF binary")
-    if binary[18:20] != b"\\x28\\x00":
+    if binary[18:20] != b"\x28\x00":
         raise SystemExit(f"ERROR: ELF machine is not ARM (e_machine bytes={binary[18:20].hex()})")
     return binary, version
 
