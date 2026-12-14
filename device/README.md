@@ -12,27 +12,16 @@ Device package: `device/testing/device-samsung-i9500/`, version `0.5-r2`.
 The downstream kernel is exposed by
 `device/testing/linux-postmarketos-samsung-i9500/`.
 
-## Latest full Plasma build — #275 (2026-12-11)
+## Latest full Plasma build — #276 (2026-12-11)
 
-Build [#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013) completed successfully; all 28 job steps passed and
-three artifacts were uploaded. Commit:
-`78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`.
+Build [#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931) completed successfully on commit `26a56c380db30b53275ce29e7cea041f8938cf7c`. It published the full Plasma Desktop X11 rootfs and TWRP installer artifacts.
 
-- Android legacy boot image v0: 6,977,536 bytes; page size 2048.
-- Kernel: 4,140,752 bytes; Linux 3.4.113.
-- Kernel SHA256 `c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f`.
-- Boot SHA256 `bfd62542163f599a1481ee8573bf0870a73537519098152a9e37463a015a5459`.
-- BOOT partition capacity 8,388,608 bytes; static image margin 1,411,072 bytes.
-- Rootfs ext4: 5,167,382,528 bytes; label `pmOS_root`;
-  SHA256 `a385bf45551c7e26d0f8da3f9f030d343874df925a98cad4617c9822cf4d535c`.
-- TWRP installer artifact ID 16498791819; clean deployment artifact ID
-  16498547222; build diagnostics artifact ID 16498452358.
-- Builder-side ext4, classic ZIP, gzip and manifest checks passed. The large
-  deployment and installer archives have not yet been independently unpacked.
-- The kernel binary hash differs from #272 despite an unchanged exported
-  kernel.config hash; cause is unknown. The mkinitfs /sbin symlink warning and
-  depmod modules.builtin.modinfo warning remain under review.
-- CI success is not a handset installation or boot test.
+- Android legacy BOOT image: 6,979,584 bytes against the observed 8,388,608-byte BOOT partition; static margin 1,409,024 bytes.
+- USERDATA rootfs ext4: 5,167,382,528 bytes (about 4.8125 GiB).
+- The earlier physical read-only TWRP probe measured 6,723,040 KiB free on `/data`; this is a dated capacity observation, not a guarantee that space is unchanged now.
+- #275 is the previous full image. Its kernel binary hash differed from #272 despite matching exported config; #276/#275 kernel reproducibility work was then added and must be judged by its own subsequent build results.
+- CI success and image-size fit do not prove bootloader acceptance, installation, restore or first boot.
+
 
 ## Diagnostic XZ checksum compatibility
 
@@ -193,4 +182,4 @@ The latest recovery-related CI run is [#12](https://github.com/and50856-lab/post
 
 Download artifact #12, extract the outer GitHub artifact archive, and identify the inner read-only Recovery ZIP. Verify its structure and digest before transferring it by ADB Sideload to TWRP. The first expected status line is `STATUS_FD_CHANNEL=PASS`; then the probe should report the BusyBox binary and required applet checks and finish with an explicit read-only completion result. Review the full TWRP output and recovery log.
 
-A successful CI build is **not** a successful handset test. Until the new ZIP passes on the physical recovery, do not claim the `/proc/self/fd` workaround works there. Even after it passes, the production installer still needs a BusyBox/awk solution and a complete command/runtime audit. The production installer remains **NOT APPROVED FOR INSTALLATION**. No production installation, BOOT write, USERDATA rootfs deployment, RECOVERY write, format or repartition has been authorized or performed.
+A successful CI build is **not** a successful handset test. Until the new ZIP passes on the physical recovery, do not claim the `/proc/self/fd` workaround works there. Even after it passes, the production installer still needs a BusyBox/awk solution and a complete command/runtime audit. The production installer remains **NOT APPROVED FOR INSTALLATION**. No production installation or installer-driven BOOT write, USERDATA rootfs deployment, RECOVERY write, format or repartition has been performed. Any earlier manual wipes/formats are separate from these read-only diagnostic ZIPs.
