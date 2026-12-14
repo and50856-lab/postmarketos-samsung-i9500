@@ -137,3 +137,7 @@ The current recovery-side blocker is not a kernel build issue. CI run [#12](http
 The prior physical TWRP test found no standalone `awk`; the production recovery updater still depends on it. A separate static BusyBox probe then failed before extraction with `3>&34 : file descriptor too large`, caused by shell duplication of TWRP's high status-pipe descriptor. The updater sources now use `/proc/self/fd/$STATUS_FD`; this is statically checked but awaits physical validation. CI #11's ELF validation failure was caused by incorrectly escaped Python byte literals in our builder; corrected literals now validate ELF32 ARM bytes and CI #12 passes.
 
 These are installer/recovery integration issues, not evidence of a kernel regression. No new kernel boot test or physical postmarketOS boot is implied. See [recovery README](../recovery/README.md) for the full error sequence and safe next step.
+
+## Recovery follow-up — 2026-12-14 (CI #13)
+
+The recovery-side BusyBox probe was rebuilt in CI [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49364088168) after the handset physically confirmed `STATUS_FD_CHANNEL=PASS`. CI #13 passed ARMv7 ELF/static checks, QEMU applet smoke tests and ZIP packaging. The new artifact still requires a physical TWRP read-only test. This is recovery tooling only: no kernel, boot image or device-tree changes were made, and it does not alter the kernel/first-boot status above. See [recovery README](../recovery/README.md) for the exact diagnostic sequence and safety boundary.
