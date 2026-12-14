@@ -163,25 +163,12 @@ Both updater sources now write `ui_print` through `/proc/self/fd/$STATUS_FD` ins
 The production installer remains **NOT APPROVED FOR INSTALLATION**. Even after the updater FD issue is fixed, the original TWRP environment lacks standalone `awk`; the static BusyBox applet probe must pass before the production updater is modified to bootstrap BusyBox and the full installer is re-audited.
 
 
-## Current TWRP diagnostic status — 2026-12-14
+## Physical TWRP retest — 2026-12-14
 
-The latest recovery-related CI run is [#12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49359964741), on commit `5c151e0e1b4bcb149ebd687e692893338728eae6`. It completed successfully: all six build-job steps, including the ARMv7 static BusyBox package fetch, ELF inspection, read-only probe ZIP build and artifact upload, passed.
+The user installed the inner read-only diagnostic ZIP from CI #12 on the physical GT-I9500 TWRP 3.1.1-0. The recovery log confirms `STATUS_FD_CHANNEL=PASS`: the `/proc/self/fd/$STATUS_FD` workaround works on the handset and the earlier `3>&34 : file descriptor too large` failure is resolved.
 
-- Artifact: [gt-i9500-twrp-static-busybox-probe](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49359964741/artifacts/16795305996), ID `16795305996`, size **1,283,034 bytes**.
-- GitHub outer artifact SHA-256 digest: `4effe243b035323c3bf5824dbdb263fdaf5089d53d66a9578e2d656946378bbe`. This is the GitHub artifact archive digest, not the inner Recovery ZIP checksum.
-- Artifact expiration reported by GitHub: **2026-12-28 18:25 UTC**.
-- The builder now checks actual ELF magic bytes `7f 45 4c 46` and ARM machine bytes `28 00` (ELF32 little-endian ARM); it no longer compares against accidentally escaped literal backslash sequences.
+The probe then failed during BusyBox execution with `pmos-busybox-static: applet not found`, followed by `/tmp/updater[20]: 1: parameter not set`. The latter is a cascading probe-script failure after a command returned no positional output; it does not establish that the ARMv7 binary itself is invalid. The ZIP was recognized and the updater ran. No BOOT, RECOVERY or USERDATA block-device writes were attempted; no production installer was run.
 
-### Error history and what each result means
+The probe builder was hardened in commit `2dba3cde98b4def9758f288d6908f90d473b1bfc`: it now checks BusyBox `--list` before checksum invocation and reports the primary failing stage instead of dereferencing an unset `$1`. A new CI build and another physical read-only retest are required.
 
-1. **Physical TWRP probe (earlier):** the small read-only compatibility ZIP successfully ran through ADB Sideload on the handset's TWRP 3.1.1-0. It confirmed GT-I9500/ja3g identity, root UID, BOOT `/dev/block/mmcblk0p9` at exactly 8,388,608 bytes, USERDATA `/dev/block/mmcblk0p21` with sysfs `PARTNAME=USERDATA`, and ext4 `/data` already mounted from USERDATA. This was a read-only probe, not an installer test.
-2. **Missing `awk`:** the physical recovery does not provide standalone `awk`. The production `update-binary` still uses `awk` in multiple places. Therefore its command preflight is expected to fail until that dependency is replaced or supplied by a tested BusyBox. Do not run the production installer.
-3. **Static BusyBox probe failure:** TWRP reported `/tmp/updater: 3>&34 : file descriptor too large`. The updater had tried to duplicate TWRP's status pipe descriptor 34 onto fd 3 using shell redirection. This is a legacy recovery shell/status-FD compatibility failure at updater startup. It occurred before ZIP extraction or BusyBox execution; it does not prove ZIP corruption, wrong ARM architecture or a BusyBox fault. No block-device write occurred.
-4. **Status-FD workaround:** both updater sources were changed to write status lines to `/proc/self/fd/$STATUS_FD`, avoiding high-numbered shell descriptor duplication. Static tests reject the old `eval "exec 3>&..."` pattern. This workaround is present in the current branch, but it has **not yet been physically verified** on TWRP 3.1.1-0.
-5. **CI run #11 failure:** the first build after adding ELF validation failed because the Python builder used incorrectly escaped byte literals, effectively checking for the characters `\\x7fELF` / `\\x28\\x00` rather than the actual ELF header and ARM machine bytes. This was a bug in our validation code, not a defect in the downloaded Alpine BusyBox package. The literals were corrected in commit `5c151e0e1b4bcb149ebd687e692893338728eae6`; run #12 then passed.
-
-### Exact next step / safety boundary
-
-Download artifact #12, extract the outer GitHub artifact archive, and identify the inner read-only Recovery ZIP. Verify its structure and digest before transferring it by ADB Sideload to TWRP. The first expected status line is `STATUS_FD_CHANNEL=PASS`; then the probe should report the BusyBox binary and required applet checks and finish with an explicit read-only completion result. Review the full TWRP output and recovery log.
-
-A successful CI build is **not** a successful handset test. Until the new ZIP passes on the physical recovery, do not claim the `/proc/self/fd` workaround works there. Even after it passes, the production installer still needs a BusyBox/awk solution and a complete command/runtime audit. The production installer remains **NOT APPROVED FOR INSTALLATION**. No production installation or installer-driven BOOT write, USERDATA rootfs deployment, RECOVERY write, format or repartition has been performed. Any earlier manual wipes/formats are separate from these read-only diagnostic ZIPs.
+**Safety boundary:** standalone `awk` remains absent from this TWRP. The production updater still depends on it and remains **NOT APPROVED FOR INSTALLATION**. Do not install or flash the production ZIP. The next test is only the rebuilt small read-only diagnostic ZIP; success requires `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES`.
