@@ -20,16 +20,9 @@ VT console, framebuffer console and embedded kernel config support while
 retaining the vendor Exynos5410 board configuration. It also enables the FUSE
 module required by the KIO-FUSE desktop package.
 
-The latest full Plasma kernel artifact is from build
-[#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013), commit
-`78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`. Its Linux 3.4.113 ARMv7
-kernel is 4,140,752 bytes with SHA-256
-`c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f`.
-The enclosing Android legacy boot image is 6,977,536 bytes (2048-byte pages)
-and leaves 1,411,072 bytes against the observed 8 MiB BOOT partition.
-The exported kernel.config hash is unchanged from #272, but the kernel binary
-hash differs; the reason has not yet been established. This is packaging
-evidence, not a successful handset boot.
+The latest full Plasma image is build [#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931), commit `26a56c380db30b53275ce29e7cea041f8938cf7c`. Its Android legacy BOOT image is 6,979,584 bytes (2048-byte pages), leaving 1,409,024 bytes against the observed 8 MiB BOOT partition. The rootfs and installer are documented in the top-level README and recovery README. The kernel hash comparison/reproducibility issue originated in #275 versus #276; do not treat the #275 kernel hash below as the latest image's kernel hash. CI packaging is not a successful handset boot.
+
+For historical comparison, build [#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013), commit `78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`, contained a Linux 3.4.113 ARMv7 kernel of 4,140,752 bytes with SHA-256 `c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f`. Its enclosing Android legacy boot image was 6,977,536 bytes. The exported kernel.config hash matched #272 while the binary hash differed; #276/#275 comparison then motivated fixed KBUILD metadata and a clean uncached reproducibility check.
 
 Kernel source audit [#372](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48730202477)
 passed against the pinned source revision. It is audit-only and produced no
