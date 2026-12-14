@@ -64,10 +64,17 @@ FIXTURE=/tmp/pmos-busybox-fixture.txt
 [ -f "$ZIPFILE" ] || fail "ZIP path unavailable"
 unzip -p "$ZIPFILE" busybox.static > "$BB" || fail "Cannot extract static BusyBox"
 chmod 0755 "$BB" || fail "Cannot chmod static BusyBox"
-set -- $("$BB" sha256sum "$BB")
-[ "$1" = "{binary_hash}" ] || fail "Static BusyBox SHA-256 mismatch"
+if ! "$BB" --list > /tmp/pmos-busybox-applets.txt 2>&1; then
+  list_error=$(cat /tmp/pmos-busybox-applets.txt 2>/dev/null || true)
+  fail "Static BusyBox could not execute --list: $list_error"
+fi
+ui_print "Static BusyBox executable launched and --list returned"
+hash_output=$("$BB" sha256sum "$BB" 2>&1) || fail "BusyBox sha256sum invocation failed: $hash_output"
+case "$hash_output" in
+  "{binary_hash} "* ) ;;
+  *) fail "Static BusyBox SHA-256 mismatch or malformed output: $hash_output" ;;
+esac
 ui_print "Static BusyBox SHA-256 verified"
-"$BB" --list > /tmp/pmos-busybox-applets.txt || fail "BusyBox --list failed"
 for applet in {required}; do
   "$BB" grep -Fxq "$applet" /tmp/pmos-busybox-applets.txt || fail "Missing BusyBox applet: $applet"
 done
