@@ -193,3 +193,15 @@ The probe then failed during BusyBox execution with `pmos-busybox-static: applet
 The probe builder was hardened in commit `2dba3cde98b4def9758f288d6908f90d473b1bfc`: it now checks BusyBox `--list` before checksum invocation and reports the primary failing stage instead of dereferencing an unset `$1`. A new CI build and another physical read-only retest are required.
 
 **Safety boundary:** standalone `awk` remains absent from this TWRP. The production updater still depends on it and remains **NOT APPROVED FOR INSTALLATION**. Do not install or flash the production ZIP. The next test is only the rebuilt small read-only diagnostic ZIP; success requires `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES`.
+
+## TWRP BusyBox probe rebuild — CI #13 (2026-12-14)
+
+After the physical TWRP log showed `STATUS_FD_CHANNEL=PASS` followed by `pmos-busybox-static: applet not found` and a secondary unset-`$1` error, the probe builder was hardened in commit `2dba3cde98b4def9758f288d6908f90d473b1bfc`. It now checks BusyBox `--list` before invoking `sha256sum` and reports the primary failing command rather than dereferencing an empty positional parameter.
+
+CI [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49364088168) passed all steps, including the signed Alpine ARMv7 package fetch, ELF32/ARM/static inspection, QEMU applet smoke tests, ZIP build and artifact upload.
+
+- Artifact: [gt-i9500-twrp-static-busybox-probe](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49364088168/artifacts/16795569944), ID `16795569944`, size **1,283,215 bytes**.
+- Outer GitHub artifact digest: `b6d8981b2f5736d850a1a167cd0f5eec8f70a49a0a58c7b655fa78a3430bb664` (not the inner Recovery ZIP hash).
+- Expiration: 2026-12-28 18:45:48 UTC.
+
+CI #13 establishes that the package and probe build correctly and that the tested applets work under QEMU on the runner. It does **not** establish execution on the phone's TWRP. The next step is to transfer and run only this new small read-only ZIP, then inspect the first BusyBox diagnostic. No production installer is approved; standalone `awk` is still absent from the handset recovery and the production updater still depends on it.
