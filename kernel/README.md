@@ -135,3 +135,12 @@ This verifies configuration only; it does not prove device-mapper or
 The #275 and #276 build manifests have identical kernel config SHA-256 and use the same pinned source commit `aa57b6327ea617be33c9f14007fa6acde2a53469` and Linaro GCC 5.5.0, but their zImage hashes and sizes differ. Inspection of `scripts/mkcompile_h` from that exact source confirms support for `KBUILD_BUILD_VERSION`, `KBUILD_BUILD_TIMESTAMP`, `KBUILD_BUILD_USER` and `KBUILD_BUILD_HOST`.
 
 The kernel APKBUILD now exports fixed values (`KBUILD_BUILD_VERSION=1`, timestamp `2026-09-17 21:20:22 UTC` from the pinned source commit, user `pmos`, host `ci`). It then performs a clean rebuild with ccache disabled and requires the second zImage SHA-256 to equal the first. This is an enforced build-time test; until the new full build passes, reproducibility is pending, not proven.
+
+
+## Recovery installer status — 2026-12-14
+
+The current recovery-side blocker is not a kernel build issue. CI run [#12](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49359964741) successfully built the small ARMv7 static BusyBox read-only TWRP probe on commit `5c151e0e1b4bcb149ebd687e692893338728eae6`. Artifact ID: `16795305996`; size: 1,283,034 bytes; outer GitHub artifact digest: `4effe243b035323c3bf5824dbdb263fdaf5089d53d66a9578e2d656946378bbe`.
+
+The prior physical TWRP test found no standalone `awk`; the production recovery updater still depends on it. A separate static BusyBox probe then failed before extraction with `3>&34 : file descriptor too large`, caused by shell duplication of TWRP's high status-pipe descriptor. The updater sources now use `/proc/self/fd/$STATUS_FD`; this is statically checked but awaits physical validation. CI #11's ELF validation failure was caused by incorrectly escaped Python byte literals in our builder; corrected literals now validate ELF32 ARM bytes and CI #12 passes.
+
+These are installer/recovery integration issues, not evidence of a kernel regression. No new kernel boot test or physical postmarketOS boot is implied. See [recovery README](../recovery/README.md) for the full error sequence and safe next step.
