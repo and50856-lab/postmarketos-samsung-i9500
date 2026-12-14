@@ -38,9 +38,9 @@ def extract_package(apk: Path) -> tuple[bytes, str]:
             raise SystemExit(f"ERROR: APK architecture is not armv7: {fields.get('arch')}")
         version = fields.get("pkgver", ["unknown"])[0]
         binary = outer.extractfile(binary_member).read()
-    if not binary.startswith(b"\x7fELF") or len(binary) < 20:
+    if not binary.startswith(b"\\x7fELF") or len(binary) < 20:
         raise SystemExit("ERROR: extracted BusyBox is not an ELF binary")
-    if binary[18:20] != b"\x28\x00":
+    if binary[18:20] != b"\\x28\\x00":
         raise SystemExit(f"ERROR: ELF machine is not ARM (e_machine bytes={binary[18:20].hex()})")
     return binary, version
 
@@ -55,6 +55,9 @@ case "$STATUS_FD" in ''|*[!0-9]*) exit 1 ;; esac
 STATUS_PIPE="/proc/self/fd/$STATUS_FD"
 [ -e "$STATUS_PIPE" ] || exit 1
 ui_print() {{ printf 'ui_print %s\\n' "$*" > "$STATUS_PIPE"; }}
+# First operation after defining ui_print: physically exercise the high-FD
+# status channel before ZIP extraction or any BusyBox execution.
+ui_print "STATUS_FD_CHANNEL=PASS"
 fail() {{ ui_print "ERROR: $*"; exit 1; }}
 BB=/tmp/pmos-busybox-static
 FIXTURE=/tmp/pmos-busybox-fixture.txt
