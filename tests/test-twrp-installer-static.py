@@ -45,11 +45,15 @@ if re.search(r'dd[^\n]*\bbs=1\b[^\n]*BOOT_READBACK', source):
 if 'of="/dev/block/' in source:
     raise SystemExit("FAIL: hard-coded block-device write target found")
 builder_text = builder.read_text(encoding="utf-8")
-if 'STATUS_PIPE="/proc/self/fd/$STATUS_FD"' not in builder_text or 'eval "exec 3>&$STATUS_FD"' in builder_text:
+if 'add_stored(archive, updater, "META-INF/com/google/android/update-binary", 0o755)' not in builder_text:
+    raise SystemExit("FAIL: production ZIP builder must package the audited update-binary")
+probe_builder = root / "scripts/build-twrp-busybox-probe.py"
+probe_builder_text = probe_builder.read_text(encoding="utf-8")
+if 'STATUS_PIPE="/proc/self/fd/$STATUS_FD"' not in probe_builder_text or 'eval "exec 3>&$STATUS_FD"' in probe_builder_text:
     raise SystemExit("FAIL: generated probe must avoid high-FD shell duplication")
-for item in ["allowZip64=False", "ZIP_STORED", "gzip", "archive.testzip()"]:
-    if item not in builder_text:
-        raise SystemExit(f"FAIL: package builder missing {item}")
+for item in ["allowZip64=False", "ZIP_STORED", "gzip", "zf.testzip()"]:
+    if item not in probe_builder_text:
+        raise SystemExit(f"FAIL: probe package builder missing {item}")
 print("PASS: POSIX shell syntax")
 print("PASS: Python package-builder syntax")
 print("PASS: block-device writes are limited to BOOT")
