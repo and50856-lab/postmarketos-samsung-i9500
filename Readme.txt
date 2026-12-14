@@ -226,3 +226,13 @@ Exact next step / safety boundary
 Download artifact #12, extract the outer GitHub artifact archive, and identify the inner read-only Recovery ZIP. Verify its structure and digest before transferring it by ADB Sideload to TWRP. The first expected status line is `STATUS_FD_CHANNEL=PASS`; then the probe should report the BusyBox binary and required applet checks and finish with an explicit read-only completion result. Review the full TWRP output and recovery log.
 
 A successful CI build is **not** a successful handset test. Until the new ZIP passes on the physical recovery, do not claim the `/proc/self/fd` workaround works there. Even after it passes, the production installer still needs a BusyBox/awk solution and a complete command/runtime audit. The production installer remains **NOT APPROVED FOR INSTALLATION**. No production installation or installer-driven BOOT write, USERDATA rootfs deployment, RECOVERY write, format or repartition has been performed. Any earlier manual wipes/formats are separate from these read-only diagnostic ZIPs.
+
+## Physical TWRP retest — 2026-12-14
+
+The user installed the inner read-only diagnostic ZIP from CI #12 on the physical GT-I9500 TWRP 3.1.1-0. The recovery log confirms `STATUS_FD_CHANNEL=PASS`: the `/proc/self/fd/$STATUS_FD` workaround works on the handset and the earlier `3>&34 : file descriptor too large` failure is resolved.
+
+The probe then failed during BusyBox execution with `pmos-busybox-static: applet not found`, followed by `/tmp/updater[20]: 1: parameter not set`. The latter is a cascading probe-script failure after a command returned no positional output; it does not establish that the ARMv7 binary itself is invalid. The ZIP was recognized and the updater ran. No BOOT, RECOVERY or USERDATA block-device writes were attempted; no production installer was run.
+
+The probe builder was hardened in commit `2dba3cde98b4def9758f288d6908f90d473b1bfc`: it now checks BusyBox `--list` before checksum invocation and reports the primary failing stage instead of dereferencing an unset `$1`. A new CI build and another physical read-only retest are required.
+
+**Safety boundary:** standalone `awk` remains absent from this TWRP. The production updater still depends on it and remains **NOT APPROVED FOR INSTALLATION**. Do not install or flash the production ZIP. The next test is only the rebuilt small read-only diagnostic ZIP; success requires `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES`.
