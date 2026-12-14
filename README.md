@@ -27,7 +27,7 @@ The latest recovery-related CI run is [#12](https://github.com/and50856-lab/post
 
 Download artifact #12, extract the outer GitHub artifact archive, and identify the inner read-only Recovery ZIP. Verify its structure and digest before transferring it by ADB Sideload to TWRP. The first expected status line is `STATUS_FD_CHANNEL=PASS`; then the probe should report the BusyBox binary and required applet checks and finish with an explicit read-only completion result. Review the full TWRP output and recovery log.
 
-A successful CI build is **not** a successful handset test. Until the new ZIP passes on the physical recovery, do not claim the `/proc/self/fd` workaround works there. Even after it passes, the production installer still needs a BusyBox/awk solution and a complete command/runtime audit. The production installer remains **NOT APPROVED FOR INSTALLATION**. No production installation, BOOT write, USERDATA rootfs deployment, RECOVERY write, format or repartition has been authorized or performed.
+A successful CI build is **not** a successful handset test. Until the new ZIP passes on the physical recovery, do not claim the `/proc/self/fd` workaround works there. Even after it passes, the production installer still needs a BusyBox/awk solution and a complete command/runtime audit. The production installer remains **NOT APPROVED FOR INSTALLATION**. No production installation or installer-driven BOOT write, USERDATA rootfs deployment, RECOVERY write, format or repartition has been performed. Any earlier manual wipes/formats are separate from these read-only diagnostic ZIPs.
 
 ## 1. Project target
 
@@ -41,7 +41,10 @@ Bring up postmarketOS on the **Samsung Galaxy S4 GT-I9500 (ja3gxx / universal541
 
 This is the Exynos GT-I9500, not the Snapdragon GT-I9505.
 
-## 2. Latest known CI milestones
+## 2. Full-image CI milestones (latest full image: #276; latest recovery probe: #12)
+
+The latest full KDE Plasma Desktop X11 build and single-ZIP TWRP Recovery
+installer is **[#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931)** (commit `26a56c380db30b53275ce29e7cea041f8938cf7c`). Its boot image is 6,979,584 bytes against the observed 8,388,608-byte BOOT partition; the USERDATA rootfs is 5,167,382,528 bytes. This is a successful CI build, not a handset install/boot test. The detailed #275 figures below are retained as historical comparison.
 
 The latest full KDE Plasma Desktop X11 build and single-ZIP TWRP Recovery
 installer is **[#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013)**, built from commit
