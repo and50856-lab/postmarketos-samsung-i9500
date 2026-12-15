@@ -269,3 +269,17 @@ LATEST PHYSICAL TWRP STATUS — 2026-12-15
 - Production installer remains NOT APPROVED. Its standalone awk dependency
   and BusyBox bootstrap are not yet resolved/tested. No production flash,
   BOOT write, USERDATA deployment, RECOVERY write or repartition occurred.
+
+
+CORRECTED READ-ONLY PROBE — CI #14 (2026-12-15)
+- Build: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424
+- Commit: 33dae8bdb73d4b922ac28b62e6254072f8d64501.
+- Artifact: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424/artifacts/16853502376
+- Artifact ID 16853502376; size 1,283,213 bytes.
+- Outer artifact SHA256:
+  b0b6c5255551b1d2454c672d4b86e6f5158e739e1b62b7887d8ef357320f6fb7.
+- CI ARMv7 ELF/static validation, BusyBox applet listing and QEMU smoke tests passed.
+- Kernel source audit #404 passed the updated static installer regression test.
+- Next handset step: extract the outer artifact, install only the inner
+  GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip, then send the complete recovery.log.
+- This ZIP is read-only. The production installer remains NOT APPROVED.
