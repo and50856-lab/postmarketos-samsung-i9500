@@ -79,6 +79,32 @@ for applet in {required}; do
   "$BB" grep -Fxq "$applet" /tmp/pmos-busybox-applets.txt || fail "Missing BusyBox applet: $applet"
 done
 ui_print "Required BusyBox applets present"
+# Exercise the same symlink/PATH model intended for the production updater.
+BB_BIN_DIR=/tmp/pmos-busybox-bin
+mkdir -p "$BB_BIN_DIR" || fail "Cannot create temporary BusyBox applet directory"
+"$BB" --install -s "$BB_BIN_DIR" || fail "BusyBox --install -s failed"
+for applet in {required}; do
+  [ -L "$BB_BIN_DIR/$applet" ] || fail "BusyBox --install did not create symlink: $applet"
+done
+ui_print "BusyBox --install -s created all required applet links"
+path_awk_result=$(PATH="$BB_BIN_DIR:$PATH" awk 'BEGIN {{print "AWK_PATH_OK"}}')
+[ "$path_awk_result" = "AWK_PATH_OK" ] || fail "PATH-based BusyBox awk failed"
+path_hash_output=$(PATH="$BB_BIN_DIR:$PATH" sha256sum "$BB" 2>&1) || fail "PATH-based BusyBox sha256sum failed: $path_hash_output"
+case "$path_hash_output" in
+  "{binary_hash} "* ) ;;
+  *) fail "PATH-based BusyBox sha256sum mismatch: $path_hash_output" ;;
+esac
+path_unzip_result=$(PATH="$BB_BIN_DIR:$PATH" unzip -p "$ZIPFILE" fixture.txt)
+[ "$path_unzip_result" = "GT-I9500-TWRP-BUSYBOX-STATIC-PROBE-OK" ] || fail "PATH-based BusyBox unzip failed"
+path_gzip_result=$(unzip -p "$ZIPFILE" fixture.txt.gz | PATH="$BB_BIN_DIR:$PATH" gzip -dc)
+[ "$path_gzip_result" = "GT-I9500-TWRP-BUSYBOX-STATIC-PROBE-OK" ] || fail "PATH-based BusyBox gzip failed"
+path_df_result=$(PATH="$BB_BIN_DIR:$PATH" df -Pk /data) || fail "PATH-based BusyBox df failed"
+case "$path_df_result" in *"/data"*) ;; *) fail "PATH-based BusyBox df output missing /data" ;; esac
+path_boot_size=$(PATH="$BB_BIN_DIR:$PATH" blockdev --getsize64 /dev/block/mmcblk0p9) || fail "PATH-based BusyBox blockdev failed"
+[ "$path_boot_size" = "8388608" ] || fail "PATH-based BusyBox blockdev returned unexpected BOOT size: $path_boot_size"
+path_boot_link=$(PATH="$BB_BIN_DIR:$PATH" readlink -f /dev/block/platform/dw_mmc.0/by-name/BOOT) || fail "PATH-based BusyBox readlink failed"
+[ "$path_boot_link" = "/dev/block/mmcblk0p9" ] || fail "PATH-based BusyBox readlink returned unexpected target: $path_boot_link"
+ui_print "PASS: BusyBox --install -s symlinks and PATH-based applet dispatch"
 awk_result=$("$BB" awk 'BEGIN {{print "AWK_OK"}}')
 [ "$awk_result" = "AWK_OK" ] || fail "awk execution failed"
 unzip_result=$(unzip -p "$ZIPFILE" fixture.txt)
