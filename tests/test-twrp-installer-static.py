@@ -82,8 +82,8 @@ with tempfile.TemporaryDirectory(prefix="i9500-twrp-builder-test-") as temp:
     (deployment / "BUILD-MANIFEST.txt").write_text("fixture manifest\n", encoding="utf-8")
     busybox = work / "busybox.static"
     elf = bytearray(64)
-    elf[:4] = b"\\x7fELF"
-    elf[18:20] = b"\\x28\\x00"
+    elf[:4] = b"\x7fELF"
+    elf[18:20] = b"\x28\x00"
     busybox.write_bytes(elf)
     output = work / "installer.zip"
     subprocess.run(
