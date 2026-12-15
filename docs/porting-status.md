@@ -1,9 +1,9 @@
 # GT-I9500 postmarketOS porting status
 
-Last reviewed: **2026-12-11 (after full build #275)**  
+Last reviewed: **2026-12-15 (after physical TWRP BusyBox probe #14)**  
 Active branch: `release/firstboot-clean-artifact`  
 Canonical overview: [README](../README.md)  
-Fresh handset evidence: [One UI device audit](device-audit-oneui-2026-12-10.md)
+Historical pre-wipe handset snapshot: [One UI device audit](device-audit-oneui-2026-12-10.md)
 Boot handoff source review: [GT-I9500 boot handoff review](boot-handoff-review-2026-12-10.md)
 
 ## Target
@@ -235,3 +235,31 @@ and packaging checks, not target-initramfs runtime or physical boot proof.
 - [Corrected exact-artifact audit #14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48545997761): **success**; repeated all checks and confirmed the non-empty-fstab guard skips the legacy boot-partition wait. Full findings: [audit report](plasma-artifact-audit-257-2026-12-10.md).
 
 The successful host test proves the discovery algorithm against synthetic sysfs and loop-backed filesystems only. It does not prove that the target initramfs runs the hook at the right stage, that the real kernel exposes the same metadata at that time, or that the phone boots. No handset partition was modified.
+
+
+## Current handset state and recovery validation — 2026-12-15
+
+The phone currently has no Android, One UI, LineageOS or postmarketOS
+firmware installed. TWRP 3.1.1-0 is the only bootable environment. The
+One UI audit dated 2026-12-10 is a historical snapshot from before the
+user wiped/formatted system and data; it is not the current installed ROM.
+Recovery's LineageOS-derived `ro.build.*` properties describe TWRP itself.
+
+The CI #14 static BusyBox read-only probe passed on the physical handset.
+It confirmed the status-FD channel, ARMv7 static BusyBox launch and SHA-256,
+required applet list, and actual execution of BusyBox awk, sha256sum, unzip,
+gzip, df, blockdev and readlink. The log ended with
+`READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES` and updater RC=0.
+No BOOT p9, RECOVERY p10 or USERDATA p21 block writes were attempted.
+
+Upstream BusyBox documentation and `libbb/appletlib.c` explain the earlier
+failure: applet dispatch depends on executable basename / argv[0]. The probe
+now runs the binary as `/tmp/busybox`. The next read-only gate is to exercise
+`busybox --install -s` and PATH-based applet resolution on this exact TWRP,
+then integrate the tested BusyBox bootstrap into the production updater and
+re-audit every command. The production installer remains NOT APPROVED;
+large-archive handling, block writes, BOOT read-back, rollback and physical
+postmarketOS boot are all unverified.
+
+References: [BusyBox FAQ](https://www.busybox.net/FAQ.html),
+[upstream libbb/appletlib.c](https://github.com/brgl/busybox/blob/master/libbb/appletlib.c).
