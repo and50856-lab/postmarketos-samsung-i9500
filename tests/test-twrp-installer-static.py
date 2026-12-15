@@ -30,8 +30,8 @@ for item in ["reproducible_cflags", "reproducible_aflags", "-D__DATE__", "-D__TI
              'KCFLAGS="$reproducible_cflags"', 'KAFLAGS="$reproducible_aflags"']:
     if item not in kernel_build:
         raise SystemExit(f"FAIL: kernel build does not pin compiler timestamp input: {item}")
-for item in ["KBUILD_BUILD_VERSION=1", "KBUILD_BUILD_TIMESTAMP=", "KBUILD_BUILD_USER=pmos",
-             "KBUILD_BUILD_HOST=ci", "first_zimage_sha256", "second_zimage_sha256",
+for item in ["KBUILD_BUILD_VERSION=1", "KBUILD_BUILD_USER=pmos",
+             "KBUILD_BUILD_HOST=ci", 'export TZ=UTC', 'KBUILD_BUILD_TIMESTAMP="2026-09-17 21:20:22"', 'date -d "$KBUILD_BUILD_TIMESTAMP" +%s', 'cd "$srcdir"', "first_zimage_sha256", "second_zimage_sha256",
              '"$first_zimage_sha256" != "$second_zimage_sha256"',
              'rm -rf "$builddir" "$_out"',
              'tar -xzf "$srcdir/linux-postmarketos-samsung-i9500-3.4.113.tar.gz"',

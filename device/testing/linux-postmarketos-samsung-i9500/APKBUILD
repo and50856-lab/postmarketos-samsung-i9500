@@ -2,7 +2,7 @@
 _flavor="postmarketos-samsung-i9500"
 pkgname=linux-$_flavor
 pkgver=3.4.113
-pkgrel=7
+pkgrel=8
 pkgdesc="Experimental downstream Linux kernel for Samsung Galaxy S4 GT-I9500"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="armv7"
@@ -179,6 +179,7 @@ build() {
 	# Set SOURCE_DATE_EPOCH for compilers that support it, and explicitly
 	# override date/time macros because this port uses legacy Linaro GCC 5.5.
 	export SOURCE_DATE_EPOCH=1789680022
+	export TZ=UTC
 	local reproducible_cflags reproducible_aflags
 	reproducible_cflags="-Wno-error -Wno-error=bool-compare -Wno-builtin-macro-redefined -D__DATE__=\\\"2026-09-17\\\" -D__TIME__=\\\"21:20:22\\\""
 	reproducible_aflags="-Wno-builtin-macro-redefined -D__DATE__=\\\"2026-09-17\\\" -D__TIME__=\\\"21:20:22\\\""
@@ -187,7 +188,16 @@ build() {
 	# KBUILD_BUILD_* overrides. Use the pinned source commit timestamp so
 	# UTS_VERSION and /proc/version do not vary between CI runner dates.
 	export KBUILD_BUILD_VERSION=1
-	export KBUILD_BUILD_TIMESTAMP="2026-09-17 21:20:22 UTC"
+	export KBUILD_BUILD_TIMESTAMP="2026-09-17 21:20:22"
+	timestamp_epoch="$(date -d "$KBUILD_BUILD_TIMESTAMP" +%s)" || {
+		echo "ERROR: native date cannot parse the pinned kernel build timestamp"
+		return 1
+	}
+	if [ "$timestamp_epoch" != "$SOURCE_DATE_EPOCH" ]; then
+		echo "ERROR: pinned kernel timestamp resolved to $timestamp_epoch, expected $SOURCE_DATE_EPOCH"
+		return 1
+	fi
+	echo "PASS: kernel build timestamp resolves deterministically to $timestamp_epoch"
 	export KBUILD_BUILD_USER=pmos
 	export KBUILD_BUILD_HOST=ci
 	unset LDFLAGS
@@ -219,6 +229,9 @@ build() {
 	cp "$_out/arch/arm/boot/zImage" "$first_zimage_path"
 	cp "$_out/.config" "$config_snapshot"
 	echo "Rebuilding kernel from pristine source archive and empty output directory (ccache disabled)"
+	# abuild invokes build() from inside $builddir. Leave it before deleting it;
+	# otherwise the shell remains in an unlinked cwd and make reports getcwd errors.
+	cd "$srcdir"
 	rm -rf "$builddir" "$_out"
 	mkdir -p "$builddir" "$_out"
 	tar -xzf "$srcdir/linux-postmarketos-samsung-i9500-3.4.113.tar.gz" -C "$builddir" --strip-components=1
