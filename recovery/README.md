@@ -174,3 +174,56 @@ CI [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs
 - Expiration: 2026-12-28 18:45:48 UTC.
 
 CI #13 establishes that the package and probe build correctly and that the tested applets work under QEMU on the runner. It does **not** establish execution on the phone's TWRP. The next step is to transfer and run only this new small read-only ZIP, then inspect the first BusyBox diagnostic. No production installer is approved; standalone `awk` is still absent from the handset recovery and the production updater still depends on it.
+
+
+## Physical TWRP retest — CI #13 result and next correction (2026-12-15)
+
+The latest handset log is from TWRP 3.1.1-0 on GT-I9500 / ja3g. It confirms
+that the status channel workaround is physically working:
+
+```
+STATUS_FD_CHANNEL=PASS
+ERROR: Static BusyBox could not execute --list:
+pmos-busybox-static: applet not found
+```
+
+The failure is caused by our probe, not by a missing Android firmware,
+wrong partition map or demonstrated ARM binary incompatibility. BusyBox is
+a multicall executable: upstream `libbb/appletlib.c` derives the applet
+from the executable basename (`argv[0]`). Our extracted filename
+`pmos-busybox-static` therefore caused BusyBox to search for a nonexistent
+applet named `pmos-busybox-static`, instead of entering its `busybox`
+multiplexer. The official BusyBox FAQ documents this dispatch model:
+https://www.busybox.net/FAQ.html.
+
+### Fix committed
+
+The probe builder now writes the extracted executable to
+`/tmp/busybox` and calls it under that canonical basename. The exact
+builder change is commit
+`33dae8bdb73d4b922ac28b62e6254072f8d64501`. A static regression assertion
+was added in commit
+`87bebecfd396b373bc7d2adbf8fb87e6472e7534` to prevent restoring the
+incorrect filename. This change affects only the small read-only diagnostic
+ZIP; it does not alter the production installer.
+
+### Current handset state and safety
+
+The user has clarified that the phone currently has **no firmware installed**:
+only TWRP 3.1.1-0 is present. The latest recovery log also records a wipe of
+/cache, /system and /data including internal storage. This is intentional
+and is not a postmarketOS installation. Do not assume Android, One UI or
+LineageOS is available to boot. The external microSD is separate.
+
+The diagnostic run did not write BOOT, RECOVERY or USERDATA block devices.
+The observed status-FD pass is valid; the BusyBox applet test did not proceed.
+The new filename fix still needs a fresh CI artifact and another physical
+read-only test. Require the full
+`READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES` result before treating
+the BusyBox applet suite as passed.
+
+**Do not run the production installer.** Its standalone `awk` dependency
+has not yet been resolved, its BusyBox bootstrap has not been integrated or
+tested, and its complete command semantics, large archive handling,
+rollback path and physical boot remain unverified. No partition writes are
+authorized by this diagnostic work.
