@@ -959,3 +959,24 @@ this exact TWRP, then integration into the production ZIP and a complete
 static/runtime audit. Large-archive handling, installer writes, BOOT
 read-back, rollback and first boot remain untested. Do not install the
 production ZIP.
+
+
+## Next read-only BusyBox symlink probe — CI #18 (2026-12-15)
+
+The probe now also tests the production-style BusyBox applet setup:
+`busybox --install -s` creates symlinks for the required applets, then
+commands are executed through the generated applet paths / PATH. CI #18
+passed the ARMv7 QEMU symlink-creation and applet-dispatch smoke tests and
+uploaded a clean artifact.
+
+- Workflow: [read-only TWRP BusyBox probe #18](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49486863750)
+- Artifact: [download outer GitHub artifact](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49486863750/artifacts/16854420887)
+- Artifact ID: `16854420887`; size: 1,283,673 bytes.
+- Outer artifact SHA-256: `00a2b507be082763839f23d8b203f8a786fe706e53717790372a47becdc77568`.
+- Expires: 2026-12-29 07:19:23 UTC.
+
+Extract the outer artifact and use only the inner
+`GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip`. The next handset test remains
+read-only: it creates temporary symlinks under `/tmp`, checks that all
+required applet links exist, and runs BusyBox commands through PATH. It does
+not write BOOT, RECOVERY or USERDATA. Do not install the production ZIP.
