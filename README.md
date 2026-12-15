@@ -909,3 +909,35 @@ The production TWRP installer is still **NOT APPROVED FOR INSTALLATION**: its up
 The static kernel audit confirms the GT-I9500 Synaptics direct-touch driver and SSP sensor-hub source. The SSP accelerometer exposes legacy EV_REL/sysfs, not IIO; CONFIG_IIO is absent while iio-sensor-proxy is installed. Automatic rotation through iio-sensor-proxy therefore remains unresolved. Cursor visibility, touch-to-pointer behavior, Xorg fbdev mode and all sensor values remain handset runtime tests.
 
 **No production installer has been run and no handset partition has been modified.** The #276 manifest explicitly marks the boot image packaging-only and not boot-tested.
+
+
+## Physical TWRP retest — CI #13 and BusyBox invocation fix (2026-12-15)
+
+The GT-I9500 currently has **no Android or postmarketOS firmware installed**.
+The user has intentionally left the handset with TWRP 3.1.1-0 as its only
+bootable environment while preparing for a possible future test. The latest
+recovery log also records formatting of /cache and /system and wiping /data
+including internal /data/media. This is a recovery-only state; do not describe
+the handset as currently running One UI or LineageOS. The removable microSD
+remains separately mounted by TWRP.
+
+The physical CI #13 diagnostic reached
+`STATUS_FD_CHANNEL=PASS`, then failed with
+`pmos-busybox-static: applet not found`. Source review of BusyBox's
+`libbb/appletlib.c` and its official FAQ established the cause: BusyBox is a
+multicall binary and dispatches by the executable basename (`argv[0]`).
+Invoking it as `/tmp/pmos-busybox-static` makes it look for an applet with
+that name. The probe now extracts it as `/tmp/busybox` and invokes it using
+the canonical `busybox` basename. A regression test rejects the old path.
+
+- Code fix: commit `33dae8bdb73d4b922ac28b62e6254072f8d64501`.
+- Regression test: commit `87bebecfd396b373bc7d2adbf8fb87e6472e7534`.
+- Upstream behavior reference: https://www.busybox.net/FAQ.html and
+  https://github.com/brgl/busybox/blob/master/libbb/appletlib.c.
+
+The fix is committed, but it is **not yet physically verified**. CI must
+rebuild the read-only probe, and the resulting ZIP must be tested again on
+TWRP. The production installer has not been modified to bootstrap BusyBox,
+has not been approved, and must not be run. No production BOOT write,
+USERDATA rootfs deployment, RECOVERY write, format or repartition has been
+performed by the installer. The diagnostic ZIP remains read-only.
