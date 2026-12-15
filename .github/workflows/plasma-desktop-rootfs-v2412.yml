@@ -1474,7 +1474,7 @@ jobs:
           docker run --rm --platform linux/amd64 \
             -v "$WORK/dist:/out" \
             alpine:3.23 sh -euxc '
-              printf "%s\\n" \
+              printf "%s\n" \
                 https://dl-cdn.alpinelinux.org/alpine/v3.21/main \
                 https://dl-cdn.alpinelinux.org/alpine/v3.21/community \
                 > /etc/apk/repositories
@@ -1495,7 +1495,7 @@ jobs:
               if fields.get("pkgname") != "busybox-static" or fields.get("arch") != "armv7":
                   raise SystemExit(f"Unexpected package identity: {fields}")
               binary = package.extractfile(members["bin/busybox.static"]).read()
-          if binary[:4] != b"\\x7fELF" or binary[18:20] != b"\\x28\\x00":
+          if binary[:4] != b"\x7fELF" or binary[18:20] != b"\x28\x00":
               raise SystemExit("BusyBox is not an ARM ELF executable")
           output.write_bytes(binary)
           output.chmod(0o755)
