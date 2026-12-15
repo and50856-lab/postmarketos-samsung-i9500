@@ -59,7 +59,7 @@ ui_print() {{ printf 'ui_print %s\\n' "$*" > "$STATUS_PIPE"; }}
 # status channel before ZIP extraction or any BusyBox execution.
 ui_print "STATUS_FD_CHANNEL=PASS"
 fail() {{ ui_print "ERROR: $*"; exit 1; }}
-BB=/tmp/pmos-busybox-static
+BB=/tmp/busybox
 FIXTURE=/tmp/pmos-busybox-fixture.txt
 [ -f "$ZIPFILE" ] || fail "ZIP path unavailable"
 unzip -p "$ZIPFILE" busybox.static > "$BB" || fail "Cannot extract static BusyBox"
