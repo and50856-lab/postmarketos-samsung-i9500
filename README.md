@@ -941,3 +941,21 @@ TWRP. The production installer has not been modified to bootstrap BusyBox,
 has not been approved, and must not be run. No production BOOT write,
 USERDATA rootfs deployment, RECOVERY write, format or repartition has been
 performed by the installer. The diagnostic ZIP remains read-only.
+
+
+### Corrected read-only probe — CI #14 (2026-12-15)
+
+The BusyBox basename correction was built successfully in CI
+[#14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424)
+on commit `33dae8bdb73d4b922ac28b62e6254072f8d64501`.
+
+- Artifact: [gt-i9500-twrp-static-busybox-probe](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424/artifacts/16853502376), ID `16853502376`.
+- Size: 1,283,213 bytes.
+- Outer GitHub artifact SHA-256: `b0b6c5255551b1d2454c672d4b86e6f5158e739e1b62b7887d8ef357320f6fb7`.
+- Expiration: 2026-12-29 07:12:22 UTC.
+- The build's QEMU smoke tests for the ARMv7 BusyBox applets passed. This is still not a physical TWRP test.
+
+Kernel source audit #404 also passed the updated TWRP installer safety/syntax
+regression test after the canonical-basename assertion was added. The
+remaining step is to run only this new small read-only ZIP on the physical
+TWRP and inspect the complete recovery log. Do not use the production ZIP.
