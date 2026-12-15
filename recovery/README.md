@@ -8,7 +8,7 @@ Full KDE Plasma Desktop X11 build [#294](https://github.com/and50856-lab/postmar
 
 The installer build log confirms classic ZIP with ZIP64 disabled, ZIP CRC test, gzip integrity, bundled static ARMv7 BusyBox and pinned SHA-256 `c122d0867098b0287488f3997d979b66babe90ad8072cce910acbfbba7b311ba`, and deployment boot/rootfs checksum comparison. Physical TWRP BusyBox probe #18 passed `--install -s` and PATH applet dispatch without BOOT/RECOVERY/USERDATA block writes.
 
-The exact-artifact audit [#16](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122) **passed**. It independently verified deployment checksums, boot header/size, ext4 label and e2fsck, KDE/X11 package presence, all ZIP CRCs, ZIP64 absence, BusyBox hash pinning, and byte-for-byte equivalence of the decompressed installer rootfs and deployment ext4. Report artifact: [16858829877](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122/artifacts/16858829877). This is static artifact validation only; it does not prove large-ZIP handling by TWRP or on-device installer/rollback behavior. The production installer remains **NOT APPROVED FOR INSTALLATION** pending physical compatibility/runtime checks. The handset currently has no installed OS; TWRP 3.1.1-0 is the only bootable environment.
+The exact-artifact audit [#17](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122) **passed**. It independently verified deployment checksums, boot header/size, ext4 label and e2fsck, KDE/X11 package presence, all ZIP CRCs, ZIP64 absence, BusyBox hash pinning, and byte-for-byte equivalence of the decompressed installer rootfs and deployment ext4. Report artifact: [16858829877](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122/artifacts/16858829877). This is static artifact validation only; it does not prove large-ZIP handling by TWRP or on-device installer/rollback behavior. The production installer remains **NOT APPROVED FOR INSTALLATION** pending physical compatibility/runtime checks. The handset currently has no installed OS; TWRP 3.1.1-0 is the only bootable environment.
 
 
 ## Historical full Plasma build and installer baseline — #276
@@ -324,5 +324,4 @@ applet dispatch.
 
 The full Plasma image and production installer rebuild
 [#49488414670](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49488414670)
-is still running. The rebuilt installer has not been independently audited
-or run on the handset. **Do not install it yet.**
+was still running at that earlier update. It was superseded by full build #294 and exact-artifact audit #17. The production ZIP remains unapproved until physical TWRP compatibility/runtime checks pass.

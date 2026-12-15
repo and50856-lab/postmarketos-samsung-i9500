@@ -22,7 +22,7 @@
   - [Clean deployment pair](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855/artifacts/16859630626) — ID `16859630626`, 1,257,575,379 bytes; SHA-256 `db6f526a6d9496a4d44846ec97ee513fe266582da0ae15803b6c4d364d88f09b`.
   - [TWRP installer](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855/artifacts/16858566719) — ID `16858566719`, 1,319,187,791 bytes; SHA-256 `b09d20f328b95c168f2530b1ffa775a5a595abfb2569604b4d6ce249ae8b39cb`.
 - The installer builder log confirms a classic ZIP with ZIP64 disabled, ZIP CRC test, gzip integrity test, embedded static ARMv7 BusyBox and BusyBox SHA pinning, plus deployment boot/rootfs checksum comparison.
-- Exact-artifact audit: [workflow run #16](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122) **success**; report artifact [16858829877](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122/artifacts/16858829877), 9,350 bytes, SHA-256 `be7a6acc561ab991ac9dd724b408193b4ed43ad96680e96b4bd0df95168a9a3e`.
+- Exact-artifact audit: [workflow run #17](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122) **success**; report artifact [16858829877](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122/artifacts/16858829877), 9,350 bytes, SHA-256 `be7a6acc561ab991ac9dd724b408193b4ed43ad96680e96b4bd0df95168a9a3e`.
 - Exact-artifact results: deployment SHA256SUMS passed; Android legacy boot header/layout passed and boot.img is 6,977,536 bytes with 1,411,072 bytes margin; ext4 label `pmOS_root` and read-only `e2fsck -fn` passed; package database contains 1,139 packages including plasma-desktop, plasma-workspace, kwin, xorg-server, xrandr and xinput.
 - The actual inner TWRP ZIP is 1,335,852,160 bytes. All seven entries passed ZIP CRC; ZIP64 is absent; embedded boot.img matches deployment; gzip rootfs decompresses to the exact 5,167,382,528-byte deployment image; static ARMv7 BusyBox (877,900 bytes) hash matches the updater's pinned SHA-256.
 - **Audit boundary:** static exact-artifact validation only. It did not access the phone and does not prove TWRP can transfer/extract the 1.3 GB ZIP, that the updater works on-device, that rollback works, or that the handset boots.
@@ -1005,6 +1005,6 @@ The binary is invoked as `/tmp/busybox`, matching the physically tested
 basename/argv[0] behavior.
 
 - Quick validation workflow: [#49488414676 — success](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49488414676). Shell syntax, Python builder syntax, static safety checks, fixture ZIP generation/hash pinning, signed Alpine ARMv7 package extraction and QEMU applet dispatch passed.
-- Full Plasma image/installer rebuild: [#49488414670](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49488414670) — in progress at this update.
+- Full Plasma image/installer rebuild: [#49488414670](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49488414670) — was still running at that earlier update; it was superseded by successful full build #294.
 
 **Still not approved for installation.** The full production ZIP must finish building and be independently audited. No production installer, BOOT write, rollback or postmarketOS first boot has been tested on the handset.

@@ -181,7 +181,7 @@ The #276 rootfs installation log confirms Xorg, `xf86-video-fbdev`, `xf86-input-
 The SSP accelerometer reports `EV_REL REL_X/REL_Y/REL_Z` and legacy sysfs, not the IIO ABI. `CONFIG_IIO` is absent in the merged kernel config even though `iio-sensor-proxy` is installed and enabled. Automatic rotation through that service is therefore not implemented by the current build. A kernel IIO adapter or a userspace evdev-to-sensor-proxy bridge remains separate work. Sensor readings, axis orientation and rotation have not been tested on the handset.
 
 
-## Latest physical TWRP diagnostic — CI #14 (2026-12-15)
+## Earlier physical TWRP diagnostic — CI #14 (2026-12-15)
 
 The CI #14 read-only BusyBox ZIP passed on the physical GT-I9500 running
 TWRP 3.1.1-0. It confirmed the status-FD channel, static ARMv7 BusyBox
