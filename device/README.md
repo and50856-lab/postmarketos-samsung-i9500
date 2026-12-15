@@ -10,7 +10,10 @@ postmarketOS v24.12 / Alpine v3.21 / OpenRC, ARMv7 hard-float, with
 
 Device package: `device/testing/device-samsung-i9500/`, version `0.5-r2`.
 
-## Current handset recovery-only state — 2026-12-15\n\nCurrent successful full build: [#294 / run 49495194855](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855), commit `b9d65112bd87b3bb624f7d36567c88ac44c803f6`. The exact deployment, installer and diagnostics artifact IDs are 16859630626, 16858566719 and 16859805396. Kernel clean-source reproducibility passed with zImage SHA-256 `ee375d1337e99afe8846d2013e7b7db411aa94d8e63ad0d4cb1a6ab826ca0d7d`. The 6,977,536-byte boot image fits the observed 8 MiB BOOT partition, but its manifest explicitly says not boot-tested.\n
+## Current handset recovery-only state — 2026-12-15
+
+Current successful full build: [#294 / run 49495194855](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855), commit `b9d65112bd87b3bb624f7d36567c88ac44c803f6`. The exact deployment, installer and diagnostics artifact IDs are 16859630626, 16858566719 and 16859805396. Kernel clean-source reproducibility passed with zImage SHA-256 `ee375d1337e99afe8846d2013e7b7db411aa94d8e63ad0d4cb1a6ab826ca0d7d`. The 6,977,536-byte boot image fits the observed 8 MiB BOOT partition, but its manifest explicitly says not boot-tested.
+
 
 The phone currently has no Android, One UI, LineageOS or postmarketOS
 firmware installed. TWRP 3.1.1-0 is the only bootable environment. The

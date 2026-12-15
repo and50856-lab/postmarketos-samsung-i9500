@@ -13,7 +13,13 @@ CI fetches the exact commit hash rather than relying on a moving branch name.
 The device APKBUILD pins the source archive, Linaro GCC 5.5 toolchain and
 postmarketOS configuration fragment by immutable URLs and checksums.
 
-## Latest successful kernel build — full Plasma #294 (2026-12-15)\n\nThe full build [#294](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855) completed successfully on commit `b9d65112bd87b3bb624f7d36567c88ac44c803f6`. The Linux 3.4.113 zImage is 4,140,864 bytes with SHA-256 `ee375d1337e99afe8846d2013e7b7db411aa94d8e63ad0d4cb1a6ab826ca0d7d`. The build log explicitly reports `PASS: independent pristine-source kernel rebuild SHA-256 matches` after extracting a fresh source archive and using an empty output directory with ccache disabled. The fixed timestamp resolves to `SOURCE_DATE_EPOCH=1789680022`. This proves the build-time zImage reproducibility check for this run; it does not prove physical bootability.\n\nThe generated Android legacy BOOT image is 6,977,536 bytes against the observed 8,388,608-byte partition, leaving 1,411,072 bytes. Its manifest status remains `PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING`.\n\n## Configuration and build
+## Latest successful kernel build — full Plasma #294 (2026-12-15)
+
+The full build [#294](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855) completed successfully on commit `b9d65112bd87b3bb624f7d36567c88ac44c803f6`. The Linux 3.4.113 zImage is 4,140,864 bytes with SHA-256 `ee375d1337e99afe8846d2013e7b7db411aa94d8e63ad0d4cb1a6ab826ca0d7d`. The build log explicitly reports `PASS: independent pristine-source kernel rebuild SHA-256 matches` after extracting a fresh source archive and using an empty output directory with ccache disabled. The fixed timestamp resolves to `SOURCE_DATE_EPOCH=1789680022`. This proves the build-time zImage reproducibility check for this run; it does not prove physical bootability.
+
+The generated Android legacy BOOT image is 6,977,536 bytes against the observed 8,388,608-byte partition, leaving 1,411,072 bytes. Its manifest status remains `PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING`.
+
+## Configuration and build
 
 The postmarketOS fragment in `config-postmarketos.fragment` enables devtmpfs,
 VT console, framebuffer console and embedded kernel config support while

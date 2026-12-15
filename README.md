@@ -4,7 +4,9 @@
 **Active branch:** `release/firstboot-clean-artifact`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-> **EXPERIMENTAL — BUILD #294 SUCCESSFUL; NOT BOOT-TESTED — DO NOT FLASH.** The current successful full build is #294 (run 49495194855). The exact artifacts and supporting CI results are recorded below. Physical TWRP BusyBox probe #18 passed read-only, including symlink creation and PATH dispatch. The handset has no installed OS; TWRP 3.1.1-0 is the only bootable environment. The production installer is not approved until the current exact-artifact audit and remaining physical compatibility checks pass.\n\n## Current successful build — #294 (2026-12-15)
+> **EXPERIMENTAL — BUILD #294 SUCCESSFUL; NOT BOOT-TESTED — DO NOT FLASH.** The current successful full build is #294 (run 49495194855). The exact artifacts and supporting CI results are recorded below. Physical TWRP BusyBox probe #18 passed read-only, including symlink creation and PATH dispatch. The handset has no installed OS; TWRP 3.1.1-0 is the only bootable environment. The production installer is not approved until the current exact-artifact audit and remaining physical compatibility checks pass.
+
+## Current successful build — #294 (2026-12-15)
 
 - Full KDE Plasma Desktop X11 build: [run #49495194855](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855), **success**.
 - Commit: `b9d65112bd87b3bb624f7d36567c88ac44c803f6`; branch: `release/firstboot-clean-artifact`.
