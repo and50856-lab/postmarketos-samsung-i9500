@@ -26,7 +26,7 @@ if "export CCACHE_DISABLE=1" not in kernel_build:
     raise SystemExit("FAIL: kernel reproducibility test must disable ccache for both passes")
 if "export SOURCE_DATE_EPOCH=1789680022" not in kernel_build:
     raise SystemExit("FAIL: kernel reproducibility test must pin SOURCE_DATE_EPOCH to the source commit")
-for item in ["reproducible_cflags", "reproducible_aflags", "-D__DATE__", "-D__TIME__",
+for item in ["reproducible_cflags", "reproducible_aflags", "-D__DATE__", "-D__TIME__", "2026-09-17", "21:20:22",
              'KCFLAGS="$reproducible_cflags"', 'KAFLAGS="$reproducible_aflags"']:
     if item not in kernel_build:
         raise SystemExit(f"FAIL: kernel build does not pin compiler timestamp input: {item}")

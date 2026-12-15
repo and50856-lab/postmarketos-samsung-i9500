@@ -180,8 +180,8 @@ build() {
 	# override date/time macros because this port uses legacy Linaro GCC 5.5.
 	export SOURCE_DATE_EPOCH=1789680022
 	local reproducible_cflags reproducible_aflags
-	reproducible_cflags="-Wno-error -Wno-error=bool-compare -Wno-builtin-macro-redefined -D__DATE__='\"Sep 17 2026\"' -D__TIME__='\"21:20:22\"'"
-	reproducible_aflags="-D__DATE__='\"Sep 17 2026\"' -D__TIME__='\"21:20:22\"'"
+	reproducible_cflags="-Wno-error -Wno-error=bool-compare -Wno-builtin-macro-redefined -D__DATE__=\\\"2026-09-17\\\" -D__TIME__=\\\"21:20:22\\\""
+	reproducible_aflags="-Wno-builtin-macro-redefined -D__DATE__=\\\"2026-09-17\\\" -D__TIME__=\\\"21:20:22\\\""
 	echo "Kernel reproducibility mode: ccache disabled; SOURCE_DATE_EPOCH and fixed __DATE__/__TIME__"
 	# The pinned Linux 3.4.113 scripts/mkcompile_h supports all four
 	# KBUILD_BUILD_* overrides. Use the pinned source commit timestamp so
