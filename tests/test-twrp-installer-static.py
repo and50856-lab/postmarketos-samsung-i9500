@@ -9,6 +9,8 @@ source = updater.read_text(encoding="utf-8")
 if 'STATUS_PIPE="/proc/self/fd/$STATUS_FD"' not in source or 'eval "exec 3>&$STATUS_FD"' in source:
     raise SystemExit("FAIL: updater must write ui_print through /proc/self/fd without high-FD shell duplication")
 subprocess.run(["sh", "-n", str(updater)], check=True)
+if 'BUSYBOX_BINARY=/tmp/busybox' not in source:
+    raise SystemExit("FAIL: production BusyBox binary must use the physically validated /tmp/busybox basename")
 for item in ['BUSYBOX_EXPECTED_SHA256="@BUSYBOX_SHA256@"', 'unzip -p "$ZIPFILE" busybox.static', '"$BUSYBOX_BINARY" --install -s "$BUSYBOX_BIN_DIR"', 'PATH="$BUSYBOX_BIN_DIR:$PATH"', 'BUSYBOX_HASH_LINE', '[ -L "$BUSYBOX_BIN_DIR/$applet" ]']:
     if item not in source:
         raise SystemExit(f"FAIL: production updater missing verified BusyBox bootstrap: {item}")

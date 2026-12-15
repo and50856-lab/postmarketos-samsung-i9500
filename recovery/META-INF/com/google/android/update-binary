@@ -20,8 +20,8 @@ ROOTFS_FINAL=/data/pmos-root.ext4
 BACKUP_DIR=/data/pmos-installer-backup
 BOOT_BACKUP=$BACKUP_DIR/BOOT-before-pmos.img
 BOOT_BACKUP_SUM=$BACKUP_DIR/BOOT-before-pmos.sha256
-BUSYBOX_BINARY=/tmp/pmos-busybox-$
-BUSYBOX_BIN_DIR=/tmp/pmos-busybox-bin-$
+BUSYBOX_BINARY=/tmp/busybox
+BUSYBOX_BIN_DIR=/tmp/pmos-busybox-bin
 BUSYBOX_EXPECTED_SHA256="@BUSYBOX_SHA256@"
 
 case "$STATUS_FD" in ''|*[!0-9]*) exit 1 ;; esac
