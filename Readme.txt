@@ -1,11 +1,11 @@
 GT-I9500 postmarketOS — current project handoff
-Updated: 2026-12-14 after TWRP updater-FD fix and successful CI #12
+Updated: 2026-12-15 after successful physical TWRP BusyBox probe CI #14
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 Branch: release/firstboot-clean-artifact
 
 READ FIRST
-- README.md — project overview, latest recovery CI #12 and current no-flash boundary.
-- recovery/README.md — exact TWRP updater error history, probe results and next physical test.
+- README.md — project overview, latest full image #276 and physical TWRP probe #14 status.
+- recovery/README.md — TWRP probe history, physical BusyBox pass and next installer validation gate.
 - docs/device-audit-oneui-2026-12-10.md — full live device audit, exact values,
   PowerShell/ADB commands, current backup hashes and caveats.
 - docs/porting-status.md — engineering status and next work.
@@ -251,35 +251,26 @@ CI #13 establishes that the package and probe build correctly and that the teste
 
 
 LATEST PHYSICAL TWRP STATUS — 2026-12-15
-- Current handset state: no Android or postmarketOS firmware is installed;
-  TWRP 3.1.1-0 is the only bootable environment. The latest log records
-  formatting /cache and /system and wiping /data including internal storage.
-  Do not assume One UI or LineageOS is currently present.
-- CI #13 diagnostic physically confirmed STATUS_FD_CHANNEL=PASS.
-- It then failed because the probe invoked the multicall BusyBox binary as
-  /tmp/pmos-busybox-static. Upstream BusyBox dispatches based on argv[0];
-  this basename was interpreted as a nonexistent applet.
-- Fixed builder to extract/run it as /tmp/busybox:
-  commit 33dae8bdb73d4b922ac28b62e6254072f8d64501.
-- Added regression test for canonical basename:
-  commit 87bebecfd396b373bc7d2adbf8fb87e6472e7534.
-- Source reference: https://www.busybox.net/FAQ.html and
+
+- The handset has no Android, One UI, LineageOS or postmarketOS firmware
+  installed. TWRP 3.1.1-0 is the only bootable environment. Some
+  `ro.build.*` properties printed by recovery are inherited from the
+  LineageOS-derived TWRP build and do not indicate an installed ROM.
+- The corrected CI #14 read-only probe passed physically on GT-I9500:
+  `STATUS_FD_CHANNEL=PASS`; static ARMv7 BusyBox launched; `--list` and
+  SHA-256 passed; required applets were present; BusyBox `awk`,
+  `sha256sum`, `unzip`, `gzip`, `df`, `blockdev` and `readlink`
+  actually executed; final result `READ-ONLY PROBE COMPLETE — NO BLOCK
+  DEVICE WRITES`; updater RC=0.
+- Workflow #14: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424
+- Artifact ID 16853502376; 1,283,213 bytes; outer SHA256
+  `b0b6c5255551b1d2454c672d4b86e6f5158e739e1b62b7887d8ef357320f6fb7`.
+- Upstream BusyBox source confirms multicall applet dispatch by executable
+  basename / argv[0], and supports `--install -s` symlink installation:
+  https://www.busybox.net/FAQ.html
   https://github.com/brgl/busybox/blob/master/libbb/appletlib.c.
-- The corrected read-only ZIP still needs CI build and physical TWRP test.
-- Production installer remains NOT APPROVED. Its standalone awk dependency
-  and BusyBox bootstrap are not yet resolved/tested. No production flash,
-  BOOT write, USERDATA deployment, RECOVERY write or repartition occurred.
-
-
-CORRECTED READ-ONLY PROBE — CI #14 (2026-12-15)
-- Build: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424
-- Commit: 33dae8bdb73d4b922ac28b62e6254072f8d64501.
-- Artifact: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424/artifacts/16853502376
-- Artifact ID 16853502376; size 1,283,213 bytes.
-- Outer artifact SHA256:
-  b0b6c5255551b1d2454c672d4b86e6f5158e739e1b62b7887d8ef357320f6fb7.
-- CI ARMv7 ELF/static validation, BusyBox applet listing and QEMU smoke tests passed.
-- Kernel source audit #404 passed the updated static installer regression test.
-- Next handset step: extract the outer artifact, install only the inner
-  GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip, then send the complete recovery.log.
-- This ZIP is read-only. The production installer remains NOT APPROVED.
+- The diagnostic made no BOOT p9, RECOVERY p10 or USERDATA p21 block writes.
+- Production installer remains NOT APPROVED. It still needs a tested
+  BusyBox bootstrap; the next read-only gate is physical `--install -s`
+  and PATH-based command resolution. Large ZIP handling, write/read-back,
+  rollback and first boot remain unverified.
