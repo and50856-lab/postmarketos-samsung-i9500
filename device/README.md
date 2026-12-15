@@ -28,9 +28,7 @@ It ended with `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES` and
 updater RC=0. No BOOT, RECOVERY or USERDATA block writes were performed.
 See [recovery validation details](../recovery/README.md).
 
-The production installer remains unapproved. BusyBox `--install -s` and
-PATH-based applet resolution still need a separate read-only physical test
-before BusyBox is integrated into the production updater.
+The production updater now bundles the static ARMv7 BusyBox and bootstraps it with `--install -s`. The physical CI #18 read-only probe verified symlink creation and PATH-based applet dispatch on this TWRP build. The production installer itself remains unapproved and has not been run on the handset.
 The downstream kernel is exposed by
 `device/testing/linux-postmarketos-samsung-i9500/`.
 

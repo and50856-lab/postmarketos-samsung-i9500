@@ -2,10 +2,18 @@
 
 Target: Samsung Galaxy S4 **GT-I9500 / i9500 / ja3gxx** only.
 
+## Current successful build and installer status — #294 (2026-12-15)
+
+Full KDE Plasma Desktop X11 build [#294](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855) completed successfully on commit `b9d65112bd87b3bb624f7d36567c88ac44c803f6`. Current artifacts: diagnostics ID `16859805396` (145,011 bytes); clean deployment ID `16859630626` (1,257,575,379 bytes); TWRP installer ID `16858566719` (1,319,187,791 bytes). See the top-level README for archive SHA-256 digests.
+
+The installer build log confirms classic ZIP with ZIP64 disabled, ZIP CRC test, gzip integrity, bundled static ARMv7 BusyBox and pinned SHA-256 `c122d0867098b0287488f3997d979b66babe90ad8072cce910acbfbba7b311ba`, and deployment boot/rootfs checksum comparison. Physical TWRP BusyBox probe #18 passed `--install -s` and PATH applet dispatch without BOOT/RECOVERY/USERDATA block writes.
+
+The exact-artifact audit workflow now targets the current clean deployment and TWRP installer artifacts; run [#15](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49500768335) is in progress. Even a successful static audit will not prove large-ZIP handling in TWRP or a physical installation. The production installer remains **NOT APPROVED FOR INSTALLATION** until the audit and remaining physical compatibility checks are reviewed. The handset currently has no installed OS; TWRP 3.1.1-0 is the only bootable environment.
+
 
 ## Historical full Plasma build and installer baseline — #276
 
-The latest completed full Plasma Desktop X11 build and its then-current TWRP installer is
+At the time, the completed full Plasma Desktop X11 build and its then-current TWRP installer was
 [#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931),
 commit `26a56c380db30b53275ce29e7cea041f8938cf7c`. All build steps passed and
 the installer artifact (ID `16512972205`) was uploaded. The generated inner
@@ -14,8 +22,7 @@ ZIP64 disabled, gzip payload integrity and boot/rootfs checksums against the
 deployment manifest.
 The large outer artifact and inner installer ZIP have not yet been
 independently unpacked in this review. The installer source has since been
-updated to bundle and bootstrap the physically validated BusyBox; a rebuilt
-production artifact is pending CI #49488414670.
+updated to bundle and bootstrap the physically validated BusyBox; that installer predates the current #294 installer and is retained here as historical context.
 
 **This is not approval to install.** The package has not been run in the
 handset's TWRP 3.1.1-0, no rollback/restore path has been exercised, and no

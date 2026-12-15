@@ -3,6 +3,17 @@ Updated: 2026-12-15 after successful full build #294 and physical TWRP BusyBox p
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 Branch: release/firstboot-clean-artifact
 
+CURRENT SUCCESSFUL FULL BUILD — #294
+- Full Plasma Desktop X11 build: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855 — success.
+- Commit: b9d65112bd87b3bb624f7d36567c88ac44c803f6.
+- Supporting successful jobs: pmbootstrap 49495194945; TWRP BusyBox probe build 49495194987; kernel source audit 49495195051; APKBUILD validation 49495195062.
+- Clean-source kernel reproducibility: PASS; zImage SHA256 ee375d1337e99afe8846d2013e7b7db411aa94d8e63ad0d4cb1a6ab826ca0d7d.
+- Boot image: 6,977,536 bytes of 8,388,608-byte BOOT partition; 1,411,072 bytes margin. Manifest explicitly says not boot-tested.
+- Artifact IDs: diagnostics 16859805396; clean deployment 16859630626; TWRP installer 16858566719. Exact sizes and archive digests are in README.md.
+- Physical TWRP BusyBox probe #18 passed read-only, including --install -s and PATH dispatch; no block-device writes.
+- The handset has no installed OS; TWRP 3.1.1-0 is the only bootable environment.
+- Production ZIP remains unapproved: exact-artifact audit is running; large ZIP TWRP compatibility, installer execution/rollback and first boot remain unverified.
+
 READ FIRST
 - README.md — project overview, current full build #294, published artifacts, physical TWRP probe #18, and exact-artifact audit status.
 - recovery/README.md — TWRP probe history, physical BusyBox pass and next installer validation gate.

@@ -14,8 +14,7 @@ Samsung Galaxy S4 GT-I9500 (ja3gxx / universal5410, Exynos 5410), ARMv7
 
 ## Latest CI status — 2026-12-15 (full build #294)
 
-- Full KDE Plasma Desktop X11 build and single-ZIP TWRP installer
-  [#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013): **success**; all 28 job steps passed; three artifacts uploaded.
+- Current full KDE Plasma Desktop X11 build [#294](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855): **success**; commit `b9d65112bd87b3bb624f7d36567c88ac44c803f6`; deployment, installer and diagnostics artifacts uploaded. The #275 details below are historical.
 - Supporting successful runs on the same commit: pmbootstrap `49495194945`, TWRP BusyBox probe build `49495194987`, kernel source audit `49495195051`, APKBUILD validation `49495195062`.
 - Kernel reproducibility: **PASS** in the #294 full build log. Pristine-source rebuild SHA-256 matched `ee375d1337e99afe8846d2013e7b7db411aa94d8e63ad0d4cb1a6ab826ca0d7d`; fixed timestamp resolves to `SOURCE_DATE_EPOCH=1789680022`.
 - Current boot image: 6,977,536 bytes; observed BOOT capacity 8,388,608 bytes; margin 1,411,072 bytes. The manifest explicitly says not boot-tested.
