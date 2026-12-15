@@ -24,6 +24,12 @@ kernel_source = kernel_apkbuild.read_text(encoding="utf-8")
 kernel_build = kernel_source.split("build() {", 1)[1].split("\npackage()", 1)[0]
 if "export CCACHE_DISABLE=1" not in kernel_build:
     raise SystemExit("FAIL: kernel reproducibility test must disable ccache for both passes")
+if "export SOURCE_DATE_EPOCH=1789680022" not in kernel_build:
+    raise SystemExit("FAIL: kernel reproducibility test must pin SOURCE_DATE_EPOCH to the source commit")
+for item in ["reproducible_cflags", "reproducible_aflags", "-D__DATE__", "-D__TIME__",
+             'KCFLAGS="$reproducible_cflags"', 'KAFLAGS="$reproducible_aflags"']:
+    if item not in kernel_build:
+        raise SystemExit(f"FAIL: kernel build does not pin compiler timestamp input: {item}")
 for item in ["KBUILD_BUILD_VERSION=1", "KBUILD_BUILD_TIMESTAMP=", "KBUILD_BUILD_USER=pmos",
              "KBUILD_BUILD_HOST=ci", "first_zimage_sha256", "second_zimage_sha256",
              '"$first_zimage_sha256" != "$second_zimage_sha256"']:
