@@ -51,6 +51,8 @@ probe_builder = root / "scripts/build-twrp-busybox-probe.py"
 probe_builder_text = probe_builder.read_text(encoding="utf-8")
 if 'STATUS_PIPE="/proc/self/fd/$STATUS_FD"' not in probe_builder_text or 'eval "exec 3>&$STATUS_FD"' in probe_builder_text:
     raise SystemExit("FAIL: generated probe must avoid high-FD shell duplication")
+if "BB=/tmp/busybox" not in probe_builder_text or "BB=/tmp/pmos-busybox-static" in probe_builder_text:
+    raise SystemExit("FAIL: BusyBox must be invoked through the canonical busybox basename")
 for item in ["allowZip64=False", "ZIP_STORED", "gzip", "zf.testzip()"]:
     if item not in probe_builder_text:
         raise SystemExit(f"FAIL: probe package builder missing {item}")
