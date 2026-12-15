@@ -141,3 +141,16 @@ These are installer/recovery integration issues, not evidence of a kernel regres
 ## Recovery follow-up — 2026-12-14 (CI #13)
 
 The recovery-side BusyBox probe was rebuilt in CI [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49364088168) after the handset physically confirmed `STATUS_FD_CHANNEL=PASS`. CI #13 passed ARMv7 ELF/static checks, QEMU applet smoke tests and ZIP packaging. The new artifact still requires a physical TWRP read-only test. This is recovery tooling only: no kernel, boot image or device-tree changes were made, and it does not alter the kernel/first-boot status above. See [recovery README](../recovery/README.md) for the exact diagnostic sequence and safety boundary.
+
+
+## Recovery-only handset clarification — 2026-12-15
+
+The current physical GT-I9500 has no Android or postmarketOS firmware
+installed; TWRP 3.1.1-0 is the only bootable environment. This is separate
+from the kernel source/build status above. The latest read-only recovery
+probe confirmed the updater status-FD channel, then failed because the
+BusyBox multicall binary was invoked under a noncanonical basename. The
+probe builder now uses `/tmp/busybox`; this recovery-tooling fix does not
+change the kernel, boot image or initramfs. A new CI artifact and physical
+read-only retest are still required. No physical postmarketOS boot is
+confirmed.
