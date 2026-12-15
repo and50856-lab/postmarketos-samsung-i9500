@@ -4,7 +4,7 @@
 **Active branch:** `release/firstboot-clean-artifact`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-> **EXPERIMENTAL — BUILD #294 SUCCESSFUL; NOT BOOT-TESTED — DO NOT FLASH.** The current successful full build is #294 (run 49495194855). The exact artifacts and supporting CI results are recorded below. Physical TWRP BusyBox probe #18 passed read-only, including symlink creation and PATH dispatch. The handset has no installed OS; TWRP 3.1.1-0 is the only bootable environment. The production installer is not approved until the current exact-artifact audit and remaining physical compatibility checks pass.
+> **EXPERIMENTAL — BUILD #294 SUCCESSFUL; NOT BOOT-TESTED — DO NOT FLASH.** The current successful full build is #294 (run 49495194855). The exact artifacts and supporting CI results are recorded below. Physical TWRP BusyBox probe #18 passed read-only, including symlink creation and PATH dispatch. The handset has no installed OS; TWRP 3.1.1-0 is the only bootable environment. The exact-artifact audit has passed; the production installer is still not approved until remaining physical TWRP compatibility and runtime checks pass.
 
 ## Current successful build — #294 (2026-12-15)
 
@@ -21,7 +21,11 @@
   - [Diagnostics](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855/artifacts/16859805396) — ID `16859805396`, 145,011 bytes; SHA-256 `4b17867c08760d2dc385d95456dcf21e1386c8064bda00135d8edc6a75d34c57`.
   - [Clean deployment pair](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855/artifacts/16859630626) — ID `16859630626`, 1,257,575,379 bytes; SHA-256 `db6f526a6d9496a4d44846ec97ee513fe266582da0ae15803b6c4d364d88f09b`.
   - [TWRP installer](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855/artifacts/16858566719) — ID `16858566719`, 1,319,187,791 bytes; SHA-256 `b09d20f328b95c168f2530b1ffa775a5a595abfb2569604b4d6ce249ae8b39cb`.
-- The installer builder log confirms a classic ZIP with ZIP64 disabled, ZIP CRC test, gzip integrity test, embedded static ARMv7 BusyBox and BusyBox SHA pinning, plus deployment boot/rootfs checksum comparison. The separate exact-artifact audit workflow is being updated to independently inspect these new artifact types.
+- The installer builder log confirms a classic ZIP with ZIP64 disabled, ZIP CRC test, gzip integrity test, embedded static ARMv7 BusyBox and BusyBox SHA pinning, plus deployment boot/rootfs checksum comparison.
+- Exact-artifact audit: [workflow run #16](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122) **success**; report artifact [16858829877](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122/artifacts/16858829877), 9,350 bytes, SHA-256 `be7a6acc561ab991ac9dd724b408193b4ed43ad96680e96b4bd0df95168a9a3e`.
+- Exact-artifact results: deployment SHA256SUMS passed; Android legacy boot header/layout passed and boot.img is 6,977,536 bytes with 1,411,072 bytes margin; ext4 label `pmOS_root` and read-only `e2fsck -fn` passed; package database contains 1,139 packages including plasma-desktop, plasma-workspace, kwin, xorg-server, xrandr and xinput.
+- The actual inner TWRP ZIP is 1,335,852,160 bytes. All seven entries passed ZIP CRC; ZIP64 is absent; embedded boot.img matches deployment; gzip rootfs decompresses to the exact 5,167,382,528-byte deployment image; static ARMv7 BusyBox (877,900 bytes) hash matches the updater's pinned SHA-256.
+- **Audit boundary:** static exact-artifact validation only. It did not access the phone and does not prove TWRP can transfer/extract the 1.3 GB ZIP, that the updater works on-device, that rollback works, or that the handset boots.
 - Physical recovery status: read-only TWRP BusyBox probe #18 passed on the handset, including `--install -s` symlink creation and PATH dispatch. No BOOT, RECOVERY or USERDATA block writes were made by that probe.
 - Device state: no Android/One UI/LineageOS/postmarketOS system is installed; TWRP 3.1.1-0 is the only bootable environment.
 - **Not proven:** large production ZIP compatibility with TWRP, production installer execution/rollback, bootloader acceptance, kernel/initramfs runtime, or first boot. The installer is not approved for flashing.

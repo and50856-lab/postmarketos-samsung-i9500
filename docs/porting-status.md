@@ -20,6 +20,7 @@ Samsung Galaxy S4 GT-I9500 (ja3gxx / universal5410, Exynos 5410), ARMv7
 - Current boot image: 6,977,536 bytes; observed BOOT capacity 8,388,608 bytes; margin 1,411,072 bytes. The manifest explicitly says not boot-tested.
 - Artifacts: diagnostics `16859805396` (145,011 bytes); clean deployment `16859630626` (1,257,575,379 bytes); TWRP installer `16858566719` (1,319,187,791 bytes). See canonical README for SHA-256 digests.
 - Physical TWRP BusyBox probe #18 passed `--install -s` and PATH dispatch read-only.
+- Exact deployment/TWRP ZIP audit [#16](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122): **success**; report artifact `16858829877`. SHA256SUMS, boot header/size, ext4/e2fsck, 1,139-package database, ZIP CRC/no-ZIP64, BusyBox pin and exact rootfs payload equivalence all passed. Static only; no handset access or boot proof.
 - Historical #275 commit: `78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`.
 - Kernel: 4,140,752 bytes; SHA-256
   `c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f`.

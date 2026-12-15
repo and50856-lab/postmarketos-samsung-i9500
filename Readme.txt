@@ -12,7 +12,7 @@ CURRENT SUCCESSFUL FULL BUILD — #294
 - Artifact IDs: diagnostics 16859805396; clean deployment 16859630626; TWRP installer 16858566719. Exact sizes and archive digests are in README.md.
 - Physical TWRP BusyBox probe #18 passed read-only, including --install -s and PATH dispatch; no block-device writes.
 - The handset has no installed OS; TWRP 3.1.1-0 is the only bootable environment.
-- Production ZIP remains unapproved: exact-artifact audit workflow run #16 (49501269122) is running; large ZIP TWRP compatibility, installer execution/rollback and first boot remain unverified.
+- Production ZIP remains unapproved: exact-artifact audit workflow run #16 (49501269122) passed; report artifact 16858829877. Deployment checksums, boot header/size, ext4/e2fsck, KDE/X11 package database, TWRP ZIP CRC/layout, BusyBox pin and exact rootfs payload comparison passed. This is static validation only; large ZIP TWRP compatibility, on-device installer/rollback and first boot remain unverified.
 
 READ FIRST
 - README.md — project overview, current full build #294, published artifacts, physical TWRP probe #18, and exact-artifact audit status.
