@@ -18,6 +18,19 @@ if source.index('ui_print "Preparing and verifying the bundled ARMv7 BusyBox...'
     raise SystemExit("FAIL: BusyBox bootstrap must complete before device/partition checks")
 if source.count("@BUSYBOX_SHA256@") != 1:
     raise SystemExit("FAIL: updater must have exactly one build-time BusyBox hash placeholder")
+# The kernel's reproducibility check must compare two uncached builds.
+kernel_apkbuild = root / "device/testing/linux-postmarketos-samsung-i9500/APKBUILD"
+kernel_source = kernel_apkbuild.read_text(encoding="utf-8")
+kernel_build = kernel_source.split("build() {", 1)[1].split("\npackage()", 1)[0]
+if "export CCACHE_DISABLE=1" not in kernel_build:
+    raise SystemExit("FAIL: kernel reproducibility test must disable ccache for both passes")
+for item in ["KBUILD_BUILD_VERSION=1", "KBUILD_BUILD_TIMESTAMP=", "KBUILD_BUILD_USER=pmos",
+             "KBUILD_BUILD_HOST=ci", "first_zimage_sha256", "second_zimage_sha256",
+             '"$first_zimage_sha256" != "$second_zimage_sha256"']:
+    if item not in kernel_build:
+        raise SystemExit(f"FAIL: kernel reproducibility guard missing {item}")
+print("PASS: kernel reproducibility test uses identical uncached build conditions")
+
 probe = root / "scripts/check-twrp-compat.sh"
 subprocess.run(["sh", "-n", str(probe)], check=True)
 probe_source = probe.read_text(encoding="utf-8")

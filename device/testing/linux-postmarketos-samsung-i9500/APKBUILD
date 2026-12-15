@@ -2,7 +2,7 @@
 _flavor="postmarketos-samsung-i9500"
 pkgname=linux-$_flavor
 pkgver=3.4.113
-pkgrel=5
+pkgrel=6
 pkgdesc="Experimental downstream Linux kernel for Samsung Galaxy S4 GT-I9500"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="armv7"
@@ -171,6 +171,11 @@ prepare() {
 }
 
 build() {
+	# Disable ccache for BOTH reproducibility passes. ccache keys do not
+	# automatically include arbitrary KBUILD_BUILD_* environment values, so
+	# cached objects can retain metadata from a different build environment.
+	export CCACHE_DISABLE=1
+	echo "Kernel reproducibility mode: ccache disabled for both builds"
 	# The pinned Linux 3.4.113 scripts/mkcompile_h supports all four
 	# KBUILD_BUILD_* overrides. Use the pinned source commit timestamp so
 	# UTS_VERSION and /proc/version do not vary between CI runner dates.
