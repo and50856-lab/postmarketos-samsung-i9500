@@ -227,3 +227,24 @@ has not yet been resolved, its BusyBox bootstrap has not been integrated or
 tested, and its complete command semantics, large archive handling,
 rollback path and physical boot remain unverified. No partition writes are
 authorized by this diagnostic work.
+
+
+## Corrected BusyBox probe — CI #14 (2026-12-15)
+
+The canonical-basename fix was built successfully in
+[CI #14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424),
+commit `33dae8bdb73d4b922ac28b62e6254072f8d64501`.
+
+- [Download the outer GitHub artifact](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424/artifacts/16853502376)
+- Artifact ID: `16853502376`
+- Size: 1,283,213 bytes
+- Outer artifact SHA-256: `b0b6c5255551b1d2454c672d4b86e6f5158e739e1b62b7887d8ef357320f6fb7`
+- Expires: 2026-12-29 07:12:22 UTC.
+
+CI passed the signed Alpine ARMv7 package fetch, ELF32/ARM/static checks,
+BusyBox applet listing and QEMU smoke tests. Kernel source audit #404 passed
+the updated static regression test. Neither result is a physical handset
+test. Extract the outer artifact and use only the inner
+`GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip` for the next TWRP test. The phone
+currently has no Android or postmarketOS firmware; only TWRP is present.
+The probe is read-only. Do not run the production installer.
