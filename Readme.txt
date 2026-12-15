@@ -16,23 +16,14 @@ PROJECT TARGET
 - KDE Plasma Desktop X11. NOT Plasma Mobile. NOT Nura UI-none.
 - Not GT-I9505 (Snapdragon).
 
-LATEST FULL PLASMA BUILD — #275
-- Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013
-- Commit: 78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb.
-- Branch: release/firstboot-clean-artifact.
-- Status: SUCCESS; all 28 job steps completed; three artifacts uploaded.
-- Linux 3.4.113 ARMv7 kernel: 4,140,752 bytes.
-- Kernel SHA256: c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f.
-- Android legacy boot.img v0: 6,977,536 bytes; page size 2048.
-- Boot SHA256: bfd62542163f599a1481ee8573bf0870a73537519098152a9e37463a015a5459.
-- BOOT partition capacity: 8,388,608 bytes; static margin: 1,411,072 bytes.
-- Initramfs XZ: 2,833,928 bytes; SHA256
-  48203c0c2c85e1f7737c30fbdd674599a3047d074829a921c8e26057a128fdd0.
-- Rootfs ext4: 5,167,382,528 bytes; label pmOS_root; SHA256
-  a385bf45551c7e26d0f8da3f9f030d343874df925a98cad4617c9822cf4d535c.
-- Installer artifact ID 16498791819; 1,318,508,644 bytes.
-- Clean deployment artifact ID 16498547222; 1,257,581,657 bytes.
-- Build diagnostics artifact ID 16498452358; 124,584 bytes.
+LATEST FULL PLASMA BUILD — #276
+- Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931
+- Commit: 26a56c380db30b53275ce29e7cea041f8938cf7c.
+- Status: SUCCESS; full KDE Plasma Desktop X11 image and installer artifacts uploaded.
+- Android legacy BOOT image: 6,979,584 bytes; observed BOOT capacity 8,388,608 bytes (1,409,024 bytes static margin).
+- USERDATA rootfs ext4: 5,167,382,528 bytes.
+- Installer artifact ID 16512972205; inner installer ZIP 1,334,973,244 bytes.
+- CI packaging success only; no physical install or first boot.
 - Artifact archive digests are recorded in README.md; they are not inner ZIP hashes.
 - Builder-side ext4, classic ZIP, gzip and manifest checks passed. The large
   deployment and installer archives have not yet been independently unpacked.
