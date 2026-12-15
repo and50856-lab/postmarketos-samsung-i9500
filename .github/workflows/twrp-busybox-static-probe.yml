@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/workflows/twrp-busybox-static-probe.yml"
       - "scripts/build-twrp-busybox-probe.py"
+      - "scripts/build-twrp-installer.py"
+      - "recovery/META-INF/com/google/android/update-binary"
+      - "tests/test-twrp-installer-static.py"
 
 permissions:
   contents: read
@@ -17,6 +20,13 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Validate production TWRP updater and ZIP builder
+        run: |
+          set -euo pipefail
+          sh -n recovery/META-INF/com/google/android/update-binary
+          python3 -m py_compile scripts/build-twrp-installer.py
+          python3 tests/test-twrp-installer-static.py
 
       - name: Install ARM ELF and emulation tools
         run: |
