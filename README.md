@@ -29,7 +29,7 @@ Bring up postmarketOS on the **Samsung Galaxy S4 GT-I9500 (ja3gxx / universal541
 
 This is the Exynos GT-I9500, not the Snapdragon GT-I9505.
 
-## 2. Full-image CI milestones (latest full image: #276; latest recovery probe: #12)
+## 2. Full-image CI milestones (latest full image: #276; latest physical recovery probe: #14)
 
 The latest full KDE Plasma Desktop X11 build and single-ZIP TWRP Recovery
 installer is **[#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931)** (commit `26a56c380db30b53275ce29e7cea041f8938cf7c`). Its boot image is 6,979,584 bytes against the observed 8,388,608-byte BOOT partition; the USERDATA rootfs is 5,167,382,528 bytes. This is a successful CI build, not a handset install/boot test. The detailed #275 figures below are retained as historical comparison.
