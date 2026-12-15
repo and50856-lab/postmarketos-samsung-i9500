@@ -70,7 +70,8 @@ jobs:
           grep -F "Samsung Galaxy S4 GT-I9500" "$DEPLOY/BUILD-MANIFEST.txt"
           grep -F "KDE Plasma Desktop X11" "$DEPLOY/BUILD-MANIFEST.txt"
           grep -F "postmarketOS v24.12" "$DEPLOY/BUILD-MANIFEST.txt"
-          grep -F "not boot-tested" "$DEPLOY/BUILD-MANIFEST.txt"
+          grep -F "physical boot and hardware remain unverified" "$DEPLOY/BUILD-MANIFEST.txt"
+grep -F "Flashing: not performed" "$DEPLOY/BUILD-MANIFEST.txt"
 
           echo "=== Android legacy boot image header and BOOT partition fit ===" | tee "$REPORT/boot-image-audit.txt"
           python3 - "$DEPLOY/boot.img" "$REPORT/boot-image-audit.json" <<'PY'
