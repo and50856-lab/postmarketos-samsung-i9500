@@ -1,10 +1,10 @@
 GT-I9500 postmarketOS — current project handoff
-Updated: 2026-12-15 after successful physical TWRP BusyBox probe CI #14
+Updated: 2026-12-15 after successful physical TWRP BusyBox symlink/PATH probe CI #18 and production updater integration
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 Branch: release/firstboot-clean-artifact
 
 READ FIRST
-- README.md — project overview, latest full image #276 and physical TWRP probe #14 status.
+- README.md — project overview, latest full image #276, physical TWRP probe #18, and production installer rebuild status.
 - recovery/README.md — TWRP probe history, physical BusyBox pass and next installer validation gate.
 - docs/device-audit-oneui-2026-12-10.md — full live device audit, exact values,
   PowerShell/ADB commands, current backup hashes and caveats.
@@ -267,7 +267,7 @@ LATEST PHYSICAL TWRP STATUS — 2026-12-15
   rollback and first boot remain unverified.
 
 
-## Next read-only BusyBox symlink probe — CI #18 (2026-12-15)
+## Physical TWRP symlink/PATH probe — CI #18 (2026-12-15)
 
 The probe now also tests the production-style BusyBox applet setup:
 `busybox --install -s` creates symlinks for the required applets, then
@@ -281,8 +281,20 @@ uploaded a clean artifact.
 - Outer artifact SHA-256: `00a2b507be082763839f23d8b203f8a786fe706e53717790372a47becdc77568`.
 - Expires: 2026-12-29 07:19:23 UTC.
 
-Extract the outer artifact and use only the inner
-`GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip`. The next handset test remains
-read-only: it creates temporary symlinks under `/tmp`, checks that all
-required applet links exist, and runs BusyBox commands through PATH. It does
-not write BOOT, RECOVERY or USERDATA. Do not install the production ZIP.
+Physical handset result: BusyBox hash verification, `--install -s`
+symlink creation, PATH-based applet dispatch, all required applets, status
+channel and updater RC=0 passed. The log explicitly confirms no block-device
+writes.
+
+## Production installer BusyBox integration — commit 3c6975e
+
+The builder packages signed Alpine v3.21 ARMv7 `busybox.static` and pins its
+SHA-256 into the generated updater. The updater extracts it as `/tmp/busybox`,
+checks the hash, creates and verifies applet symlinks, then exports
+`/tmp/pmos-busybox-bin` in PATH before device/partition checks.
+
+Quick validation workflow #49488414676 passed static checks, fixture ZIP
+generation/hash pinning, signed package extraction and QEMU applet dispatch.
+Full Plasma image/installer rebuild #49488414670 is still in progress.
+Production installer remains NOT APPROVED; no handset install or first boot
+has been attempted.

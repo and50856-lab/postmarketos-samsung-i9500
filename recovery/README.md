@@ -3,9 +3,9 @@
 Target: Samsung Galaxy S4 **GT-I9500 / i9500 / ja3gxx** only.
 
 
-## Latest installer build — #276
+## Latest full Plasma build and installer baseline — #276
 
-The current full Plasma Desktop X11 build and TWRP installer is
+The latest completed full Plasma Desktop X11 build and its then-current TWRP installer is
 [#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931),
 commit `26a56c380db30b53275ce29e7cea041f8938cf7c`. All build steps passed and
 the installer artifact (ID `16512972205`) was uploaded. The generated inner
@@ -13,7 +13,9 @@ installer ZIP is 1,334,973,244 bytes. The builder verified a classic ZIP with
 ZIP64 disabled, gzip payload integrity and boot/rootfs checksums against the
 deployment manifest.
 The large outer artifact and inner installer ZIP have not yet been
-independently unpacked in this review.
+independently unpacked in this review. The installer source has since been
+updated to bundle and bootstrap the physically validated BusyBox; a rebuilt
+production artifact is pending CI #49488414670.
 
 **This is not approval to install.** The package has not been run in the
 handset's TWRP 3.1.1-0, no rollback/restore path has been exercised, and no
@@ -280,7 +282,7 @@ read-back, rollback and first boot remain untested. Do not install the
 production ZIP.
 
 
-## Next read-only BusyBox symlink probe — CI #18 (2026-12-15)
+## Physical TWRP symlink/PATH probe — CI #18 (2026-12-15)
 
 The probe now also tests the production-style BusyBox applet setup:
 `busybox --install -s` creates symlinks for the required applets, then
@@ -294,8 +296,26 @@ uploaded a clean artifact.
 - Outer artifact SHA-256: `00a2b507be082763839f23d8b203f8a786fe706e53717790372a47becdc77568`.
 - Expires: 2026-12-29 07:19:23 UTC.
 
-Extract the outer artifact and use only the inner
-`GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip`. The next handset test remains
-read-only: it creates temporary symlinks under `/tmp`, checks that all
-required applet links exist, and runs BusyBox commands through PATH. It does
-not write BOOT, RECOVERY or USERDATA. Do not install the production ZIP.
+The physical TWRP log confirms successful BusyBox hash verification,
+`--install -s` symlink creation, PATH-based applet dispatch and updater
+RC=0. It ends with `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES`.
+No BOOT, RECOVERY or USERDATA block write occurred.
+
+## Production installer BusyBox integration
+
+Commit `3c6975e` updates the production builder and updater. The installer ZIP
+now includes signed Alpine v3.21 ARMv7 `busybox.static`; the generated updater
+pins its SHA-256, extracts it to `/tmp/busybox`, verifies the hash, creates
+symlinks with `--install -s`, verifies each link, and exports the applet
+directory in PATH before any device or partition checks.
+
+Quick validation workflow
+[#49488414676](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49488414676)
+passed: updater shell syntax, Python builder syntax, static safety checks,
+fixture ZIP/hash-pinning test, signed package extraction and ARMv7 QEMU
+applet dispatch.
+
+The full Plasma image and production installer rebuild
+[#49488414670](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49488414670)
+is still running. The rebuilt installer has not been independently audited
+or run on the handset. **Do not install it yet.**

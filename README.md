@@ -4,7 +4,7 @@
 **Active branch:** `release/firstboot-clean-artifact`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-> **EXPERIMENTAL — NOT BOOT-TESTED — DO NOT INSTALL.** The latest full KDE Plasma Desktop X11 image is build #276. The latest read-only recovery probe is CI #14, and it has now passed on the physical GT-I9500 / TWRP 3.1.1-0. The handset successfully ran the ARMv7 static BusyBox, verified its hash, and executed the required applets, including BusyBox awk. The probe made no BOOT, RECOVERY or USERDATA block writes. This does not validate the production installer, its BusyBox bootstrap, large ZIP handling, rollback, or first boot. The phone currently has no installed firmware; only TWRP is present.
+> **EXPERIMENTAL — NOT BOOT-TESTED — DO NOT INSTALL.** The latest full KDE Plasma Desktop X11 image is build #276. The latest read-only recovery probe is CI #18, and it has now passed on the physical GT-I9500 / TWRP 3.1.1-0. The handset verified the ARMv7 static BusyBox hash, created applet symlinks with `--install -s`, and executed commands through PATH. The probe made no BOOT, RECOVERY or USERDATA block writes. The production updater now embeds the same signed Alpine v3.21 ARMv7 BusyBox and pins its SHA-256; installer shell and fixture-builder checks passed in CI #49488414676. The full image/installer rebuild is still running; no production ZIP has been run on the phone. The phone currently has no installed firmware; only TWRP is present.
 
 ## Latest physical recovery result — CI #14 probe (2026-12-15)
 
@@ -961,7 +961,7 @@ read-back, rollback and first boot remain untested. Do not install the
 production ZIP.
 
 
-## Next read-only BusyBox symlink probe — CI #18 (2026-12-15)
+## Physical TWRP symlink/PATH probe — CI #18 (2026-12-15)
 
 The probe now also tests the production-style BusyBox applet setup:
 `busybox --install -s` creates symlinks for the required applets, then
@@ -975,8 +975,24 @@ uploaded a clean artifact.
 - Outer artifact SHA-256: `00a2b507be082763839f23d8b203f8a786fe706e53717790372a47becdc77568`.
 - Expires: 2026-12-29 07:19:23 UTC.
 
-Extract the outer artifact and use only the inner
-`GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip`. The next handset test remains
-read-only: it creates temporary symlinks under `/tmp`, checks that all
-required applet links exist, and runs BusyBox commands through PATH. It does
-not write BOOT, RECOVERY or USERDATA. Do not install the production ZIP.
+The physical TWRP log now confirms:
+- `STATUS_FD_CHANNEL=PASS` and static BusyBox SHA-256 verification.
+- `BusyBox --install -s created all required applet links`.
+- `PASS: BusyBox --install -s symlinks and PATH-based applet dispatch`.
+- PATH-based `awk`, `sha256sum`, `unzip`, `gzip`, `df`, `blockdev` and `readlink` all executed.
+- `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES`, updater RC=0, and TWRP operation status 0.
+
+## Production updater BusyBox integration — commit `3c6975e`
+
+The production ZIP builder now packages `busybox.static` and generates
+`update-binary` with the exact binary SHA-256 embedded. Before identity or
+partition checks, the updater extracts the binary with TWRP's standalone
+`unzip`, verifies it using BusyBox `sha256sum`, runs `busybox --install -s`,
+checks every required symlink, and prepends `/tmp/pmos-busybox-bin` to PATH.
+The binary is invoked as `/tmp/busybox`, matching the physically tested
+basename/argv[0] behavior.
+
+- Quick validation workflow: [#49488414676 — success](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49488414676). Shell syntax, Python builder syntax, static safety checks, fixture ZIP generation/hash pinning, signed Alpine ARMv7 package extraction and QEMU applet dispatch passed.
+- Full Plasma image/installer rebuild: [#49488414670](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49488414670) — in progress at this update.
+
+**Still not approved for installation.** The full production ZIP must finish building and be independently audited. No production installer, BOOT write, rollback or postmarketOS first boot has been tested on the handset.

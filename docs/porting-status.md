@@ -1,6 +1,6 @@
 # GT-I9500 postmarketOS porting status
 
-Last reviewed: **2026-12-15 (after physical TWRP BusyBox probe #14)**  
+Last reviewed: **2026-12-15 (after physical TWRP BusyBox symlink/PATH probe #18 and production updater integration)**  
 Active branch: `release/firstboot-clean-artifact`  
 Canonical overview: [README](../README.md)  
 Historical pre-wipe handset snapshot: [One UI device audit](device-audit-oneui-2026-12-10.md)
@@ -265,7 +265,7 @@ References: [BusyBox FAQ](https://www.busybox.net/FAQ.html),
 [upstream libbb/appletlib.c](https://github.com/brgl/busybox/blob/master/libbb/appletlib.c).
 
 
-## Next read-only BusyBox symlink probe — CI #18 (2026-12-15)
+## Physical TWRP symlink/PATH probe — CI #18 (2026-12-15)
 
 The probe now also tests the production-style BusyBox applet setup:
 `busybox --install -s` creates symlinks for the required applets, then
@@ -279,8 +279,28 @@ uploaded a clean artifact.
 - Outer artifact SHA-256: `00a2b507be082763839f23d8b203f8a786fe706e53717790372a47becdc77568`.
 - Expires: 2026-12-29 07:19:23 UTC.
 
-Extract the outer artifact and use only the inner
-`GT-I9500-TWRP-BUSYBOX-STATIC-PROBE.zip`. The next handset test remains
-read-only: it creates temporary symlinks under `/tmp`, checks that all
-required applet links exist, and runs BusyBox commands through PATH. It does
-not write BOOT, RECOVERY or USERDATA. Do not install the production ZIP.
+The physical handset log confirms BusyBox hash verification, successful
+`--install -s` symlink creation, PATH-based applet dispatch, required
+applets, status-FD channel and updater RC=0. It ends with
+`READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES`. No handset block
+partition was written.
+
+## Production installer BusyBox integration — commit 3c6975e
+
+The production ZIP builder now bundles the signed Alpine v3.21 ARMv7 static
+BusyBox binary and pins its exact SHA-256 into the generated updater. The
+updater extracts it with TWRP's standalone unzip to `/tmp/busybox`, verifies
+the hash, runs `--install -s`, checks the required symlinks and exports
+`/tmp/pmos-busybox-bin` in PATH before device/partition checks.
+
+Quick validation workflow
+[#49488414676](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49488414676)
+passed updater shell syntax, Python builder syntax, static safety checks,
+fixture ZIP/hash pinning, signed Alpine package extraction and QEMU applet
+dispatch. Full Plasma image/installer rebuild
+[#49488414670](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49488414670)
+is still in progress.
+
+The installer is **NOT APPROVED**. Its rebuilt archive still needs
+independent inspection. No production install, BOOT write, rollback or
+postmarketOS first boot has occurred.
