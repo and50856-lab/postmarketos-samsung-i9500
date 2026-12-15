@@ -2,7 +2,7 @@
 _flavor="postmarketos-samsung-i9500"
 pkgname=linux-$_flavor
 pkgver=3.4.113
-pkgrel=6
+pkgrel=7
 pkgdesc="Experimental downstream Linux kernel for Samsung Galaxy S4 GT-I9500"
 url="https://github.com/and50856-lab/postmarketos-samsung-i9500"
 arch="armv7"
@@ -207,20 +207,46 @@ build() {
 		fi
 	done
 
-	# Verify a clean, uncached rebuild produces the exact same zImage.
+	# Verify reproducibility using a genuinely fresh source tree AND output directory.
+	# The legacy vendor kernel's "make clean" does not guarantee that every
+	# generated source-tree file is removed. Preserve the resolved config,
+	# re-extract the checksum-verified source archive, and regenerate all
+	# Kbuild output from an empty O= directory.
+	local first_zimage_sha256 second_zimage_sha256 first_zimage_path config_snapshot
+	first_zimage_path="$srcdir/kernel-zImage-first-pass"
+	config_snapshot="$srcdir/kernel-reproducibility.config"
 	first_zimage_sha256="$(sha256sum "$_out/arch/arm/boot/zImage" | awk '{print $1}')"
-	echo "Rebuilding kernel from clean output directory (ccache disabled)"
-	make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" clean
+	cp "$_out/arch/arm/boot/zImage" "$first_zimage_path"
+	cp "$_out/.config" "$config_snapshot"
+	echo "Rebuilding kernel from pristine source archive and empty output directory (ccache disabled)"
+	rm -rf "$builddir" "$_out"
+	mkdir -p "$builddir" "$_out"
+	tar -xzf "$srcdir/linux-postmarketos-samsung-i9500-3.4.113.tar.gz" -C "$builddir" --strip-components=1
+	cp "$config_snapshot" "$_out/.config"
+	awk 'BEGIN { for (i = 0; i < 10000; i++) print "" }' > "$_out/kconfig-default-answers"
+	make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" oldconfig < "$_out/kconfig-default-answers"
+	rm -f "$_out/kconfig-default-answers"
+	if ! cmp -s "$config_snapshot" "$_out/.config"; then
+		echo "ERROR: resolved kernel config changed during the pristine rebuild"
+		diff -u "$config_snapshot" "$_out/.config" | head -n 80 || true
+		return 1
+	fi
+	rm -f "$config_snapshot"
 	CCACHE_DISABLE=1 make -C "$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" \
 		KCFLAGS="$reproducible_cflags" KAFLAGS="$reproducible_aflags" -j"${JOBS:-2}" zImage modules
 	second_zimage_sha256="$(sha256sum "$_out/arch/arm/boot/zImage" | awk '{print $1}')"
 	if [ "$first_zimage_sha256" != "$second_zimage_sha256" ]; then
-		echo "ERROR: kernel zImage is not reproducible"
+		echo "ERROR: kernel zImage differs between independent clean builds"
 		echo "First build:  $first_zimage_sha256"
 		echo "Clean rebuild: $second_zimage_sha256"
+		echo "First differing byte offsets (up to 30):"
+		cmp -l "$first_zimage_path" "$_out/arch/arm/boot/zImage" | head -n 30 || true
+		echo "First and second build component sizes:"
+		stat -c "%n %s bytes" "$first_zimage_path" "$_out/arch/arm/boot/zImage"
 		return 1
 	fi
-	echo "PASS: clean uncached kernel rebuild SHA-256 matches: $second_zimage_sha256"
+	rm -f "$first_zimage_path"
+	echo "PASS: independent pristine-source kernel rebuild SHA-256 matches: $second_zimage_sha256"
 }
 
 package() {

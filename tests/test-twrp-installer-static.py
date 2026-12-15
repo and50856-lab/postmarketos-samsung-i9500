@@ -18,7 +18,7 @@ if source.index('ui_print "Preparing and verifying the bundled ARMv7 BusyBox...'
     raise SystemExit("FAIL: BusyBox bootstrap must complete before device/partition checks")
 if source.count("@BUSYBOX_SHA256@") != 1:
     raise SystemExit("FAIL: updater must have exactly one build-time BusyBox hash placeholder")
-# The kernel's reproducibility check must compare two uncached builds.
+# The kernel's reproducibility check must compare independent clean source/output builds.
 kernel_apkbuild = root / "device/testing/linux-postmarketos-samsung-i9500/APKBUILD"
 kernel_source = kernel_apkbuild.read_text(encoding="utf-8")
 kernel_build = kernel_source.split("build() {", 1)[1].split("\npackage()", 1)[0]
@@ -32,7 +32,11 @@ for item in ["reproducible_cflags", "reproducible_aflags", "-D__DATE__", "-D__TI
         raise SystemExit(f"FAIL: kernel build does not pin compiler timestamp input: {item}")
 for item in ["KBUILD_BUILD_VERSION=1", "KBUILD_BUILD_TIMESTAMP=", "KBUILD_BUILD_USER=pmos",
              "KBUILD_BUILD_HOST=ci", "first_zimage_sha256", "second_zimage_sha256",
-             '"$first_zimage_sha256" != "$second_zimage_sha256"']:
+             '"$first_zimage_sha256" != "$second_zimage_sha256"',
+             'rm -rf "$builddir" "$_out"',
+             'tar -xzf "$srcdir/linux-postmarketos-samsung-i9500-3.4.113.tar.gz"',
+             '"$builddir" O="$_out" ARCH="$_carch" CROSS_COMPILE="$_cross" oldconfig',
+             'cmp -s "$config_snapshot" "$_out/.config"', 'cmp -l "$first_zimage_path"']:
     if item not in kernel_build:
         raise SystemExit(f"FAIL: kernel reproducibility guard missing {item}")
 print("PASS: kernel reproducibility test uses identical uncached build conditions")
