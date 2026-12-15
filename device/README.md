@@ -205,3 +205,21 @@ CI [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs
 - Expiration: 2026-12-28 18:45:48 UTC.
 
 CI #13 establishes that the package and probe build correctly and that the tested applets work under QEMU on the runner. It does **not** establish execution on the phone's TWRP. The next step is to transfer and run only this new small read-only ZIP, then inspect the first BusyBox diagnostic. No production installer is approved; standalone `awk` is still absent from the handset recovery and the production updater still depends on it.
+
+
+## Current recovery-only handset state — 2026-12-15
+
+The handset currently has **no Android or postmarketOS firmware installed**;
+TWRP 3.1.1-0 is the only bootable environment. The latest recovery log
+records formatting /cache and /system and wiping /data including internal
+storage. Do not infer that One UI/LineageOS is available to boot. This
+clarification does not change the device hardware or partition geometry
+audited earlier.
+
+The latest read-only TWRP probe confirmed the status-FD channel but exposed
+a BusyBox invocation-name bug. The probe builder now uses the canonical
+`/tmp/busybox` basename, matching BusyBox's multicall dispatch documented
+in upstream `libbb/appletlib.c`. The builder fix and regression test are
+committed; the corrected ZIP still needs CI and physical recovery validation.
+See [recovery README](../recovery/README.md). No production installer is
+approved and no postmarketOS boot is confirmed.
