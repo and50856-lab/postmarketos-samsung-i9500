@@ -248,3 +248,24 @@ CI [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs
 - Expiration: 2026-12-28 18:45:48 UTC.
 
 CI #13 establishes that the package and probe build correctly and that the tested applets work under QEMU on the runner. It does **not** establish execution on the phone's TWRP. The next step is to transfer and run only this new small read-only ZIP, then inspect the first BusyBox diagnostic. No production installer is approved; standalone `awk` is still absent from the handset recovery and the production updater still depends on it.
+
+
+LATEST PHYSICAL TWRP STATUS — 2026-12-15
+- Current handset state: no Android or postmarketOS firmware is installed;
+  TWRP 3.1.1-0 is the only bootable environment. The latest log records
+  formatting /cache and /system and wiping /data including internal storage.
+  Do not assume One UI or LineageOS is currently present.
+- CI #13 diagnostic physically confirmed STATUS_FD_CHANNEL=PASS.
+- It then failed because the probe invoked the multicall BusyBox binary as
+  /tmp/pmos-busybox-static. Upstream BusyBox dispatches based on argv[0];
+  this basename was interpreted as a nonexistent applet.
+- Fixed builder to extract/run it as /tmp/busybox:
+  commit 33dae8bdb73d4b922ac28b62e6254072f8d64501.
+- Added regression test for canonical basename:
+  commit 87bebecfd396b373bc7d2adbf8fb87e6472e7534.
+- Source reference: https://www.busybox.net/FAQ.html and
+  https://github.com/brgl/busybox/blob/master/libbb/appletlib.c.
+- The corrected read-only ZIP still needs CI build and physical TWRP test.
+- Production installer remains NOT APPROVED. Its standalone awk dependency
+  and BusyBox bootstrap are not yet resolved/tested. No production flash,
+  BOOT write, USERDATA deployment, RECOVERY write or repartition occurred.
