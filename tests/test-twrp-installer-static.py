@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static safety and syntax checks for the GT-I9500 TWRP installer."""
 from pathlib import Path
-import re, subprocess, sys
+import gzip, hashlib, re, subprocess, sys, tempfile, zipfile
 root = Path(__file__).resolve().parents[1]
 updater = root / "recovery/META-INF/com/google/android/update-binary"
 builder = root / "scripts/build-twrp-installer.py"
@@ -62,6 +62,57 @@ if 'add_stored(archive, generated_updater, "META-INF/com/google/android/update-b
     raise SystemExit("FAIL: production ZIP builder must package the generated audited update-binary")
 if '"busybox.static"' not in builder_text:
     raise SystemExit("FAIL: production ZIP entry manifest must include busybox.static")
+# Exercise the real ZIP builder with tiny fixture payloads. This verifies
+# that the static BusyBox is included and its exact hash is pinned into the
+# generated updater without requiring the multi-gigabyte Plasma rootfs.
+with tempfile.TemporaryDirectory(prefix="i9500-twrp-builder-test-") as temp:
+    work = Path(temp)
+    deployment = work / "deployment"
+    deployment.mkdir()
+    boot = deployment / "boot.img"
+    rootfs = deployment / "pmos-root.ext4"
+    boot.write_bytes(b"ANDROID!fixture-boot")
+    rootfs.write_bytes(b"fixture-rootfs-payload")
+    (deployment / "SHA256SUMS").write_text(
+        f"{hashlib.sha256(boot.read_bytes()).hexdigest()}  boot.img\n"
+        f"{hashlib.sha256(rootfs.read_bytes()).hexdigest()}  pmos-root.ext4\n",
+        encoding="utf-8",
+    )
+    (deployment / "FIRST-BOOT.txt").write_text("fixture first boot\n", encoding="utf-8")
+    (deployment / "BUILD-MANIFEST.txt").write_text("fixture manifest\n", encoding="utf-8")
+    busybox = work / "busybox.static"
+    elf = bytearray(64)
+    elf[:4] = b"\\x7fELF"
+    elf[18:20] = b"\\x28\\x00"
+    busybox.write_bytes(elf)
+    output = work / "installer.zip"
+    subprocess.run(
+        [sys.executable, str(builder), "--deployment", str(deployment),
+         "--update-binary", str(updater), "--busybox-static", str(busybox),
+         "--output", str(output)],
+        check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    )
+    expected_busybox_hash = hashlib.sha256(busybox.read_bytes()).hexdigest()
+    with zipfile.ZipFile(output) as archive:
+        if archive.testzip() is not None:
+            raise SystemExit("FAIL: fixture installer ZIP CRC check failed")
+        expected_entries = {
+            "boot.img", "pmos-root.ext4.gz", "SHA256SUMS", "FIRST-BOOT.txt",
+            "BUILD-MANIFEST.txt", "busybox.static", "META-INF/com/google/android/update-binary",
+        }
+        if set(archive.namelist()) != expected_entries:
+            raise SystemExit("FAIL: fixture installer ZIP entry set mismatch")
+        if archive.read("busybox.static") != busybox.read_bytes():
+            raise SystemExit("FAIL: fixture installer did not preserve the BusyBox payload")
+        generated_updater = archive.read("META-INF/com/google/android/update-binary").decode("utf-8")
+        if "@BUSYBOX_SHA256@" in generated_updater or expected_busybox_hash not in generated_updater:
+            raise SystemExit("FAIL: fixture updater did not pin the exact BusyBox SHA-256")
+        if gzip.decompress(archive.read("pmos-root.ext4.gz")) != rootfs.read_bytes():
+            raise SystemExit("FAIL: fixture installer rootfs gzip payload did not round-trip")
+        if any(item.compress_type != zipfile.ZIP_STORED for item in archive.infolist()):
+            raise SystemExit("FAIL: fixture installer contains a compressed ZIP entry")
+print("PASS: production ZIP builder bundles BusyBox and pins its SHA-256")
+
 probe_builder = root / "scripts/build-twrp-busybox-probe.py"
 probe_builder_text = probe_builder.read_text(encoding="utf-8")
 if 'STATUS_PIPE="/proc/self/fd/$STATUS_FD"' not in probe_builder_text or 'eval "exec 3>&$STATUS_FD"' in probe_builder_text:
