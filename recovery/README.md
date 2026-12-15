@@ -8,7 +8,7 @@ Full KDE Plasma Desktop X11 build [#294](https://github.com/and50856-lab/postmar
 
 The installer build log confirms classic ZIP with ZIP64 disabled, ZIP CRC test, gzip integrity, bundled static ARMv7 BusyBox and pinned SHA-256 `c122d0867098b0287488f3997d979b66babe90ad8072cce910acbfbba7b311ba`, and deployment boot/rootfs checksum comparison. Physical TWRP BusyBox probe #18 passed `--install -s` and PATH applet dispatch without BOOT/RECOVERY/USERDATA block writes.
 
-The exact-artifact audit workflow now targets the current clean deployment and TWRP installer artifacts; run [#15](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49500768335) is in progress. Even a successful static audit will not prove large-ZIP handling in TWRP or a physical installation. The production installer remains **NOT APPROVED FOR INSTALLATION** until the audit and remaining physical compatibility checks are reviewed. The handset currently has no installed OS; TWRP 3.1.1-0 is the only bootable environment.
+The exact-artifact audit workflow now targets the current clean deployment and TWRP installer artifacts; run [#16](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122) is in progress. Even a successful static audit will not prove large-ZIP handling in TWRP or a physical installation. The production installer remains **NOT APPROVED FOR INSTALLATION** until the audit and remaining physical compatibility checks are reviewed. The handset currently has no installed OS; TWRP 3.1.1-0 is the only bootable environment.
 
 
 ## Historical full Plasma build and installer baseline — #276

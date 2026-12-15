@@ -40,8 +40,7 @@ This is the Exynos GT-I9500, not the Snapdragon GT-I9505.
 
 ## 2. Full-image CI milestones (current full image: #294; historical milestones follow)
 
-The latest full KDE Plasma Desktop X11 build and single-ZIP TWRP Recovery
-installer is **[#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931)** (commit `26a56c380db30b53275ce29e7cea041f8938cf7c`). Its boot image is 6,979,584 bytes against the observed 8,388,608-byte BOOT partition; the USERDATA rootfs is 5,167,382,528 bytes. This is a successful CI build, not a handset install/boot test. The detailed #275 figures below are retained as historical comparison.
+The current full KDE Plasma Desktop X11 build is [#294](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855), documented in the current-build section above. The #276 and #275 measurements below are historical comparisons only. Build #294 produced a 6,977,536-byte Android legacy BOOT image and the current deployment/installer artifacts. This remains a successful CI build, not a handset install/boot test.
 
 Previous full KDE Plasma Desktop X11 build #275 (historical comparison) was [#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013), built from commit
 `78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb` on

@@ -49,9 +49,9 @@ Samsung Galaxy S4 GT-I9500 (ja3gxx / universal5410, Exynos 5410), ARMv7
 - No physical TWRP installation, tested restore, bootloader handoff trace or
   successful postmarketOS boot exists.
 
-**Important distinction:** #275 is the latest full image, not a released or
+**Important distinction:** #294 is the latest full image, not a released or
 boot-tested image. Historical exact-artifact audits #13/#14 apply to #257,
-not #275. #70 is a standalone diagnostic for #272, not #275.
+not #294. #70 is a standalone diagnostic for #272, not #294.
 
 ### #257 build facts from its successful job log
 
