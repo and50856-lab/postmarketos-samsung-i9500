@@ -28,7 +28,7 @@ It ended with `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES` and
 updater RC=0. No BOOT, RECOVERY or USERDATA block writes were performed.
 See [recovery validation details](../recovery/README.md).
 
-The production updater now bundles the static ARMv7 BusyBox and bootstraps it with `--install -s`. The physical CI #18 read-only probe verified symlink creation and PATH-based applet dispatch on this TWRP build. The exact #294 deployment and TWRP ZIP audit passed in workflow run [#16](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122): ext4/e2fsck, KDE/X11 package database, boot header/size, ZIP CRC/layout, BusyBox hash pin and exact rootfs payload equivalence all passed. This is host-side artifact validation only; the production installer itself remains unapproved and has not been run on the handset.
+The production updater now bundles the static ARMv7 BusyBox and bootstraps it with `--install -s`. The physical CI #18 read-only probe verified symlink creation and PATH-based applet dispatch on this TWRP build. The exact #294 deployment and TWRP ZIP audit passed in workflow run [#17](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49501269122): ext4/e2fsck, KDE/X11 package database, boot header/size, ZIP CRC/layout, BusyBox hash pin and exact rootfs payload equivalence all passed. This is host-side artifact validation only; the production installer itself remains unapproved and has not been run on the handset.
 The downstream kernel is exposed by
 `device/testing/linux-postmarketos-samsung-i9500/`.
 
