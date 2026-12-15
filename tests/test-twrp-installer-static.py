@@ -53,6 +53,8 @@ if 'STATUS_PIPE="/proc/self/fd/$STATUS_FD"' not in probe_builder_text or 'eval "
     raise SystemExit("FAIL: generated probe must avoid high-FD shell duplication")
 if "BB=/tmp/busybox" not in probe_builder_text or "BB=/tmp/pmos-busybox-static" in probe_builder_text:
     raise SystemExit("FAIL: BusyBox must be invoked through the canonical busybox basename")
+if '"$BB" --install -s "$BB_BIN_DIR"' not in probe_builder_text or 'PATH="$BB_BIN_DIR:$PATH" awk' not in probe_builder_text:
+    raise SystemExit("FAIL: probe must test BusyBox --install -s and PATH-based applet dispatch")
 for item in ["allowZip64=False", "ZIP_STORED", "gzip", "zf.testzip()"]:
     if item not in probe_builder_text:
         raise SystemExit(f"FAIL: probe package builder missing {item}")
