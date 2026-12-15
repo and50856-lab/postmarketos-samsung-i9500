@@ -71,6 +71,16 @@ jobs:
             exit 1
           fi
           qemu-arm-static "$work/out/busybox.static" --list > "$work/out/applets.txt"
+          mkdir -p "$work/out/busybox-links"
+          qemu-arm-static "$work/out/busybox.static" --install -s "$work/out/busybox-links"
+          for applet in awk sha256sum unzip df blockdev readlink gzip dd mount wc head od tr sync mkdir mv chmod rm tail grep; do
+            test -L "$work/out/busybox-links/$applet" || {
+              echo "ERROR: BusyBox --install -s did not create $applet"
+              exit 1
+            }
+          done
+          qemu-arm-static "$work/out/busybox-links/awk" 'BEGIN {print "AWK_SYMLINK_OK"}' | grep -Fx AWK_SYMLINK_OK
+          qemu-arm-static "$work/out/busybox-links/sha256sum" "$work/out/busybox.static" | grep -q .
           for applet in awk sha256sum unzip df blockdev readlink gzip dd mount wc head od tr sync mkdir mv chmod rm tail grep; do
             grep -Fx "$applet" "$work/out/applets.txt" >/dev/null || {
               echo "ERROR: static BusyBox lacks applet $applet"
