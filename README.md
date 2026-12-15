@@ -1,22 +1,21 @@
 # postmarketOS on Samsung Galaxy S4 GT-I9500
 
-**Project status: experimental bring-up — updated 2026-12-14**  
+**Project status: experimental bring-up — updated 2026-12-15**  
 **Active branch:** `release/firstboot-clean-artifact`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-> **EXPERIMENTAL — NOT BOOT-TESTED — DO NOT INSTALL.** The latest full Plasma Desktop X11 image/installer remains build #276; the latest recovery diagnostic is CI #12 (2026-12-14), which successfully built a small read-only TWRP ZIP. The new ZIP was run on the handset. TWRP reported `STATUS_FD_CHANNEL=PASS`, confirming the `/proc/self/fd/$STATUS_FD` workaround works physically. The probe then stopped during static BusyBox execution (`pmos-busybox-static: applet not found`), followed by a secondary unset-`$1` error in the old probe script. The probe builder has been hardened to expose the primary BusyBox failure. TWRP still lacks standalone `awk`, and the production updater still depends on it. No production installation or postmarketOS first boot has occurred.
+> **EXPERIMENTAL — NOT BOOT-TESTED — DO NOT INSTALL.** The latest full KDE Plasma Desktop X11 image is build #276. The latest read-only recovery probe is CI #14, and it has now passed on the physical GT-I9500 / TWRP 3.1.1-0. The handset successfully ran the ARMv7 static BusyBox, verified its hash, and executed the required applets, including BusyBox awk. The probe made no BOOT, RECOVERY or USERDATA block writes. This does not validate the production installer, its BusyBox bootstrap, large ZIP handling, rollback, or first boot. The phone currently has no installed firmware; only TWRP is present.
 
-## TWRP BusyBox probe rebuild — CI #13 (2026-12-14)
+## Latest physical recovery result — CI #14 probe (2026-12-15)
 
-After the physical TWRP log showed `STATUS_FD_CHANNEL=PASS` followed by `pmos-busybox-static: applet not found` and a secondary unset-`$1` error, the probe builder was hardened in commit `2dba3cde98b4def9758f288d6908f90d473b1bfc`. It now checks BusyBox `--list` before invoking `sha256sum` and reports the primary failing command rather than dereferencing an empty positional parameter.
+- Workflow: [TWRP static BusyBox probe #14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424), commit `33dae8bdb73d4b922ac28b62e6254072f8d64501`.
+- Artifact: [read-only probe ZIP artifact](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424/artifacts/16853502376), ID `16853502376`, 1,283,213 bytes.
+- Outer artifact SHA-256: `b0b6c5255551b1d2454c672d4b86e6f5158e739e1b62b7887d8ef357320f6fb7`.
+- Physical TWRP output: `STATUS_FD_CHANNEL=PASS`, BusyBox launch/list/hash pass, required applets pass, `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES`, updater RC=0.
+- BusyBox `awk`, `sha256sum`, `unzip`, `gzip`, `df`, `blockdev` and `readlink` were executed on the handset. This confirms BusyBox applets, not standalone TWRP applets.
+- Upstream explanation: BusyBox dispatches applets by executable basename / `argv[0]`; the `busybox` multiplexer and `--install -s` are documented in the [BusyBox FAQ](https://www.busybox.net/FAQ.html) and [libbb/appletlib.c](https://github.com/brgl/busybox/blob/master/libbb/appletlib.c).
 
-CI [#13](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49364088168) passed all steps, including the signed Alpine ARMv7 package fetch, ELF32/ARM/static inspection, QEMU applet smoke tests, ZIP build and artifact upload.
-
-- Artifact: [gt-i9500-twrp-static-busybox-probe](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49364088168/artifacts/16795569944), ID `16795569944`, size **1,283,215 bytes**.
-- Outer GitHub artifact digest: `b6d8981b2f5736d850a1a167cd0f5eec8f70a49a0a58c7b655fa78a3430bb664` (not the inner Recovery ZIP hash).
-- Expiration: 2026-12-28 18:45:48 UTC.
-
-CI #13 establishes that the package and probe build correctly and that the tested applets work under QEMU on the runner. It does **not** establish execution on the phone's TWRP. The next step is to transfer and run only this new small read-only ZIP, then inspect the first BusyBox diagnostic. No production installer is approved; standalone `awk` is still absent from the handset recovery and the production updater still depends on it.
+The production installer is still **NOT APPROVED FOR INSTALLATION**. The next gate is a read-only physical test of BusyBox `--install -s` and PATH-based applet resolution, followed by integrating the tested static binary into the production ZIP and auditing the complete updater. Do not flash or install the production ZIP.
 
 ## 1. Project target
 
@@ -911,51 +910,52 @@ The static kernel audit confirms the GT-I9500 Synaptics direct-touch driver and 
 **No production installer has been run and no handset partition has been modified.** The #276 manifest explicitly marks the boot image packaging-only and not boot-tested.
 
 
-## Physical TWRP retest — CI #13 and BusyBox invocation fix (2026-12-15)
+## Physical TWRP validation — corrected BusyBox probe CI #14 (2026-12-15)
 
-The GT-I9500 currently has **no Android or postmarketOS firmware installed**.
-The user has intentionally left the handset with TWRP 3.1.1-0 as its only
-bootable environment while preparing for a possible future test. The latest
-recovery log also records formatting of /cache and /system and wiping /data
-including internal /data/media. This is a recovery-only state; do not describe
-the handset as currently running One UI or LineageOS. The removable microSD
-remains separately mounted by TWRP.
+The corrected read-only ZIP has now completed successfully on the physical
+Samsung GT-I9500 / ja3g running TWRP 3.1.1-0. The full recovery log supplied
+by the user ends with:
 
-The physical CI #13 diagnostic reached
-`STATUS_FD_CHANNEL=PASS`, then failed with
-`pmos-busybox-static: applet not found`. Source review of BusyBox's
-`libbb/appletlib.c` and its official FAQ established the cause: BusyBox is a
-multicall binary and dispatches by the executable basename (`argv[0]`).
-Invoking it as `/tmp/pmos-busybox-static` makes it look for an applet with
-that name. The probe now extracts it as `/tmp/busybox` and invokes it using
-the canonical `busybox` basename. A regression test rejects the old path.
+```text
+STATUS_FD_CHANNEL=PASS
+Static BusyBox executable launched and --list returned
+Static BusyBox SHA-256 verified
+Required BusyBox applets present
+PASS: awk, sha256sum, unzip, gzip, df, blockdev and readlink execute
+PASS: /data df and GT-I9500 BOOT metadata read successfully
+READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES
+Updater process ended with RC=0
+```
 
-- Code fix: commit `33dae8bdb73d4b922ac28b62e6254072f8d64501`.
-- Regression test: commit `87bebecfd396b373bc7d2adbf8fb87e6472e7534`.
-- Upstream behavior reference: https://www.busybox.net/FAQ.html and
-  https://github.com/brgl/busybox/blob/master/libbb/appletlib.c.
+This closes the previous diagnostic failures: TWRP's high status-FD channel
+works through `/proc/self/fd/$STATUS_FD`; the ARMv7 static BusyBox launches
+when extracted under its canonical basename `/tmp/busybox`; its SHA-256
+matches; and every tested applet runs on the handset. In particular, BusyBox
+provides a working `awk` even though standalone TWRP `awk` is absent.
 
-The fix is committed, but it is **not yet physically verified**. CI must
-rebuild the read-only probe, and the resulting ZIP must be tested again on
-TWRP. The production installer has not been modified to bootstrap BusyBox,
-has not been approved, and must not be run. No production BOOT write,
-USERDATA rootfs deployment, RECOVERY write, format or repartition has been
-performed by the installer. The diagnostic ZIP remains read-only.
+The source explanation is confirmed by upstream BusyBox: applet dispatch uses
+the executable name / `argv[0]`, and the `busybox` multiplexer supports
+`busybox APPLET`; `busybox --install -s DIR` creates applet symlinks.
+See [BusyBox FAQ](https://www.busybox.net/FAQ.html) and
+[upstream libbb/appletlib.c](https://github.com/brgl/busybox/blob/master/libbb/appletlib.c).
 
+**Physical scope:** this ZIP only extracted and ran a binary in recovery
+temporary storage and read metadata. It did not write BOOT p9, RECOVERY p10,
+or USERDATA p21. The log's earlier wipe/format messages are separate
+historical TWRP actions, not actions by this diagnostic.
 
-### Corrected read-only probe — CI #14 (2026-12-15)
+**Current handset state:** there is no Android, One UI, LineageOS or
+postmarketOS firmware installed. TWRP 3.1.1-0 is the only bootable
+environment. The log prints some LineageOS-derived `ro.build.*` properties
+because they are properties compiled into this recovery build; they do not
+mean an Android system is installed on the phone. Do not use them as proof
+of a live ROM.
 
-The BusyBox basename correction was built successfully in CI
-[#14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424)
-on commit `33dae8bdb73d4b922ac28b62e6254072f8d64501`.
-
-- Artifact: [gt-i9500-twrp-static-busybox-probe](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424/artifacts/16853502376), ID `16853502376`.
-- Size: 1,283,213 bytes.
-- Outer GitHub artifact SHA-256: `b0b6c5255551b1d2454c672d4b86e6f5158e739e1b62b7887d8ef357320f6fb7`.
-- Expiration: 2026-12-29 07:12:22 UTC.
-- The build's QEMU smoke tests for the ARMv7 BusyBox applets passed. This is still not a physical TWRP test.
-
-Kernel source audit #404 also passed the updated TWRP installer safety/syntax
-regression test after the canonical-basename assertion was added. The
-remaining step is to run only this new small read-only ZIP on the physical
-TWRP and inspect the complete recovery log. Do not use the production ZIP.
+**Production installer remains NOT APPROVED.** Its updater still assumes
+standalone commands, including `awk`, and has not yet embedded or bootstrapped
+the tested static BusyBox. The next safe engineering gate is a separate
+read-only test of BusyBox `--install -s` and PATH-based applet resolution on
+this exact TWRP, then integration into the production ZIP and a complete
+static/runtime audit. Large-archive handling, installer writes, BOOT
+read-back, rollback and first boot remain untested. Do not install the
+production ZIP.
