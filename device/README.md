@@ -10,7 +10,7 @@ postmarketOS v24.12 / Alpine v3.21 / OpenRC, ARMv7 hard-float, with
 
 Device package: `device/testing/device-samsung-i9500/`, version `0.5-r2`.
 
-## Current handset recovery-only state — 2026-12-15
+## Current handset recovery-only state — 2026-12-15\n\nCurrent successful full build: [#294 / run 49495194855](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855), commit `b9d65112bd87b3bb624f7d36567c88ac44c803f6`. The exact deployment, installer and diagnostics artifact IDs are 16859630626, 16858566719 and 16859805396. Kernel clean-source reproducibility passed with zImage SHA-256 `ee375d1337e99afe8846d2013e7b7db411aa94d8e63ad0d4cb1a6ab826ca0d7d`. The 6,977,536-byte boot image fits the observed 8 MiB BOOT partition, but its manifest explicitly says not boot-tested.\n
 
 The phone currently has no Android, One UI, LineageOS or postmarketOS
 firmware installed. TWRP 3.1.1-0 is the only bootable environment. The
@@ -18,7 +18,7 @@ One UI audit below is a historical snapshot from before the system/data
 wipes; it must not be read as the current installed ROM. TWRP's inherited
 `ro.build.*` values identify the recovery build, not a live Android system.
 
-The latest CI #14 read-only BusyBox probe passed on the physical handset:
+The latest CI #18 read-only BusyBox probe passed on the physical handset:
 status-FD channel, ARMv7 static BusyBox launch/hash, required applet list and
 execution of BusyBox awk, sha256sum, unzip, gzip, df, blockdev and readlink.
 It ended with `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES` and
@@ -31,7 +31,7 @@ before BusyBox is integrated into the production updater.
 The downstream kernel is exposed by
 `device/testing/linux-postmarketos-samsung-i9500/`.
 
-## Latest full Plasma build — #276 (2026-12-11)
+## Historical full Plasma build — #276 (2026-12-11)
 
 Build [#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931) completed successfully on commit `26a56c380db30b53275ce29e7cea041f8938cf7c`. It published the full Plasma Desktop X11 rootfs and TWRP installer artifacts.
 

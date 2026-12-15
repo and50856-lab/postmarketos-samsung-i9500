@@ -1,10 +1,10 @@
 GT-I9500 postmarketOS — current project handoff
-Updated: 2026-12-15 after successful physical TWRP BusyBox symlink/PATH probe CI #18 and production updater integration
+Updated: 2026-12-15 after successful full build #294 and physical TWRP BusyBox probe #18
 Repository: https://github.com/and50856-lab/postmarketos-samsung-i9500
 Branch: release/firstboot-clean-artifact
 
 READ FIRST
-- README.md — project overview, latest full image #276, physical TWRP probe #18, and production installer rebuild status.
+- README.md — project overview, current full build #294, published artifacts, physical TWRP probe #18, and exact-artifact audit status.
 - recovery/README.md — TWRP probe history, physical BusyBox pass and next installer validation gate.
 - docs/device-audit-oneui-2026-12-10.md — full live device audit, exact values,
   PowerShell/ADB commands, current backup hashes and caveats.
@@ -16,7 +16,7 @@ PROJECT TARGET
 - KDE Plasma Desktop X11. NOT Plasma Mobile. NOT Nura UI-none.
 - Not GT-I9505 (Snapdragon).
 
-LATEST FULL PLASMA BUILD — #276
+HISTORICAL FULL PLASMA BUILD — #276
 - Run: https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931
 - Commit: 26a56c380db30b53275ce29e7cea041f8938cf7c.
 - Status: SUCCESS; full KDE Plasma Desktop X11 image and installer artifacts uploaded.

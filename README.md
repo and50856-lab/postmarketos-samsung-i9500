@@ -4,18 +4,25 @@
 **Active branch:** `release/firstboot-clean-artifact`  
 **Repository:** https://github.com/and50856-lab/postmarketos-samsung-i9500
 
-> **EXPERIMENTAL — NOT BOOT-TESTED — DO NOT INSTALL.** The latest full KDE Plasma Desktop X11 image is build #276. The latest read-only recovery probe is CI #18, and it has now passed on the physical GT-I9500 / TWRP 3.1.1-0. The handset verified the ARMv7 static BusyBox hash, created applet symlinks with `--install -s`, and executed commands through PATH. The probe made no BOOT, RECOVERY or USERDATA block writes. The production updater now embeds the same signed Alpine v3.21 ARMv7 BusyBox and pins its SHA-256; installer shell and fixture-builder checks passed in CI #49488414676. The full image/installer rebuild is still running; no production ZIP has been run on the phone. The phone currently has no installed firmware; only TWRP is present.
+> **EXPERIMENTAL — BUILD #294 SUCCESSFUL; NOT BOOT-TESTED — DO NOT FLASH.** The current successful full build is #294 (run 49495194855). The exact artifacts and supporting CI results are recorded below. Physical TWRP BusyBox probe #18 passed read-only, including symlink creation and PATH dispatch. The handset has no installed OS; TWRP 3.1.1-0 is the only bootable environment. The production installer is not approved until the current exact-artifact audit and remaining physical compatibility checks pass.\n\n## Current successful build — #294 (2026-12-15)
 
-## Latest physical recovery result — CI #14 probe (2026-12-15)
-
-- Workflow: [TWRP static BusyBox probe #14](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424), commit `33dae8bdb73d4b922ac28b62e6254072f8d64501`.
-- Artifact: [read-only probe ZIP artifact](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49485840424/artifacts/16853502376), ID `16853502376`, 1,283,213 bytes.
-- Outer artifact SHA-256: `b0b6c5255551b1d2454c672d4b86e6f5158e739e1b62b7887d8ef357320f6fb7`.
-- Physical TWRP output: `STATUS_FD_CHANNEL=PASS`, BusyBox launch/list/hash pass, required applets pass, `READ-ONLY PROBE COMPLETE — NO BLOCK DEVICE WRITES`, updater RC=0.
-- BusyBox `awk`, `sha256sum`, `unzip`, `gzip`, `df`, `blockdev` and `readlink` were executed on the handset. This confirms BusyBox applets, not standalone TWRP applets.
-- Upstream explanation: BusyBox dispatches applets by executable basename / `argv[0]`; the `busybox` multiplexer and `--install -s` are documented in the [BusyBox FAQ](https://www.busybox.net/FAQ.html) and [libbb/appletlib.c](https://github.com/brgl/busybox/blob/master/libbb/appletlib.c).
-
-The production installer is still **NOT APPROVED FOR INSTALLATION**. The next gate is a read-only physical test of BusyBox `--install -s` and PATH-based applet resolution, followed by integrating the tested static binary into the production ZIP and auditing the complete updater. Do not flash or install the production ZIP.
+- Full KDE Plasma Desktop X11 build: [run #49495194855](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855), **success**.
+- Commit: `b9d65112bd87b3bb624f7d36567c88ac44c803f6`; branch: `release/firstboot-clean-artifact`.
+- The full-build job completed successfully. The same commit's supporting jobs also completed successfully:
+  - [pmbootstrap validation #49495194945](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194945)
+  - [TWRP static BusyBox probe build #49495194987](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194987)
+  - [Kernel source audit #49495195051](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495195051)
+  - [Device/kernel APKBUILD validation #49495195062](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495195062)
+- Kernel reproducibility is now explicitly **PASS** in the full build log: fixed timestamp resolves to `SOURCE_DATE_EPOCH=1789680022`; a rebuild from a pristine source archive and empty output directory produced the same zImage SHA-256, `ee375d1337e99afe8846d2013e7b7db411aa94d8e63ad0d4cb1a6ab826ca0d7d`.
+- Boot image: 6,977,536 bytes; observed BOOT partition: 8,388,608 bytes; remaining margin: 1,411,072 bytes. The build manifest still explicitly says packaging-only and not boot-tested.
+- Published artifacts:
+  - [Diagnostics](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855/artifacts/16859805396) — ID `16859805396`, 145,011 bytes; SHA-256 `4b17867c08760d2dc385d95456dcf21e1386c8064bda00135d8edc6a75d34c57`.
+  - [Clean deployment pair](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855/artifacts/16859630626) — ID `16859630626`, 1,257,575,379 bytes; SHA-256 `db6f526a6d9496a4d44846ec97ee513fe266582da0ae15803b6c4d364d88f09b`.
+  - [TWRP installer](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855/artifacts/16858566719) — ID `16858566719`, 1,319,187,791 bytes; SHA-256 `b09d20f328b95c168f2530b1ffa775a5a595abfb2569604b4d6ce249ae8b39cb`.
+- The installer builder log confirms a classic ZIP with ZIP64 disabled, ZIP CRC test, gzip integrity test, embedded static ARMv7 BusyBox and BusyBox SHA pinning, plus deployment boot/rootfs checksum comparison. The separate exact-artifact audit workflow is being updated to independently inspect these new artifact types.
+- Physical recovery status: read-only TWRP BusyBox probe #18 passed on the handset, including `--install -s` symlink creation and PATH dispatch. No BOOT, RECOVERY or USERDATA block writes were made by that probe.
+- Device state: no Android/One UI/LineageOS/postmarketOS system is installed; TWRP 3.1.1-0 is the only bootable environment.
+- **Not proven:** large production ZIP compatibility with TWRP, production installer execution/rollback, bootloader acceptance, kernel/initramfs runtime, or first boot. The installer is not approved for flashing.
 
 ## 1. Project target
 
@@ -29,7 +36,7 @@ Bring up postmarketOS on the **Samsung Galaxy S4 GT-I9500 (ja3gxx / universal541
 
 This is the Exynos GT-I9500, not the Snapdragon GT-I9505.
 
-## 2. Full-image CI milestones (latest full image: #276; latest physical recovery probe: #14)
+## 2. Full-image CI milestones (current full image: #294; historical milestones follow)
 
 The latest full KDE Plasma Desktop X11 build and single-ZIP TWRP Recovery
 installer is **[#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931)** (commit `26a56c380db30b53275ce29e7cea041f8938cf7c`). Its boot image is 6,979,584 bytes against the observed 8,388,608-byte BOOT partition; the USERDATA rootfs is 5,167,382,528 bytes. This is a successful CI build, not a handset install/boot test. The detailed #275 figures below are retained as historical comparison.

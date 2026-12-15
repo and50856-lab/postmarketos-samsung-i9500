@@ -2,9 +2,15 @@ name: Audit existing GT-I9500 Plasma artifact
 
 on:
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Successful Plasma build workflow run ID"
+        required: true
+        type: string
+        default: "49495194855"
   push:
     branches:
-      - experiment/boot-image-size-fit
+      - release/firstboot-clean-artifact
     paths:
       - .github/workflows/plasma-artifact-audit.yml
 
@@ -15,480 +21,246 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
+    env:
+      TARGET_RUN_ID: ${{ inputs.run_id || '49495194855' }}
     steps:
       - name: Check out repository audit scripts and documentation
         uses: actions/checkout@v4
-      - name: Download the exact successful Plasma artifact #257
+        with:
+          ref: release/firstboot-clean-artifact
+
+      - name: Download exact clean deployment artifact from selected build
         uses: actions/download-artifact@v4
         with:
-          name: gt-i9500-plasma-desktop-v2412-boot-assets
-          path: ${{ runner.temp }}/plasma-artifact
-          run-id: 48539845213
+          name: gt-i9500-plasma-desktop-v2412-clean-install
+          path: ${{ runner.temp }}/deployment
+          run-id: ${{ env.TARGET_RUN_ID }}
           github-token: ${{ github.token }}
-      - name: Install filesystem inspection tools
+
+      - name: Download exact TWRP installer artifact from selected build
+        uses: actions/download-artifact@v4
+        with:
+          name: gt-i9500-plasma-twrp-recovery-installer
+          path: ${{ runner.temp }}/installer
+          run-id: ${{ env.TARGET_RUN_ID }}
+          github-token: ${{ github.token }}
+
+      - name: Install filesystem and archive inspection tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y e2fsprogs cpio xz-utils dosfstools util-linux
-      - name: Verify archive checksums and inspect the complete rootfs
+          sudo apt-get install -y e2fsprogs gzip unzip binutils
+
+      - name: Audit deployment pair, ext4 rootfs, boot image and TWRP ZIP
         shell: bash
         run: |
           set -euo pipefail
-          A="${{ runner.temp }}/plasma-artifact"
-          R="$A/rootfs"
+          DEPLOY="${{ runner.temp }}/deployment"
+          INSTALLER_DIR="${{ runner.temp }}/installer"
           REPORT="$RUNNER_TEMP/plasma-artifact-audit"
           mkdir -p "$REPORT"
 
-          test -s "$A/BUILD-MANIFEST.txt"
-          test -s "$A/SHA256SUMS"
-          test -s "$R/rootfs.tar.gz"
-          test -s "$R/pmos-root.ext4"
-          test -s "$A/boot/boot.img"
-          test -s "$A/boot/initramfs"
-          grep -F "KDE Plasma Desktop X11" "$A/BUILD-MANIFEST.txt"
-          grep -F "Samsung Galaxy S4 GT-I9500" "$A/BUILD-MANIFEST.txt"
+          test -s "$DEPLOY/boot.img"
+          test -s "$DEPLOY/pmos-root.ext4"
+          test -s "$DEPLOY/SHA256SUMS"
+          test -s "$DEPLOY/BUILD-MANIFEST.txt"
+          test -s "$DEPLOY/FIRST-BOOT.txt"
 
-          (cd "$A" && sha256sum --check --strict SHA256SUMS) | tee "$REPORT/checksums.txt"
-          gzip -t "$R/rootfs.tar.gz"
-          tar -tzf "$R/rootfs.tar.gz" > "$REPORT/rootfs-tar-file-list.txt"
+          (cd "$DEPLOY" && sha256sum --check --strict SHA256SUMS) | tee "$REPORT/deployment-checksums.txt"
+          grep -F "Samsung Galaxy S4 GT-I9500" "$DEPLOY/BUILD-MANIFEST.txt"
+          grep -F "KDE Plasma Desktop X11" "$DEPLOY/BUILD-MANIFEST.txt"
+          grep -F "postmarketOS v24.12" "$DEPLOY/BUILD-MANIFEST.txt"
+          grep -F "not boot-tested" "$DEPLOY/BUILD-MANIFEST.txt"
 
-          python3 - "$R/rootfs.tar.gz" "$REPORT" <<'PY'
-          import sys, tarfile, pathlib, re, json, posixpath
-          archive, out = sys.argv[1:]
-          out = pathlib.Path(out)
-
-          def clean(name):
-              name = posixpath.normpath(name)
-              while name.startswith("./"):
-                  name = name[2:]
-              return name.lstrip("/")
-
-          with tarfile.open(archive, "r:gz") as tf:
-              members = {clean(m.name): m for m in tf.getmembers()}
-              print("Rootfs metadata path candidates:")
-              for name, member in sorted(members.items()):
-                  if (name.endswith("os-release") or name.endswith("apk/world")
-                          or name.endswith("apk/db/installed")):
-                      print(f"{name}: type={member.type!r}, link={member.linkname!r}")
-
-              def read_first(candidates, label):
-                  for name in candidates:
-                      member = members.get(name)
-                      if member is not None and member.isfile():
-                          stream = tf.extractfile(member)
-                          if stream is not None:
-                              print(f"Using {label}: {name}")
-                              return stream.read().decode("utf-8", "replace")
-                  raise SystemExit(f"Could not locate regular-file {label}; checked: {candidates}")
-
-              os_release = read_first(
-                  ["etc/os-release", "usr/lib/os-release", "usr/etc/os-release"],
-                  "/etc/os-release")
-              apk_world = read_first(["etc/apk/world", "usr/etc/apk/world"], "/etc/apk/world")
-              db = read_first(
-                  ["usr/lib/apk/db/installed", "lib/apk/db/installed"],
-                  "APK installed database")
-
-          (out / "os-release.txt").write_text(os_release)
-          (out / "apk-world.txt").write_text(apk_world)
-          names = sorted(set(re.findall(r"(?m)^P:(.+)$", db)))
-          (out / "installed-packages.txt").write_text("\n".join(names) + "\n")
-          required = ["plasma-desktop", "plasma-workspace", "kwin", "xorg-server", "xrandr", "xinput"]
-          missing_pkgs = [p for p in required if p not in set(names)]
-          if missing_pkgs:
-              raise SystemExit("Required KDE/X11 packages not found: " + ", ".join(missing_pkgs))
-          report = {
-              "rootfs_archive_bytes": pathlib.Path(archive).stat().st_size,
-              "installed_package_count": len(names),
-              "required_kde_x11_packages_found": required,
-              "metadata_paths": {
-                  "os_release": "etc/os-release or usr/lib/os-release",
-                  "apk_world": "etc/apk/world",
-                  "installed_database": "usr/lib/apk/db/installed",
-              },
-              "package_names": names,
-          }
-          required_files = [
-              "usr/bin/startplasma-x11",
-              "usr/bin/kwin_x11",
-              "usr/bin/Xorg",
-              "usr/bin/xrandr",
-              "usr/bin/xinput",
-              "usr/lib/xorg/modules/drivers/fbdev_drv.so",
-              "usr/lib/xorg/modules/input/libinput_drv.so",
-          ]
-          missing_files = [p for p in required_files if p not in members or not members[p].isfile()]
-          if missing_files:
-              raise SystemExit("Required Plasma/input/X11 files missing: " + ", ".join(missing_files))
-          report["required_runtime_files_found"] = required_files
-          (out / "rootfs-package-audit.json").write_text(json.dumps(report, indent=2) + "\n")
-          print(json.dumps({k:v for k,v in report.items() if k != "package_names"}, indent=2))
-          PY
-
-          echo "=== ext4 filesystem metadata ===" | tee "$REPORT/ext4-check.txt"
-          stat -c 'Image bytes: %s' "$R/pmos-root.ext4" | tee -a "$REPORT/ext4-check.txt"
-          dumpe2fs -h "$R/pmos-root.ext4" 2>&1 | tee -a "$REPORT/ext4-check.txt"
-          e2fsck -fn "$R/pmos-root.ext4" 2>&1 | tee "$REPORT/e2fsck.txt"
-
-          debugfs -R 'cat /usr/lib/os-release' "$R/pmos-root.ext4" > "$REPORT/ext4-os-release.txt" 2>&1
-          debugfs -R 'cat /etc/apk/world' "$R/pmos-root.ext4" > "$REPORT/ext4-apk-world.txt" 2>&1
-          debugfs -R 'dump /usr/lib/apk/db/installed /tmp/plasma-installed-db' "$R/pmos-root.ext4" > "$REPORT/debugfs-dump.txt" 2>&1
-          test -s /tmp/plasma-installed-db
-          cp /tmp/plasma-installed-db "$REPORT/ext4-installed-db.txt"
-          grep -Eiq '^P:(plasma-desktop|plasma-workspace|kwin|xorg-server)$' "$REPORT/ext4-installed-db.txt"
-          grep -Eiq '^P:(plasma-desktop|plasma-workspace)$' "$REPORT/ext4-installed-db.txt"
-          grep -Eiq '^P:xorg-server$' "$REPORT/ext4-installed-db.txt"
-
-          python3 - "$A" "$REPORT" <<'PY'
-          import sys, pathlib, json, hashlib, struct
-
-          a, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-          standalone_kernel = (a / "kernel/vmlinuz").read_bytes()
-          standalone_ramdisk = (a / "boot/initramfs").read_bytes()
-          manifest_path = a / "boot/boot-image-manifest.json"
-          manifest = json.loads(manifest_path.read_text())
-
-          def audit_image(image_path, label):
-              data = image_path.read_bytes()
-              if len(data) < 608 or data[:8] != b"ANDROID!":
-                  raise SystemExit(f"{label}: missing/truncated Android legacy boot header")
-              kernel_size = struct.unpack_from("<I", data, 8)[0]
-              ramdisk_size = struct.unpack_from("<I", data, 16)[0]
-              second_size = struct.unpack_from("<I", data, 24)[0]
-              page_size = struct.unpack_from("<I", data, 36)[0]
-              dt_size = struct.unpack_from("<I", data, 40)[0]
-
-              if page_size != 2048 or page_size & (page_size - 1):
-                  raise SystemExit(f"{label}: unsupported/non-power-of-two page size {page_size}")
-              if kernel_size == 0 or ramdisk_size == 0:
-                  raise SystemExit(f"{label}: empty kernel or ramdisk in header")
-              if second_size != 0 or dt_size != 0:
-                  raise SystemExit(
-                      f"{label}: unexpected second-stage/DT payload "
-                      f"(second={second_size}, dt={dt_size}); parser expects this v0 layout"
-                  )
-
-              aligned = lambda n: (n + page_size - 1) // page_size * page_size
-              kernel_start = page_size
-              kernel_end = kernel_start + kernel_size
-              ramdisk_start = kernel_start + aligned(kernel_size)
-              ramdisk_end = ramdisk_start + ramdisk_size
-              expected_length = ramdisk_start + aligned(ramdisk_size)
-              if expected_length != len(data):
-                  raise SystemExit(
-                      f"{label}: image length mismatch: computed={expected_length}, actual={len(data)}"
-                  )
-              if ramdisk_end > len(data) or kernel_end > len(data):
-                  raise SystemExit(f"{label}: component extends beyond image")
-
-              embedded_kernel = data[kernel_start:kernel_end]
-              embedded_ramdisk = data[ramdisk_start:ramdisk_end]
-              if embedded_kernel != standalone_kernel:
-                  raise SystemExit(f"{label}: embedded kernel differs from kernel/vmlinuz")
-              if embedded_ramdisk != standalone_ramdisk:
-                  raise SystemExit(f"{label}: embedded ramdisk differs from boot/initramfs")
-
-              result = {
-                  "image": str(image_path.relative_to(a)),
-                  "image_bytes": len(data),
-                  "page_size": page_size,
-                  "kernel_offset": kernel_start,
-                  "kernel_bytes": kernel_size,
-                  "kernel_sha256": hashlib.sha256(embedded_kernel).hexdigest(),
-                  "kernel_matches_standalone": True,
-                  "ramdisk_offset": ramdisk_start,
-                  "ramdisk_bytes": ramdisk_size,
-                  "ramdisk_sha256": hashlib.sha256(embedded_ramdisk).hexdigest(),
-                  "ramdisk_matches_standalone": True,
-                  "second_stage_bytes": second_size,
-                  "dt_payload_bytes": dt_size,
-                  "image_sha256": hashlib.sha256(data).hexdigest(),
-              }
-              print(json.dumps(result, indent=2))
-              return result
-
-          results = [audit_image(a / "boot/boot.img", "production boot.img")]
-          loop_image = a / "boot/boot-loop-test.img"
-          if loop_image.is_file():
-              results.append(audit_image(loop_image, "loop-root test image"))
-
-          report = {
-              "format": "Android legacy boot image v0 layout",
-              "manifest": manifest,
-              "images": results,
-              "embedded_components_match_standalone_files": True,
-              "status": "STATIC_PACKAGING_VALIDATION_ONLY_NOT_BOOT_TESTED"
-          }
-          (out / "boot-image-audit.json").write_text(json.dumps(report, indent=2) + "\n")
-          PY
-
-          cp "$A/BUILD-MANIFEST.txt" "$REPORT/"
-          cp "$A/boot/boot-image-manifest.json" "$REPORT/"
-          {
-            echo "Audit target: run 257 / artifact 16404641697"
-            echo "Repository branch: experiment/boot-image-size-fit"
-            echo "All artifact SHA256SUMS entries passed for run 257 / artifact 16404641697."
-            echo "Rootfs tar gzip integrity passed; package database inspected."
-            echo "ext4 e2fsck result is recorded in e2fsck.txt."
-            echo "Boot image static header and size checks passed."
-            echo "No physical device was accessed or modified."
-            echo "This audit does not prove that the image boots on the handset."
-          } > "$REPORT/AUDIT-SUMMARY.txt"
-      - name: Extract and inspect the actual initramfs and rootfs boot configuration
-        shell: bash
-        run: |
-          set -euo pipefail
-          A="${{ runner.temp }}/plasma-artifact"
-          REPORT="$RUNNER_TEMP/plasma-artifact-audit"
-          ROOT="$RUNNER_TEMP/i9500-initramfs-extracted"
-          mkdir -p "$ROOT" "$REPORT/initramfs-scripts"
-          echo "=== Validate XZ stream and extract the exact shipped initramfs ==="
-          xz --test "$A/boot/initramfs"
-          (cd "$ROOT" && xz --decompress --stdout "$A/boot/initramfs" | cpio --extract --make-directories --preserve-modification-time --quiet --no-absolute-filenames)
-          test -s "$ROOT/init"
-          test -s "$ROOT/init_functions.sh"
-          test -s "$ROOT/init_functions_2nd.sh"
-          for path in init init_2nd.sh init_functions.sh init_functions_2nd.sh \
-            hooks-extra/00-i9500-userdata-loop-root.sh \
-            hooks-cleanup/99-i9500-userdata-loop-root.sh; do
-            if [[ -f "$ROOT/$path" ]]; then
-              mkdir -p "$REPORT/initramfs-scripts/$(dirname "$path")"
-              cp -a "$ROOT/$path" "$REPORT/initramfs-scripts/$path"
-            else
-              echo "MISSING: $path" | tee -a "$REPORT/initramfs-missing-files.txt"
-            fi
-          done
-          {
-            echo "=== Root-discovery and hook references in the exact extracted initramfs ==="
-            grep -n -E -C 3 'wait_root_partition|pmos\.root|pmOS_root|pmos-root|run_hooks|switch_root|hooks-extra|hooks-cleanup' \
-              "$ROOT/init" "$ROOT/init_2nd.sh" "$ROOT/init_functions.sh" "$ROOT/init_functions_2nd.sh" \
-              "$ROOT/hooks-extra/00-i9500-userdata-loop-root.sh" \
-              "$ROOT/hooks-cleanup/99-i9500-userdata-loop-root.sh" 2>&1 || true
-          } > "$REPORT/initramfs-root-discovery.txt"
-          python3 - "$A" "$REPORT" <<'PY'
-          import pathlib, posixpath, re, struct, sys, tarfile, json
-          a, report = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-          boot_results = {}
-          for name in ("boot.img", "boot-loop-test.img"):
-              p = a / "boot" / name
-              if not p.is_file():
-                  continue
-              data = p.read_bytes()
-              if data[:8] != b"ANDROID!":
-                  raise SystemExit(f"{name}: bad Android magic")
-              # Android legacy v0: cmdline[512] at 64 and extra_cmdline[1024] at 608.
-              if len(data) < 1632:
-                  raise SystemExit(f"{name}: truncated legacy v0 header")
-              chunks = (data[64:64+512], data[608:608+1024])
-              cmdline = " ".join(
-                  chunk.split(b"\0", 1)[0].decode("ascii", "replace")
-                  for chunk in chunks if chunk.split(b"\0", 1)[0]
-              )
-              boot_results[name] = {
-                  "header_cmdline": cmdline,
-                  "userdata_looproot_opt_in": "pmos.rootfs=userdata" in cmdline.split(),
-              }
-          archive = a / "rootfs/rootfs.tar.gz"
-          with tarfile.open(archive, "r:gz") as tf:
-              candidates = ("etc/fstab", "usr/etc/fstab")
-              normalized = {
-                  posixpath.normpath(member.name).lstrip("/"): member
-                  for member in tf.getmembers()
-              }
-              found = None
-              for name in candidates:
-                  member = normalized.get(name)
-                  if member is not None and member.isfile():
-                      found = (name, tf.extractfile(member).read().decode("utf-8", "replace"))
-                      break
-              if found is None:
-                  raise SystemExit("Rootfs archive has no regular /etc/fstab candidate")
-          (report / "rootfs-fstab.txt").write_text(
-              f"Source path in rootfs.tar.gz: {found[0]}\n{found[1]}"
-          )
-          init2 = (report / "initramfs-scripts/init_2nd.sh").read_text()
-          functions = (report / "initramfs-scripts/init_functions.sh").read_text()
-          fstab_active_entries = [
-              line for line in found[1].splitlines()
-              if line.strip() and not line.lstrip().startswith("#")
-          ]
-          fstab_boot_entries = [
-              line for line in fstab_active_entries
-              if len(line.split()) >= 2 and line.split()[1] == "/boot"
-          ]
-          boot_cmdline_override = any(
-              token.startswith(("pmos_boot=", "pmos_boot_uuid="))
-              for result in boot_results.values()
-              for token in result["header_cmdline"].split()
-          )
-          # Upstream postmarketOS v24.12 / MR 5920 checks for ANY active
-          # non-comment fstab line, not specifically a /boot mount entry.
-          boot_wait_guard_present = (
-              "grep -v \"#\" | grep -q" in init2
-              and "'[^[:space:]]'" in init2
-              and "wait_boot_partition" in init2
-          )
-          setup_udev_pos = init2.find("setup_udev")
-          hooks_extra_pos = init2.find("run_hooks /hooks-extra")
-          wait_root_pos = init2.find("wait_root_partition")
-          if not (0 <= setup_udev_pos < hooks_extra_pos < wait_root_pos):
-              raise SystemExit("USERDATA hook is not ordered after setup_udev and before wait_root_partition")
-          boot_search_labels = []
-          match = re.search(r"for p in (pmOS_i_boot pmOS_inst_boot pmOS_boot); do", functions)
-          if match:
-              boot_search_labels = match.group(1).split()
-          boot_wait_would_run = boot_wait_guard_present and not fstab_active_entries
-          summary = {
-              "boot_images": boot_results,
-              "rootfs_fstab_archive_path": found[0],
-              "rootfs_fstab": found[1],
-              "rootfs_storage_model": "ext4 image file stored inside USERDATA, not a standalone eMMC partition",
-              "root_discovery_hook_order": "setup_udev -> run_hooks /hooks-extra -> wait_root_partition",
-              "userdata_looproot_required_for_file_backed_rootfs": True,
-              "boot_partition": {
-                  "initramfs_has_fstab_boot_guard": boot_wait_guard_present,
-                  "fstab_active_entries": fstab_active_entries,
-                  "fstab_boot_entries": fstab_boot_entries,
-                  "boot_cmdline_override_present": boot_cmdline_override,
-                  "initramfs_fallback_labels": boot_search_labels,
-                  "wait_boot_partition_would_run_after_root_mount": boot_wait_would_run,
-                  "status": ("BLOCKED_NO_BOOT_FSTAB_ENTRY" if boot_wait_would_run and not boot_cmdline_override else "SKIPPED_BY_NONEMPTY_FSTAB_GUARD" if boot_wait_guard_present and fstab_active_entries else "GUARD_NOT_CONFIRMED"),
-              },
-              "interpretation": (
-                  "The shipped rootfs fstab and both boot-image command lines are compared "
-                  "against the actual initramfs boot-partition logic; see boot_partition.status."
-              )
-          }
-          (report / "early-boot-flow-analysis.txt").write_text(
-              "Initramfs calls setup_udev, then run_hooks /hooks-extra, then wait_root_partition.\n"
-              "The USERDATA loop-root hook is opt-in via pmos.rootfs=userdata.\n"
-              f"boot.img cmdline: {boot_results.get('boot.img', {}).get('header_cmdline', '<missing>')}\n"
-              f"boot-loop-test.img cmdline: {boot_results.get('boot-loop-test.img', {}).get('header_cmdline', '<missing>')}\n"
-              f"fstab active entries: {fstab_active_entries}\n"
-              f"fstab /boot entries: {fstab_boot_entries}\n"
-              f"boot cmdline override present: {boot_cmdline_override}\n"
-              f"boot partition fallback labels: {boot_search_labels}\n"
-              f"wait_boot_partition would run after root mount: {boot_wait_would_run}\n"
-          )
-          (report / "root-discovery-config.json").write_text(json.dumps(summary, indent=2) + "\n")
-          print(json.dumps(summary, indent=2))
-          PY
-          echo "Initramfs extraction and configuration inspection completed."
-
-      - name: Audit early-boot kernel options, initramfs tools and hook provenance
-        shell: bash
-        run: |
-          set -euo pipefail
-          A="${{ runner.temp }}/plasma-artifact"
-          REPORT="$RUNNER_TEMP/plasma-artifact-audit"
-          ROOT="$RUNNER_TEMP/i9500-initramfs-extracted"
-          CONFIG="$A/kernel/kernel.config"
-          test -s "$CONFIG"
-          cp "$CONFIG" "$REPORT/kernel.config"
-          python3 - "$CONFIG" "$ROOT" "$REPORT" <<'PY'
-          import hashlib, os, pathlib, re, sys, json
-          config_path, root, report = map(pathlib.Path, sys.argv[1:])
-          config_text = config_path.read_text()
-          options = [
-              "CONFIG_BLK_DEV_LOOP", "CONFIG_BLK_DEV_DM", "CONFIG_EXT4_FS",
-              "CONFIG_MMC", "CONFIG_MMC_BLOCK", "CONFIG_DEVTMPFS",
-              "CONFIG_DEVTMPFS_MOUNT", "CONFIG_BLK_DEV_INITRD", "CONFIG_RD_XZ",
-              "CONFIG_PROC_FS", "CONFIG_SYSFS", "CONFIG_VFAT_FS",
-              "CONFIG_MSDOS_PARTITION",
-          ]
-          values = {}
-          for option in options:
-              match = re.search(rf"(?m)^{re.escape(option)}=(.*)$", config_text)
-              values[option] = match.group(1) if match else "not set"
-          required = [
-              "CONFIG_BLK_DEV_LOOP", "CONFIG_BLK_DEV_DM", "CONFIG_EXT4_FS",
-              "CONFIG_MMC", "CONFIG_MMC_BLOCK", "CONFIG_DEVTMPFS",
-              "CONFIG_DEVTMPFS_MOUNT", "CONFIG_BLK_DEV_INITRD", "CONFIG_RD_XZ",
-              "CONFIG_PROC_FS", "CONFIG_SYSFS",
-          ]
-          missing = [name for name in required if values[name] != "y"]
-          if missing:
-              raise SystemExit("Required early-boot kernel options are not built-in: " + ", ".join(missing))
-
-          candidates = {
-              "losetup": ["sbin/losetup", "usr/sbin/losetup", "usr/bin/losetup"],
-              "blkid": ["sbin/blkid", "usr/sbin/blkid", "usr/bin/blkid"],
-              "kpartx": ["sbin/kpartx", "usr/sbin/kpartx", "usr/bin/kpartx", "bin/kpartx"],
-              "switch_root": ["sbin/switch_root", "usr/sbin/switch_root", "bin/switch_root", "usr/bin/switch_root"],
-              "udevd": ["sbin/udevd", "usr/sbin/udevd", "usr/bin/udevd"],
-              "modprobe": ["bin/modprobe", "sbin/modprobe", "usr/bin/modprobe", "usr/sbin/modprobe"],
-          }
-          tool_results = {}
-          for name, paths in candidates.items():
-              found = []
-              for rel in paths:
-                  p = root / rel
-                  if p.is_file() and os.access(p, os.X_OK):
-                      found.append(rel)
-              tool_results[name] = found
-          missing_tools = [name for name, found in tool_results.items() if not found]
-          if missing_tools:
-              raise SystemExit("Required initramfs executables missing: " + ", ".join(missing_tools))
-
-          for name, paths in {
-              "mount": ["bin/mount", "usr/bin/mount", "sbin/mount", "usr/sbin/mount"],
-              "umount": ["bin/umount", "usr/bin/umount", "sbin/umount", "usr/sbin/umount"],
-          }.items():
-              real = [rel for rel in paths if (root / rel).is_file() and not (root / rel).is_symlink() and os.access(root / rel, os.X_OK)]
-              tool_results[name] = real
-              if not real:
-                  raise SystemExit(f"{name}: required real util-linux executable missing (BusyBox/symlink alone is insufficient)")
-
-          libraries = {}
-          for soname in ("libkmod.so.2", "libblkid.so.1", "libmount.so.1", "libsmartcols.so.1", "libuuid.so.1", "libdevmapper.so.1.02"):
-              found = []
-              for current, dirs, files in os.walk(root, followlinks=True):
-                  for filename in files:
-                      if filename == soname or filename.startswith(soname + "."):
-                          p = pathlib.Path(current) / filename
-                          if p.is_file():
-                              found.append(str(p.relative_to(root)))
-              libraries[soname] = sorted(set(found))
-          missing_libs = [name for name, found in libraries.items() if not found]
-          if missing_libs:
-              raise SystemExit("Required initramfs shared libraries missing: " + ", ".join(missing_libs))
-
-          hooks = {
-              "hooks-extra/00-i9500-userdata-loop-root.sh": "5f402c505783cdf9915902fc5d57c988bb5e8181ecb37be4db1b8c33c3583b5a76992560a94e0336ecb410d92456b942be1b4c2797a308ae09687a3c3f9d081e",
-              "hooks-cleanup/99-i9500-userdata-loop-root.sh": "ee2ce4d9e399540fc2fc5cafb805667410699fdbb6dd88a5dd8b5e2816fe8831057babaacfcefba631ae2be2dca7eaf7cb0ac8aa8a566bb9123eda894c6d152f",
-          }
-          hook_hashes = {}
-          for rel, expected in hooks.items():
-              p = root / rel
-              if not p.is_file():
-                  raise SystemExit(f"initramfs hook missing: {rel}")
-              actual = hashlib.sha512(p.read_bytes()).hexdigest()
-              hook_hashes[rel] = actual
-              if actual != expected:
-                  raise SystemExit(f"initramfs hook differs from device APKBUILD source: {rel}")
-
+          echo "=== Android legacy boot image header and BOOT partition fit ===" | tee "$REPORT/boot-image-audit.txt"
+          python3 - "$DEPLOY/boot.img" "$REPORT/boot-image-audit.json" <<'PY'
+          import hashlib, json, pathlib, struct, sys
+          image = pathlib.Path(sys.argv[1])
+          data = image.read_bytes()
+          if len(data) < 1632 or data[:8] != b"ANDROID!":
+              raise SystemExit("Invalid or truncated Android legacy boot image")
+          kernel_size = struct.unpack_from("<I", data, 8)[0]
+          ramdisk_size = struct.unpack_from("<I", data, 16)[0]
+          second_size = struct.unpack_from("<I", data, 24)[0]
+          page_size = struct.unpack_from("<I", data, 36)[0]
+          dt_size = struct.unpack_from("<I", data, 40)[0]
+          if page_size != 2048 or not kernel_size or not ramdisk_size:
+              raise SystemExit("Unexpected legacy boot header geometry")
+          if second_size or dt_size:
+              raise SystemExit("Unexpected second-stage or DT payload")
+          align = lambda n: (n + page_size - 1) // page_size * page_size
+          expected = page_size + align(kernel_size) + align(ramdisk_size)
+          if expected != len(data):
+              raise SystemExit(f"Boot image layout mismatch: expected {expected}, got {len(data)}")
+          capacity = 8 * 1024 * 1024
+          if len(data) > capacity:
+              raise SystemExit(f"boot.img exceeds observed BOOT partition: {len(data)} > {capacity}")
           result = {
-              "kernel_options": values,
-              "required_kernel_options_built_in": required,
-              "initramfs_tools": tool_results,
-              "initramfs_shared_libraries": libraries,
-              "device_hook_sha512": hook_hashes,
-              "device_hooks_match_pinned_APKBUILD_sources": True,
-              "status": "PASS",
+              "format": "Android legacy boot image v0",
+              "image_bytes": len(data),
+              "observed_boot_partition_bytes": capacity,
+              "remaining_margin_bytes": capacity - len(data),
+              "page_size": page_size,
+              "kernel_bytes": kernel_size,
+              "ramdisk_bytes": ramdisk_size,
+              "second_stage_bytes": second_size,
+              "dt_payload_bytes": dt_size,
+              "sha256": hashlib.sha256(data).hexdigest(),
+              "status": "STATIC_HEADER_AND_SIZE_CHECK_ONLY_NOT_BOOT_TESTED"
           }
-          (report / "early-boot-dependencies.json").write_text(json.dumps(result, indent=2) + "\n")
+          pathlib.Path(sys.argv[2]).write_text(json.dumps(result, indent=2) + "\n")
           print(json.dumps(result, indent=2))
           PY
-          echo "=== Shell syntax of the exact hooks extracted from initramfs ==="
-          sh -n "$ROOT/hooks-extra/00-i9500-userdata-loop-root.sh"
-          sh -n "$ROOT/hooks-cleanup/99-i9500-userdata-loop-root.sh"
-      - name: Exercise USERDATA loop-root hook on disposable host images
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo bash scripts/tests/test-i9500-loop-root.sh | tee "$RUNNER_TEMP/plasma-artifact-audit/loop-root-integration-tests.txt"
 
-      - name: Upload compact audit report
+          echo "=== ext4 rootfs metadata and consistency ===" | tee "$REPORT/ext4-check.txt"
+          stat -c 'Image bytes: %s' "$DEPLOY/pmos-root.ext4" | tee -a "$REPORT/ext4-check.txt"
+          dumpe2fs -h "$DEPLOY/pmos-root.ext4" 2>&1 | tee -a "$REPORT/ext4-check.txt"
+          dumpe2fs -h "$DEPLOY/pmos-root.ext4" 2>/dev/null | grep -F "Filesystem volume name:   pmOS_root"
+          set +e
+          e2fsck -fn "$DEPLOY/pmos-root.ext4" > "$REPORT/e2fsck.txt" 2>&1
+          FSCK_RC=$?
+          set -e
+          cat "$REPORT/e2fsck.txt"
+          if [ "$FSCK_RC" -ne 0 ]; then
+            echo "e2fsck returned $FSCK_RC"
+            exit "$FSCK_RC"
+          fi
+
+          python3 - "$DEPLOY/pmos-root.ext4" "$REPORT" <<'PY'
+          import json, pathlib, re, subprocess, sys
+          image, report = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          def debugfs(command):
+              p = subprocess.run(["debugfs", "-R", command, str(image)],
+                                 text=True, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT)
+              if p.returncode:
+                  raise SystemExit(f"debugfs failed for {command}:\n{p.stdout}")
+              return p.stdout
+          def cat_first(paths, label):
+              errors = []
+              for path in paths:
+                  out = debugfs(f"cat {path}")
+                  if "File not found" not in out and "Ext2" not in out[:100]:
+                      return path, out
+                  errors.append(out)
+              raise SystemExit(f"Could not read {label}: " + " | ".join(errors))
+          os_path, os_release = cat_first(
+              ["/usr/lib/os-release", "/etc/os-release"], "os-release")
+          apk_path, apk_db = cat_first(
+              ["/usr/lib/apk/db/installed", "/lib/apk/db/installed"],
+              "APK installed database")
+          packages = sorted(set(re.findall(r"(?m)^P:(.+)$", apk_db)))
+          required = ["plasma-desktop", "plasma-workspace", "kwin",
+                      "xorg-server", "xrandr", "xinput"]
+          missing = [p for p in required if p not in packages]
+          if missing:
+              raise SystemExit("Missing required KDE/X11 packages: " + ", ".join(missing))
+          (report / "os-release.txt").write_text(os_release)
+          (report / "apk-installed-packages.txt").write_text("\n".join(packages) + "\n")
+          result = {
+              "os_release_path": os_path,
+              "apk_database_path": apk_path,
+              "installed_package_count": len(packages),
+              "required_kde_x11_packages_found": required,
+              "status": "PASS"
+          }
+          (report / "rootfs-package-audit.json").write_text(json.dumps(result, indent=2) + "\n")
+          print(json.dumps(result, indent=2))
+          PY
+
+          echo "=== TWRP installer ZIP structure, CRC, BusyBox and payload equivalence ==="
+          mapfile -t ZIPS < <(find "$INSTALLER_DIR" -maxdepth 2 -type f -name '*.zip' -print)
+          [ "${#ZIPS[@]}" -eq 1 ] || { echo "Expected exactly one installer ZIP"; exit 1; }
+          ZIP="${ZIPS[0]}"
+          unzip -t "$ZIP" | tee "$REPORT/installer-zip-test.txt"
+          python3 - "$ZIP" "$DEPLOY" "$REPORT" <<'PY'
+          import gzip, hashlib, json, pathlib, re, struct, sys, zipfile
+          archive = pathlib.Path(sys.argv[1])
+          deploy = pathlib.Path(sys.argv[2])
+          report = pathlib.Path(sys.argv[3])
+          expected = {
+              "boot.img", "pmos-root.ext4.gz", "SHA256SUMS", "FIRST-BOOT.txt",
+              "BUILD-MANIFEST.txt", "busybox.static",
+              "META-INF/com/google/android/update-binary"
+          }
+          with zipfile.ZipFile(archive) as z:
+              infos = z.infolist()
+              names = {i.filename for i in infos}
+              if names != expected:
+                  raise SystemExit(f"Unexpected installer entries: {sorted(names)}")
+              if any(i.compress_type != zipfile.ZIP_STORED for i in infos):
+                  raise SystemExit("Installer contains a non-STORED ZIP entry")
+              if any(i.extract_version >= 45 for i in infos):
+                  raise SystemExit("ZIP64-compatible entry version found; classic ZIP expected")
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP CRC failure: {bad}")
+              boot = z.read("boot.img")
+              if boot != (deploy / "boot.img").read_bytes():
+                  raise SystemExit("Installer boot.img differs from clean deployment boot.img")
+              checksums = z.read("SHA256SUMS")
+              if checksums != (deploy / "SHA256SUMS").read_bytes():
+                  raise SystemExit("Installer SHA256SUMS differs from deployment manifest")
+              busybox = z.read("busybox.static")
+              if len(busybox) < 20 or busybox[:4] != b"\x7fELF" or busybox[4] != 1 or busybox[5] != 1 or busybox[18:20] != b"\x28\x00":
+                  raise SystemExit("Bundled BusyBox is not ELF32 little-endian ARM")
+              updater = z.read("META-INF/com/google/android/update-binary").decode("utf-8", "replace")
+              busybox_hash = hashlib.sha256(busybox).hexdigest()
+              if busybox_hash not in updater:
+                  raise SystemExit("Updater does not pin the bundled BusyBox SHA-256")
+              required_tokens = [
+                  "/dev/block/mmcblk0p9", "/dev/block/mmcblk0p21",
+                  "/data/pmos-root.ext4", "BOOT-before-pmos.img",
+                  "BOOT_EXPECTED", "ROOTFS_EXPECTED", "--install -s"
+              ]
+              missing = [token for token in required_tokens if token not in updater]
+              if missing:
+                  raise SystemExit("Updater missing expected safeguards/features: " + ", ".join(missing))
+              rootfs_hash = hashlib.sha256()
+              rootfs_bytes = 0
+              with z.open("pmos-root.ext4.gz") as raw, gzip.GzipFile(fileobj=raw) as gz:
+                  while True:
+                      chunk = gz.read(8 * 1024 * 1024)
+                      if not chunk:
+                          break
+                      rootfs_hash.update(chunk)
+                      rootfs_bytes += len(chunk)
+              deployed = deploy / "pmos-root.ext4"
+              if rootfs_bytes != deployed.stat().st_size:
+                  raise SystemExit("Installer gzip rootfs size differs from clean deployment ext4")
+              if rootfs_hash.hexdigest() != hashlib.sha256(deployed.read_bytes()).hexdigest():
+                  raise SystemExit("Installer gzip rootfs payload differs from clean deployment ext4")
+              result = {
+                  "installer_zip_bytes": archive.stat().st_size,
+                  "installer_entries": sorted(names),
+                  "zip64": False,
+                  "zip_crc": "PASS",
+                  "boot_image_matches_deployment": True,
+                  "rootfs_gzip_matches_deployment": True,
+                  "rootfs_uncompressed_bytes": rootfs_bytes,
+                  "busybox_static_bytes": len(busybox),
+                  "busybox_sha256": busybox_hash,
+                  "updater_busybox_hash_pinned": True,
+                  "updater_expected_safety_tokens_present": required_tokens,
+                  "status": "STATIC_ARTIFACT_AUDIT_ONLY_NOT_TWRP_RUNTIME_TESTED"
+              }
+              (report / "installer-audit.json").write_text(json.dumps(result, indent=2) + "\n")
+              print(json.dumps(result, indent=2))
+          PY
+
+          {
+            echo "Target build run: $TARGET_RUN_ID"
+            echo "Repository ref: $GITHUB_REF"
+            echo "Deployment checksums: PASS"
+            echo "Android legacy boot header and 8 MiB fit: PASS (static only)"
+            echo "ext4 label and e2fsck: PASS"
+            echo "KDE/X11 package database: PASS"
+            echo "TWRP ZIP CRC/layout/BusyBox/payload comparison: PASS"
+            echo "No physical handset was accessed or modified."
+            echo "This audit does not prove TWRP large-ZIP compatibility, installer runtime behavior, bootloader acceptance, or successful first boot."
+          } | tee "$REPORT/AUDIT-SUMMARY.txt"
+
+      - name: Upload exact-artifact audit report
         uses: actions/upload-artifact@v4
         with:
           name: gt-i9500-plasma-artifact-audit-report

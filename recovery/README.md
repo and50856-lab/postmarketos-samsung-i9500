@@ -3,7 +3,7 @@
 Target: Samsung Galaxy S4 **GT-I9500 / i9500 / ja3gxx** only.
 
 
-## Latest full Plasma build and installer baseline — #276
+## Historical full Plasma build and installer baseline — #276
 
 The latest completed full Plasma Desktop X11 build and its then-current TWRP installer is
 [#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931),

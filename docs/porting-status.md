@@ -12,11 +12,11 @@ Samsung Galaxy S4 GT-I9500 (ja3gxx / universal5410, Exynos 5410), ARMv7
 32-bit hard-float, postmarketOS v24.12 / Alpine v3.21 / OpenRC, with
 **KDE Plasma Desktop X11**. Not Plasma Mobile; not Nura UI-none.
 
-## Latest CI status — 2026-12-11
+## Latest CI status — 2026-12-15 (full build #294)
 
 - Full KDE Plasma Desktop X11 build and single-ZIP TWRP installer
   [#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013): **success**; all 28 job steps passed; three artifacts uploaded.
-- Commit: `78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`.
+- Supporting successful runs on the same commit: pmbootstrap `49495194945`, TWRP BusyBox probe build `49495194987`, kernel source audit `49495195051`, APKBUILD validation `49495195062`.\n- Kernel reproducibility: **PASS** in the #294 full build log. Pristine-source rebuild SHA-256 matched `ee375d1337e99afe8846d2013e7b7db411aa94d8e63ad0d4cb1a6ab826ca0d7d`; fixed timestamp resolves to `SOURCE_DATE_EPOCH=1789680022`.\n- Current boot image: 6,977,536 bytes; observed BOOT capacity 8,388,608 bytes; margin 1,411,072 bytes. The manifest explicitly says not boot-tested.\n- Artifacts: diagnostics `16859805396` (145,011 bytes); clean deployment `16859630626` (1,257,575,379 bytes); TWRP installer `16858566719` (1,319,187,791 bytes). See canonical README for SHA-256 digests.\n- Physical TWRP BusyBox probe #18 passed `--install -s` and PATH dispatch read-only.\n- Historical #275 commit: `78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`.
 - Kernel: 4,140,752 bytes; SHA-256
   `c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f`.
 - Android legacy boot image v0: 6,977,536 bytes; SHA-256

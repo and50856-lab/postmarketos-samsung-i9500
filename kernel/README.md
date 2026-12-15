@@ -13,14 +13,14 @@ CI fetches the exact commit hash rather than relying on a moving branch name.
 The device APKBUILD pins the source archive, Linaro GCC 5.5 toolchain and
 postmarketOS configuration fragment by immutable URLs and checksums.
 
-## Configuration and build
+## Latest successful kernel build — full Plasma #294 (2026-12-15)\n\nThe full build [#294](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/49495194855) completed successfully on commit `b9d65112bd87b3bb624f7d36567c88ac44c803f6`. The Linux 3.4.113 zImage is 4,140,864 bytes with SHA-256 `ee375d1337e99afe8846d2013e7b7db411aa94d8e63ad0d4cb1a6ab826ca0d7d`. The build log explicitly reports `PASS: independent pristine-source kernel rebuild SHA-256 matches` after extracting a fresh source archive and using an empty output directory with ccache disabled. The fixed timestamp resolves to `SOURCE_DATE_EPOCH=1789680022`. This proves the build-time zImage reproducibility check for this run; it does not prove physical bootability.\n\nThe generated Android legacy BOOT image is 6,977,536 bytes against the observed 8,388,608-byte partition, leaving 1,411,072 bytes. Its manifest status remains `PACKAGING_ONLY_NOT_BOOT_TESTED_NOT_FOR_FLASHING`.\n\n## Configuration and build
 
 The postmarketOS fragment in `config-postmarketos.fragment` enables devtmpfs,
 VT console, framebuffer console and embedded kernel config support while
 retaining the vendor Exynos5410 board configuration. It also enables the FUSE
 module required by the KIO-FUSE desktop package.
 
-The latest full Plasma image is build [#276](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48764159931), commit `26a56c380db30b53275ce29e7cea041f8938cf7c`. Its Android legacy BOOT image is 6,979,584 bytes (2048-byte pages), leaving 1,409,024 bytes against the observed 8 MiB BOOT partition. The rootfs and installer are documented in the top-level README and recovery README. The kernel hash comparison/reproducibility issue originated in #275 versus #276; do not treat the #275 kernel hash below as the latest image's kernel hash. CI packaging is not a successful handset boot.
+Historical build #276 is superseded by full build #294 above. Its measurements and kernel comparisons below are retained as historical records only. CI packaging is not a successful handset boot.
 
 For historical comparison, build [#275](https://github.com/and50856-lab/postmarketos-samsung-i9500/actions/runs/48738636013), commit `78b003d274ce57c4d69cdcb4c224b3c1dc8ec3fb`, contained a Linux 3.4.113 ARMv7 kernel of 4,140,752 bytes with SHA-256 `c13ab911c60cb931ca7519d7da12c2415bfaaa69a287c33530ff6ba163ae5b0f`. Its enclosing Android legacy boot image was 6,977,536 bytes. The exported kernel.config hash matched #272 while the binary hash differed; #276/#275 comparison then motivated fixed KBUILD metadata and a clean uncached reproducibility check.
 
@@ -51,7 +51,7 @@ not an exact-kernel companion to #275.
 - Preserve LineageOS, TWRP, original BOOT/RECOVERY backups and USERDATA.
   No phone partition writes are authorized by this repository audit.
 
-## Current CI
+## Historical CI before full build #294
 
 - Full KDE Plasma Desktop X11 build #275: passed; exact production kernel
   SHA-256 is recorded above.
@@ -127,7 +127,7 @@ This verifies configuration only; it does not prove device-mapper or
 
 The #275 and #276 build manifests have identical kernel config SHA-256 and use the same pinned source commit `aa57b6327ea617be33c9f14007fa6acde2a53469` and Linaro GCC 5.5.0, but their zImage hashes and sizes differ. Inspection of `scripts/mkcompile_h` from that exact source confirms support for `KBUILD_BUILD_VERSION`, `KBUILD_BUILD_TIMESTAMP`, `KBUILD_BUILD_USER` and `KBUILD_BUILD_HOST`.
 
-The kernel APKBUILD now exports fixed values (`KBUILD_BUILD_VERSION=1`, timestamp `2026-09-17 21:20:22 UTC` from the pinned source commit, user `pmos`, host `ci`). It then performs a clean rebuild with ccache disabled and requires the second zImage SHA-256 to equal the first. This is an enforced build-time test; until the new full build passes, reproducibility is pending, not proven.
+The kernel APKBUILD now exports fixed values (`KBUILD_BUILD_VERSION=1`, timestamp `2026-09-17 21:20:22 UTC` from the pinned source commit, user `pmos`, host `ci`). It then performs a clean rebuild with ccache disabled and requires the second zImage SHA-256 to equal the first. This is an enforced build-time test; the subsequent full build #294 passed the clean-source reproducibility check; see the current-build section above.
 
 
 ## Recovery installer status — 2026-12-14
