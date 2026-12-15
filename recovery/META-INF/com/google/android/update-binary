@@ -20,6 +20,9 @@ ROOTFS_FINAL=/data/pmos-root.ext4
 BACKUP_DIR=/data/pmos-installer-backup
 BOOT_BACKUP=$BACKUP_DIR/BOOT-before-pmos.img
 BOOT_BACKUP_SUM=$BACKUP_DIR/BOOT-before-pmos.sha256
+BUSYBOX_BINARY=/tmp/pmos-busybox-$
+BUSYBOX_BIN_DIR=/tmp/pmos-busybox-bin-$
+BUSYBOX_EXPECTED_SHA256="@BUSYBOX_SHA256@"
 
 case "$STATUS_FD" in ''|*[!0-9]*) exit 1 ;; esac
 STATUS_PIPE="/proc/self/fd/$STATUS_FD"
@@ -86,17 +89,40 @@ restore_boot() {
   return 0
 }
 
+# TWRP's standalone unzip/chmod/mkdir are the only external tools used
+# before the physically validated ARMv7 static BusyBox is installed.
+ui_print "Preparing and verifying the bundled ARMv7 BusyBox..."
+command -v unzip >/dev/null 2>&1 || fail "TWRP standalone unzip is unavailable; cannot extract the BusyBox bootstrap."
+if ! unzip -p "$ZIPFILE" busybox.static > "$BUSYBOX_BINARY"; then
+  fail "Could not extract bundled busybox.static from the installer ZIP."
+fi
+[ -s "$BUSYBOX_BINARY" ] || fail "Bundled busybox.static is empty."
+chmod 0755 "$BUSYBOX_BINARY" || fail "Could not make bundled BusyBox executable."
+BUSYBOX_HASH_LINE=$("$BUSYBOX_BINARY" sha256sum "$BUSYBOX_BINARY") || fail "Bundled BusyBox cannot execute its SHA-256 applet."
+case "$BUSYBOX_HASH_LINE" in
+  "$BUSYBOX_EXPECTED_SHA256 "*) ;;
+  *) fail "Bundled BusyBox SHA-256 mismatch. Expected $BUSYBOX_EXPECTED_SHA256; got: $BUSYBOX_HASH_LINE" ;;
+esac
+mkdir -p "$BUSYBOX_BIN_DIR" || fail "Could not create the temporary BusyBox applet directory."
+"$BUSYBOX_BINARY" --install -s "$BUSYBOX_BIN_DIR" || fail "BusyBox --install -s failed."
+for applet in awk sha256sum unzip df blockdev readlink gzip dd mount wc head od tr sync mkdir mv chmod rm tail grep; do
+  [ -L "$BUSYBOX_BIN_DIR/$applet" ] || fail "BusyBox applet symlink is missing: $applet"
+done
+PATH="$BUSYBOX_BIN_DIR:$PATH"
+export PATH
+for tool in grep awk dd blockdev mount df wc head od tr sha256sum gzip sync mkdir mv chmod rm tail readlink unzip; do
+  command -v "$tool" >/dev/null 2>&1 || fail "Verified BusyBox applet is unavailable through PATH: $tool"
+done
+ui_print "Static BusyBox SHA-256 verified; applet symlinks and PATH dispatch are ready."
+
 ui_print "GT-I9500 postmarketOS KDE Plasma Desktop installer"
 ui_print "TWRP Recovery ZIP — no USERDATA format / no RECOVERY write"
 write_log "Installer started; recovery API=$API_VERSION"
 [ -n "$ZIPFILE" ] || fail "Recovery did not provide the installer ZIP path."
 [ -f "$ZIPFILE" ] || fail "Installer ZIP is not accessible."
-for tool in getprop grep awk dd blockdev mount df wc head od tr sha256sum gzip sync mkdir mv chmod rm tail readlink; do
+for tool in getprop grep awk dd blockdev mount df wc head od tr sha256sum gzip sync mkdir mv chmod rm tail readlink unzip; do
   command -v "$tool" >/dev/null 2>&1 || fail "Required recovery command is missing: $tool"
 done
-if ! command -v unzip >/dev/null 2>&1 && ! command -v busybox >/dev/null 2>&1; then
-  fail "Neither unzip nor BusyBox is available in this TWRP build."
-fi
 
 step "1/7 — Verify device identity"
 DEVICE_ID=$(getprop ro.product.device 2>/dev/null || true)

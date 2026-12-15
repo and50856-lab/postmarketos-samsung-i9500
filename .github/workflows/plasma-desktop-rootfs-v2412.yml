@@ -17,6 +17,7 @@ on:
       - "kernel/config-postmarketos.fragment"
       - "recovery/**"
       - "scripts/build-twrp-installer.py"
+      - "scripts/build-twrp-busybox-probe.py"
       - "tests/test-twrp-installer-static.py"
       - "!**/*.md"
 
@@ -1464,6 +1465,49 @@ jobs:
           ls -lh "$DEPLOY"
           echo "Genuine postmarketOS rootfs, kernel and initramfs exports completed."
 
+      - name: Fetch signed Alpine v3.21 ARMv7 static BusyBox for the production updater
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/gt-i9500-production-busybox"
+          mkdir -p "$WORK/dist"
+          docker run --rm --platform linux/amd64 \
+            -v "$WORK/dist:/out" \
+            alpine:3.23 sh -euxc '
+              printf "%s\\n" \
+                https://dl-cdn.alpinelinux.org/alpine/v3.21/main \
+                https://dl-cdn.alpinelinux.org/alpine/v3.21/community \
+                > /etc/apk/repositories
+              apk --keys-dir /usr/share/apk/keys/armv7 --arch armv7 update
+              apk --keys-dir /usr/share/apk/keys/armv7 --arch armv7 fetch --no-progress --output /out busybox-static
+            '
+          APK_FILE="$(find "$WORK/dist" -maxdepth 1 -type f -name 'busybox-static-*.apk' -print -quit)"
+          test -n "$APK_FILE"
+          python3 - "$APK_FILE" "$WORK/busybox.static" <<'PY'
+          import pathlib, sys, tarfile
+          apk, output = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          with tarfile.open(apk, "r:gz") as package:
+              members = {(m.name[2:] if m.name.startswith("./") else m.name): m for m in package.getmembers()}
+              if ".PKGINFO" not in members or "bin/busybox.static" not in members:
+                  raise SystemExit(f"Unexpected APK entries: {sorted(members)}")
+              info = package.extractfile(members[".PKGINFO"]).read().decode()
+              fields = dict(line.split(" = ", 1) for line in info.splitlines() if " = " in line)
+              if fields.get("pkgname") != "busybox-static" or fields.get("arch") != "armv7":
+                  raise SystemExit(f"Unexpected package identity: {fields}")
+              binary = package.extractfile(members["bin/busybox.static"]).read()
+          if binary[:4] != b"\\x7fELF" or binary[18:20] != b"\\x28\\x00":
+              raise SystemExit("BusyBox is not an ARM ELF executable")
+          output.write_bytes(binary)
+          output.chmod(0o755)
+          print(f"PASS: signed Alpine busybox-static armv7 extracted ({len(binary)} bytes)")
+          PY
+          file "$WORK/busybox.static"
+          readelf -h "$WORK/busybox.static" | grep -E 'Class:|Machine:'
+          if readelf -l "$WORK/busybox.static" | grep -q INTERP; then
+            echo "ERROR: BusyBox unexpectedly has a dynamic ELF interpreter"
+            exit 1
+          fi
+
       - name: Build classic-ZIP TWRP Recovery installer
         shell: bash
         run: |
@@ -1473,6 +1517,7 @@ jobs:
           python3 scripts/build-twrp-installer.py \
             --deployment "$RUNNER_TEMP/gt-i9500-clean-deployment" \
             --update-binary recovery/META-INF/com/google/android/update-binary \
+            --busybox-static "$RUNNER_TEMP/gt-i9500-production-busybox/busybox.static" \
             --output "$OUT/install-gt-i9500-plasma-desktop.zip" \
             2>&1 | tee "$RUNNER_TEMP/twrp-installer-build.log"
           test -s "$OUT/install-gt-i9500-plasma-desktop.zip"
